@@ -1,0 +1,53 @@
+import { Link } from "react-router-dom";
+import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { MapPin, ShieldCheck } from "lucide-react";
+import { campusLabel, formatKES } from "@/lib/unistay";
+import type { Database } from "@/integrations/supabase/types";
+
+type Hostel = Database["public"]["Tables"]["hostels"]["Row"];
+
+const statusStyles: Record<string, string> = {
+  available: "bg-success text-success-foreground",
+  reserved: "bg-warning text-warning-foreground",
+  booked: "bg-destructive text-destructive-foreground",
+};
+
+export const HostelCard = ({ h }: { h: Hostel }) => {
+  const total = Number(h.rent) + Number(h.deposit ?? 0);
+  return (
+    <Link to={`/hostels/${h.id}`}>
+      <Card className="group overflow-hidden border-0 shadow-card transition-base hover:-translate-y-1 hover:shadow-glow">
+        <div className="relative aspect-[4/3] overflow-hidden bg-muted">
+          {h.photos?.[0] ? (
+            <img src={h.photos[0]} alt={h.title} loading="lazy" className="h-full w-full object-cover transition-base group-hover:scale-105" />
+          ) : (
+            <div className="flex h-full items-center justify-center bg-gradient-soft text-muted-foreground">No photo</div>
+          )}
+          <Badge className={`absolute left-3 top-3 capitalize ${statusStyles[h.status]}`}>{h.status}</Badge>
+          {h.verified && (
+            <Badge className="absolute right-3 top-3 gap-1 bg-primary text-primary-foreground">
+              <ShieldCheck className="h-3 w-3" />Verified
+            </Badge>
+          )}
+        </div>
+        <div className="space-y-2 p-4">
+          <h3 className="line-clamp-1 font-bold">{h.title}</h3>
+          <p className="flex items-center gap-1 text-xs text-muted-foreground">
+            <MapPin className="h-3 w-3" />{campusLabel(h.campus)}
+          </p>
+          <div className="flex items-end justify-between pt-1">
+            <div>
+              <div className="text-lg font-extrabold text-primary">{formatKES(Number(h.rent))}</div>
+              <div className="text-[11px] text-muted-foreground">/{h.billing_period}</div>
+            </div>
+            <div className="rounded-lg bg-secondary px-2.5 py-1 text-right">
+              <div className="text-[10px] uppercase tracking-wider text-muted-foreground">Move-in</div>
+              <div className="text-sm font-bold">{formatKES(total)}</div>
+            </div>
+          </div>
+        </div>
+      </Card>
+    </Link>
+  );
+};
