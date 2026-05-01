@@ -1,0 +1,126 @@
+import { useEffect, useState } from "react";
+import { useParams, Link } from "react-router-dom";
+import { supabase } from "@/integrations/supabase/client";
+import { Header } from "@/components/Header";
+import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { campusLabel, formatKES, waLink } from "@/lib/unistay";
+import type { Database } from "@/integrations/supabase/types";
+import { MapPin, ShieldCheck, MessageCircle, ArrowLeft, Check } from "lucide-react";
+
+type Hostel = Database["public"]["Tables"]["hostels"]["Row"];
+
+const HostelDetail = () => {
+  const { id } = useParams();
+  const [h, setH] = useState<Hostel | null>(null);
+  const [active, setActive] = useState(0);
+
+  useEffect(() => {
+    if (!id) return;
+    supabase.from("hostels").select("*").eq("id", id).maybeSingle().then(({ data }) => setH(data));
+  }, [id]);
+
+  if (!h) return (
+    <div className="min-h-screen bg-background">
+      <Header />
+      <div className="container py-20 text-center text-muted-foreground">Loading…</div>
+    </div>
+  );
+
+  const total = Number(h.rent) + Number(h.deposit ?? 0);
+  const msg = `Hi! I'm interested in your hostel "${h.title}" listed on UNISTAY.`;
+
+  return (
+    <div className="min-h-screen bg-background">
+      <Header />
+      <div className="container max-w-5xl py-6">
+        <Button asChild variant="ghost" size="sm" className="mb-4"><Link to="/"><ArrowLeft className="mr-1 h-4 w-4" />Back</Link></Button>
+
+        <div className="grid gap-6 md:grid-cols-5">
+          <div className="md:col-span-3">
+            <div className="overflow-hidden rounded-3xl bg-muted shadow-card">
+              <div className="aspect-[4/3]">
+                {h.photos?.[active] ? (
+                  <img src={h.photos[active]} alt={h.title} className="h-full w-full object-cover" />
+                ) : <div className="flex h-full items-center justify-center text-muted-foreground">No photo</div>}
+              </div>
+            </div>
+            {h.photos && h.photos.length > 1 && (
+              <div className="mt-3 flex gap-2 overflow-x-auto">
+                {h.photos.map((p, i) => (
+                  <button key={i} onClick={() => setActive(i)} className={`h-16 w-20 flex-shrink-0 overflow-hidden rounded-lg border-2 ${i === active ? "border-primary" : "border-transparent"}`}>
+                    <img src={p} alt="" className="h-full w-full object-cover" />
+                  </button>
+                ))}
+              </div>
+            )}
+
+            <div className="mt-6 space-y-4">
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge className={
+                  h.status === "available" ? "bg-success text-success-foreground" :
+                  h.status === "reserved" ? "bg-warning text-warning-foreground" :
+                  "bg-destructive text-destructive-foreground"
+                }>{h.status}</Badge>
+                {h.verified && <Badge className="gap-1 bg-primary"><ShieldCheck className="h-3 w-3" />Verified</Badge>}
+              </div>
+              <h1 className="text-3xl font-extrabold">{h.title}</h1>
+              <p className="flex items-center gap-1 text-muted-foreground"><MapPin className="h-4 w-4" />{campusLabel(h.campus)}{h.location_text ? ` · ${h.location_text}` : ""}</p>
+              {h.description && <p className="leading-relaxed text-foreground/80">{h.description}</p>}
+
+              {h.amenities?.length > 0 && (
+                <div>
+                  <h3 className="mb-2 font-bold">Amenities</h3>
+                  <div className="flex flex-wrap gap-2">
+                    {h.amenities.map((a) => (
+                      <span key={a} className="flex items-center gap-1 rounded-full bg-secondary px-3 py-1 text-sm">
+                        <Check className="h-3 w-3 text-success" />{a}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div className="md:col-span-2">
+            <Card className="sticky top-20 space-y-4 p-5 shadow-card">
+              <div>
+                <div className="text-xs uppercase text-muted-foreground">Rent</div>
+                <div className="text-3xl font-extrabold text-primary">{formatKES(Number(h.rent))}</div>
+                <div className="text-xs text-muted-foreground">per {h.billing_period}</div>
+              </div>
+
+              {h.deposit && Number(h.deposit) > 0 && (
+                <div className="border-t pt-3">
+                  <div className="text-xs uppercase text-muted-foreground">Deposit</div>
+                  <div className="text-lg font-bold">{formatKES(Number(h.deposit))}</div>
+                </div>
+              )}
+
+              <div className="rounded-2xl bg-gradient-primary p-4 text-primary-foreground shadow-glow">
+                <div className="text-xs uppercase opacity-90">Total move-in cost</div>
+                <div className="text-2xl font-extrabold">{formatKES(total)}</div>
+              </div>
+
+              {h.status === "booked" ? (
+                <Button disabled className="w-full">Already booked</Button>
+              ) : h.whatsapp ? (
+                <Button asChild className="w-full bg-success hover:bg-success/90">
+                  <a href={waLink(h.whatsapp, msg)} target="_blank" rel="noreferrer">
+                    <MessageCircle className="mr-2 h-4 w-4" />Contact on WhatsApp
+                  </a>
+                </Button>
+              ) : (
+                <Button disabled className="w-full">Contact unavailable</Button>
+              )}
+            </Card>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default HostelDetail;
