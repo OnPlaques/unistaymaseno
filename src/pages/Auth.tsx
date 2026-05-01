@@ -75,10 +75,19 @@ const Auth = () => {
 
   const handleGoogle = async () => {
     setBusy(true);
-    const result = await lovable.auth.signInWithOAuth("google", { redirect_uri: window.location.origin });
+    const result = await lovable.auth.signInWithOAuth("google", { redirect_uri: `${window.location.origin}/auth` });
     if (result.error) { toast.error("Google sign-in failed"); setBusy(false); return; }
     if (result.redirected) return;
-    nav("/");
+    // Fallback: fetch role and route
+    const { data: { user } } = await supabase.auth.getUser();
+    if (user) {
+      const { data: roles } = await supabase.from("user_roles").select("role").eq("user_id", user.id);
+      const r = roles?.map(x => x.role) ?? [];
+      const top = r.includes("admin") ? "admin" : r.includes("landlord") ? "landlord" : "student";
+      redirect(top);
+    } else {
+      nav("/");
+    }
   };
 
   return (
