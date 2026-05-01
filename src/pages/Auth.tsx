@@ -39,6 +39,20 @@ const Auth = () => {
     else nav("/student/dashboard");
   };
 
+  // If user is already authenticated (e.g., returning from Google OAuth), route by role
+  useEffect(() => {
+    let cancelled = false;
+    supabase.auth.getSession().then(async ({ data: { session } }) => {
+      if (cancelled || !session?.user) return;
+      const { data: roles } = await supabase.from("user_roles").select("role").eq("user_id", session.user.id);
+      const r = roles?.map(x => x.role) ?? [];
+      const top = r.includes("admin") ? "admin" : r.includes("landlord") ? "landlord" : "student";
+      redirect(top);
+    });
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault(); setBusy(true);
     const v = schema.safeParse({ email, password });
