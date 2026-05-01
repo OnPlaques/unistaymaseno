@@ -34,9 +34,9 @@ const Auth = () => {
   const [busy, setBusy] = useState(false);
 
   const redirect = (r: string | null) => {
-    if (r === "admin") nav("/admin");
-    else if (r === "landlord") nav("/landlord");
-    else nav("/student");
+    if (r === "admin") nav("/admin/dashboard");
+    else if (r === "landlord") nav("/landlord/dashboard");
+    else nav("/student/dashboard");
   };
 
   const handleSignIn = async (e: React.FormEvent) => {
