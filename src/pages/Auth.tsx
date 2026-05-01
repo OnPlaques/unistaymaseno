@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable";
@@ -34,10 +34,24 @@ const Auth = () => {
   const [busy, setBusy] = useState(false);
 
   const redirect = (r: string | null) => {
-    if (r === "admin") nav("/admin");
-    else if (r === "landlord") nav("/landlord");
-    else nav("/student");
+    if (r === "admin") nav("/admin/dashboard");
+    else if (r === "landlord") nav("/landlord/dashboard");
+    else nav("/student/dashboard");
   };
+
+  // If user is already authenticated (e.g., returning from Google OAuth), route by role
+  useEffect(() => {
+    let cancelled = false;
+    supabase.auth.getSession().then(async ({ data: { session } }) => {
+      if (cancelled || !session?.user) return;
+      const { data: roles } = await supabase.from("user_roles").select("role").eq("user_id", session.user.id);
+      const r = roles?.map(x => x.role) ?? [];
+      const top = r.includes("admin") ? "admin" : r.includes("landlord") ? "landlord" : "student";
+      redirect(top);
+    });
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault(); setBusy(true);
@@ -75,10 +89,19 @@ const Auth = () => {
 
   const handleGoogle = async () => {
     setBusy(true);
-    const result = await lovable.auth.signInWithOAuth("google", { redirect_uri: window.location.origin });
+    const result = await lovable.auth.signInWithOAuth("google", { redirect_uri: `${window.location.origin}/auth` });
     if (result.error) { toast.error("Google sign-in failed"); setBusy(false); return; }
     if (result.redirected) return;
-    nav("/");
+    // Fallback: fetch role and route
+    const { data: { user } } = await supabase.auth.getUser();
+    if (user) {
+      const { data: roles } = await supabase.from("user_roles").select("role").eq("user_id", user.id);
+      const r = roles?.map(x => x.role) ?? [];
+      const top = r.includes("admin") ? "admin" : r.includes("landlord") ? "landlord" : "student";
+      redirect(top);
+    } else {
+      nav("/");
+    }
   };
 
   return (
