@@ -13,15 +13,16 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Campus, campusLabel, waLink } from "@/lib/unistay";
+import { Campus, campusLabel } from "@/lib/unistay";
 import { CAMPUSES } from "@/lib/unistay";
-import { MessageCircle, Sparkles, Users } from "lucide-react";
+import { Lock, Sparkles, Users } from "lucide-react";
 import { toast } from "sonner";
 import type { Database } from "@/integrations/supabase/types";
 
 type RP = Database["public"]["Tables"]["roommate_profiles"]["Row"];
+type MatchProfile = Omit<RP, "whatsapp">;
 
-const score = (a: Partial<RP>, b: RP): number => {
+const score = (a: Partial<RP>, b: MatchProfile): number => {
   let s = 0; let max = 0;
   // campus 30
   max += 30; if (a.campus === b.campus) s += 30;
@@ -46,15 +47,15 @@ const score = (a: Partial<RP>, b: RP): number => {
 const Roommates = () => {
   const { user } = useAuth();
   const [campus, setCampus] = useState<Campus | "all">("all");
-  const [profiles, setProfiles] = useState<RP[]>([]);
+  const [profiles, setProfiles] = useState<MatchProfile[]>([]);
   const [mine, setMine] = useState<RP | null>(null);
   const [open, setOpen] = useState(false);
 
   const load = async () => {
-    let qb = supabase.from("roommate_profiles").select("*").eq("active", true);
+    let qb = (supabase as any).from("roommate_profile_cards").select("*").eq("active", true);
     if (campus !== "all") qb = qb.eq("campus", campus);
     const { data } = await qb;
-    setProfiles(data ?? []);
+    setProfiles((data ?? []) as MatchProfile[]);
   };
 
   useEffect(() => { load(); }, [campus]);
@@ -111,12 +112,11 @@ const Roommates = () => {
   );
 };
 
-const MatchCard = ({ p, score, hasMine }: { p: RP; score: number; hasMine: boolean }) => {
+const MatchCard = ({ p, score, hasMine }: { p: MatchProfile; score: number; hasMine: boolean }) => {
   const tier = score >= 90 ? { label: "Perfect Match", color: "bg-success text-success-foreground" }
     : score >= 70 ? { label: "Great Match", color: "bg-primary text-primary-foreground" }
     : score >= 50 ? { label: "Possible", color: "bg-warning text-warning-foreground" }
     : { label: "Low fit", color: "bg-muted text-muted-foreground" };
-  const msg = `Hi! I found you on UNISTAY and we look like a good roommate match. Want to chat?`;
   return (
     <Card className="space-y-3 p-5 shadow-card transition-base hover:-translate-y-1 hover:shadow-glow">
       <div className="flex items-start justify-between gap-2">
@@ -133,8 +133,8 @@ const MatchCard = ({ p, score, hasMine }: { p: RP; score: number; hasMine: boole
         <Pill label="Study" value={p.study_style} />
       </div>
       {p.bio && <p className="line-clamp-3 text-sm text-foreground/80">{p.bio}</p>}
-      <Button asChild className="w-full bg-success hover:bg-success/90">
-        <a href={waLink(p.whatsapp, msg)} target="_blank" rel="noreferrer"><MessageCircle className="mr-2 h-4 w-4" />WhatsApp</a>
+      <Button disabled className="w-full">
+        <Lock className="mr-2 h-4 w-4" />Contact details protected
       </Button>
     </Card>
   );

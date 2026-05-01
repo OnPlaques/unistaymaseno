@@ -181,6 +181,63 @@ export type Database = {
         }
         Relationships: []
       }
+      roommate_profile_cards: {
+        Row: {
+          active: boolean
+          bio: string | null
+          budget_max: number
+          budget_min: number
+          campus: Database["public"]["Enums"]["campus"]
+          cleanliness: string
+          created_at: string
+          drinking: boolean
+          gender: string | null
+          id: string
+          sleep: string
+          smoking: boolean
+          social: string
+          study_style: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          active?: boolean
+          bio?: string | null
+          budget_max: number
+          budget_min: number
+          campus: Database["public"]["Enums"]["campus"]
+          cleanliness: string
+          created_at?: string
+          drinking?: boolean
+          gender?: string | null
+          id: string
+          sleep: string
+          smoking?: boolean
+          social: string
+          study_style: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          active?: boolean
+          bio?: string | null
+          budget_max?: number
+          budget_min?: number
+          campus?: Database["public"]["Enums"]["campus"]
+          cleanliness?: string
+          created_at?: string
+          drinking?: boolean
+          gender?: string | null
+          id?: string
+          sleep?: string
+          smoking?: boolean
+          social?: string
+          study_style?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       roommate_profiles: {
         Row: {
           active: boolean
