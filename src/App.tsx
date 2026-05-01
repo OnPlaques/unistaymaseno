@@ -29,8 +29,11 @@ const App = () => (
             <Route path="/hostels/:id" element={<HostelDetail />} />
             <Route path="/roommates" element={<Roommates />} />
             <Route path="/student" element={<RequireAuth><StudentDashboard /></RequireAuth>} />
+            <Route path="/student/dashboard" element={<RequireAuth><StudentDashboard /></RequireAuth>} />
             <Route path="/landlord" element={<RequireAuth role="landlord"><LandlordDashboard /></RequireAuth>} />
+            <Route path="/landlord/dashboard" element={<RequireAuth role="landlord"><LandlordDashboard /></RequireAuth>} />
             <Route path="/admin" element={<RequireAuth role="admin"><AdminDashboard /></RequireAuth>} />
+            <Route path="/admin/dashboard" element={<RequireAuth role="admin"><AdminDashboard /></RequireAuth>} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </AuthProvider>
