@@ -52,7 +52,7 @@ const Roommates = () => {
   const [open, setOpen] = useState(false);
 
   const load = async () => {
-    let qb = supabase.from("roommate_profile_cards").select("*").eq("active", true);
+    let qb = (supabase as any).from("roommate_profile_cards").select("*").eq("active", true);
     if (campus !== "all") qb = qb.eq("campus", campus);
     const { data } = await qb;
     setProfiles((data ?? []) as MatchProfile[]);
