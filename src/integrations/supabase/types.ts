@@ -181,6 +181,63 @@ export type Database = {
         }
         Relationships: []
       }
+      roommate_profile_cards: {
+        Row: {
+          active: boolean
+          bio: string | null
+          budget_max: number
+          budget_min: number
+          campus: Database["public"]["Enums"]["campus"]
+          cleanliness: string
+          created_at: string
+          drinking: boolean
+          gender: string | null
+          id: string
+          sleep: string
+          smoking: boolean
+          social: string
+          study_style: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          active?: boolean
+          bio?: string | null
+          budget_max: number
+          budget_min: number
+          campus: Database["public"]["Enums"]["campus"]
+          cleanliness: string
+          created_at?: string
+          drinking?: boolean
+          gender?: string | null
+          id: string
+          sleep: string
+          smoking?: boolean
+          social: string
+          study_style: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          active?: boolean
+          bio?: string | null
+          budget_max?: number
+          budget_min?: number
+          campus?: Database["public"]["Enums"]["campus"]
+          cleanliness?: string
+          created_at?: string
+          drinking?: boolean
+          gender?: string | null
+          id?: string
+          sleep?: string
+          smoking?: boolean
+          social?: string
+          study_style?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       roommate_profiles: {
         Row: {
           active: boolean
@@ -264,63 +321,7 @@ export type Database = {
       }
     }
     Views: {
-      roommate_profile_cards: {
-        Row: {
-          active: boolean | null
-          bio: string | null
-          budget_max: number | null
-          budget_min: number | null
-          campus: Database["public"]["Enums"]["campus"] | null
-          cleanliness: string | null
-          created_at: string | null
-          drinking: boolean | null
-          gender: string | null
-          id: string | null
-          sleep: string | null
-          smoking: boolean | null
-          social: string | null
-          study_style: string | null
-          updated_at: string | null
-          user_id: string | null
-        }
-        Insert: {
-          active?: boolean | null
-          bio?: string | null
-          budget_max?: number | null
-          budget_min?: number | null
-          campus?: Database["public"]["Enums"]["campus"] | null
-          cleanliness?: string | null
-          created_at?: string | null
-          drinking?: boolean | null
-          gender?: string | null
-          id?: string | null
-          sleep?: string | null
-          smoking?: boolean | null
-          social?: string | null
-          study_style?: string | null
-          updated_at?: string | null
-          user_id?: string | null
-        }
-        Update: {
-          active?: boolean | null
-          bio?: string | null
-          budget_max?: number | null
-          budget_min?: number | null
-          campus?: Database["public"]["Enums"]["campus"] | null
-          cleanliness?: string | null
-          created_at?: string | null
-          drinking?: boolean | null
-          gender?: string | null
-          id?: string | null
-          sleep?: string | null
-          smoking?: boolean | null
-          social?: string | null
-          study_style?: string | null
-          updated_at?: string | null
-          user_id?: string | null
-        }
-        Relationships: []
-      }
+      [_ in never]: never
     }
     Functions: {
       has_role: {
