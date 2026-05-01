@@ -264,37 +264,71 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      roommate_profile_cards: {
+        Row: {
+          active: boolean | null
+          bio: string | null
+          budget_max: number | null
+          budget_min: number | null
+          campus: Database["public"]["Enums"]["campus"] | null
+          cleanliness: string | null
+          created_at: string | null
+          drinking: boolean | null
+          gender: string | null
+          id: string | null
+          sleep: string | null
+          smoking: boolean | null
+          social: string | null
+          study_style: string | null
+          updated_at: string | null
+          user_id: string | null
+        }
+        Insert: {
+          active?: boolean | null
+          bio?: string | null
+          budget_max?: number | null
+          budget_min?: number | null
+          campus?: Database["public"]["Enums"]["campus"] | null
+          cleanliness?: string | null
+          created_at?: string | null
+          drinking?: boolean | null
+          gender?: string | null
+          id?: string | null
+          sleep?: string | null
+          smoking?: boolean | null
+          social?: string | null
+          study_style?: string | null
+          updated_at?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          active?: boolean | null
+          bio?: string | null
+          budget_max?: number | null
+          budget_min?: number | null
+          campus?: Database["public"]["Enums"]["campus"] | null
+          cleanliness?: string | null
+          created_at?: string | null
+          drinking?: boolean | null
+          gender?: string | null
+          id?: string | null
+          sleep?: string | null
+          smoking?: boolean | null
+          social?: string | null
+          study_style?: string | null
+          updated_at?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
-      get_roommate_whatsapp: { Args: { _profile_id: string }; Returns: string }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
           _user_id: string
         }
         Returns: boolean
-      }
-      list_roommate_profiles: {
-        Args: { _campus?: Database["public"]["Enums"]["campus"] }
-        Returns: {
-          active: boolean
-          bio: string
-          budget_max: number
-          budget_min: number
-          campus: Database["public"]["Enums"]["campus"]
-          cleanliness: string
-          created_at: string
-          drinking: boolean
-          gender: string
-          id: string
-          sleep: string
-          smoking: boolean
-          social: string
-          study_style: string
-          updated_at: string
-          user_id: string
-        }[]
       }
     }
     Enums: {
