@@ -14,16 +14,274 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      hostel_reviews: {
+        Row: {
+          comment: string | null
+          created_at: string
+          hostel_id: string
+          id: string
+          rating: number
+          user_id: string
+        }
+        Insert: {
+          comment?: string | null
+          created_at?: string
+          hostel_id: string
+          id?: string
+          rating: number
+          user_id: string
+        }
+        Update: {
+          comment?: string | null
+          created_at?: string
+          hostel_id?: string
+          id?: string
+          rating?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hostel_reviews_hostel_id_fkey"
+            columns: ["hostel_id"]
+            isOneToOne: false
+            referencedRelation: "hostels"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      hostels: {
+        Row: {
+          amenities: string[]
+          approval_status: Database["public"]["Enums"]["approval_status"]
+          billing_period: Database["public"]["Enums"]["billing_period"]
+          campus: Database["public"]["Enums"]["campus"]
+          created_at: string
+          deposit: number | null
+          description: string | null
+          fraud_flags: string[]
+          id: string
+          landlord_id: string
+          latitude: number | null
+          location_text: string | null
+          longitude: number | null
+          photos: string[]
+          rent: number
+          status: Database["public"]["Enums"]["hostel_status"]
+          title: string
+          updated_at: string
+          verified: boolean
+          whatsapp: string | null
+        }
+        Insert: {
+          amenities?: string[]
+          approval_status?: Database["public"]["Enums"]["approval_status"]
+          billing_period?: Database["public"]["Enums"]["billing_period"]
+          campus: Database["public"]["Enums"]["campus"]
+          created_at?: string
+          deposit?: number | null
+          description?: string | null
+          fraud_flags?: string[]
+          id?: string
+          landlord_id: string
+          latitude?: number | null
+          location_text?: string | null
+          longitude?: number | null
+          photos?: string[]
+          rent: number
+          status?: Database["public"]["Enums"]["hostel_status"]
+          title: string
+          updated_at?: string
+          verified?: boolean
+          whatsapp?: string | null
+        }
+        Update: {
+          amenities?: string[]
+          approval_status?: Database["public"]["Enums"]["approval_status"]
+          billing_period?: Database["public"]["Enums"]["billing_period"]
+          campus?: Database["public"]["Enums"]["campus"]
+          created_at?: string
+          deposit?: number | null
+          description?: string | null
+          fraud_flags?: string[]
+          id?: string
+          landlord_id?: string
+          latitude?: number | null
+          location_text?: string | null
+          longitude?: number | null
+          photos?: string[]
+          rent?: number
+          status?: Database["public"]["Enums"]["hostel_status"]
+          title?: string
+          updated_at?: string
+          verified?: boolean
+          whatsapp?: string | null
+        }
+        Relationships: []
+      }
+      landlord_verifications: {
+        Row: {
+          admin_notes: string | null
+          created_at: string
+          id: string
+          id_document_url: string | null
+          selfie_url: string | null
+          status: Database["public"]["Enums"]["verification_status"]
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          admin_notes?: string | null
+          created_at?: string
+          id?: string
+          id_document_url?: string | null
+          selfie_url?: string | null
+          status?: Database["public"]["Enums"]["verification_status"]
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          admin_notes?: string | null
+          created_at?: string
+          id?: string
+          id_document_url?: string | null
+          selfie_url?: string | null
+          status?: Database["public"]["Enums"]["verification_status"]
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          avatar_url: string | null
+          created_at: string
+          full_name: string | null
+          id: string
+          phone: string | null
+          updated_at: string
+          whatsapp: string | null
+        }
+        Insert: {
+          avatar_url?: string | null
+          created_at?: string
+          full_name?: string | null
+          id: string
+          phone?: string | null
+          updated_at?: string
+          whatsapp?: string | null
+        }
+        Update: {
+          avatar_url?: string | null
+          created_at?: string
+          full_name?: string | null
+          id?: string
+          phone?: string | null
+          updated_at?: string
+          whatsapp?: string | null
+        }
+        Relationships: []
+      }
+      roommate_profiles: {
+        Row: {
+          active: boolean
+          bio: string | null
+          budget_max: number
+          budget_min: number
+          campus: Database["public"]["Enums"]["campus"]
+          cleanliness: string
+          created_at: string
+          drinking: boolean
+          gender: string | null
+          id: string
+          sleep: string
+          smoking: boolean
+          social: string
+          study_style: string
+          updated_at: string
+          user_id: string
+          whatsapp: string
+        }
+        Insert: {
+          active?: boolean
+          bio?: string | null
+          budget_max: number
+          budget_min: number
+          campus: Database["public"]["Enums"]["campus"]
+          cleanliness: string
+          created_at?: string
+          drinking?: boolean
+          gender?: string | null
+          id?: string
+          sleep: string
+          smoking?: boolean
+          social: string
+          study_style: string
+          updated_at?: string
+          user_id: string
+          whatsapp: string
+        }
+        Update: {
+          active?: boolean
+          bio?: string | null
+          budget_max?: number
+          budget_min?: number
+          campus?: Database["public"]["Enums"]["campus"]
+          cleanliness?: string
+          created_at?: string
+          drinking?: boolean
+          gender?: string | null
+          id?: string
+          sleep?: string
+          smoking?: boolean
+          social?: string
+          study_style?: string
+          updated_at?: string
+          user_id?: string
+          whatsapp?: string
+        }
+        Relationships: []
+      }
+      user_roles: {
+        Row: {
+          created_at: string
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "student" | "landlord" | "admin"
+      approval_status: "pending" | "approved" | "rejected"
+      billing_period: "monthly" | "semester"
+      campus: "main" | "kisumu" | "yala"
+      hostel_status: "available" | "reserved" | "booked"
+      verification_status: "pending" | "approved" | "rejected"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +408,13 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["student", "landlord", "admin"],
+      approval_status: ["pending", "approved", "rejected"],
+      billing_period: ["monthly", "semester"],
+      campus: ["main", "kisumu", "yala"],
+      hostel_status: ["available", "reserved", "booked"],
+      verification_status: ["pending", "approved", "rejected"],
+    },
   },
 } as const
