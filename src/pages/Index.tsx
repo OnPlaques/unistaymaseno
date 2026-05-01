@@ -1,16 +1,116 @@
-// Update this page (the content is just a fallback if you fail to update the page)
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { supabase } from "@/integrations/supabase/client";
+import { Header } from "@/components/Header";
+import { CampusSelect } from "@/components/CampusSelect";
+import { HostelCard } from "@/components/HostelCard";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Card } from "@/components/ui/card";
+import { Campus } from "@/lib/unistay";
+import type { Database } from "@/integrations/supabase/types";
+import heroImg from "@/assets/hero.jpg";
+import { Search, Users, ShieldCheck, Sparkles, ArrowRight } from "lucide-react";
 
-// IMPORTANT: Fully REPLACE this with your own code
-const PlaceholderIndex = () => {
-  // PLACEHOLDER: Replace this entire return statement with the user's app.
-  // The inline background color is intentionally not part of the design system.
+type Hostel = Database["public"]["Tables"]["hostels"]["Row"];
+
+const Index = () => {
+  const [campus, setCampus] = useState<Campus | "all">("all");
+  const [q, setQ] = useState("");
+  const [hostels, setHostels] = useState<Hostel[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    document.title = "UNISTAY — Verified hostels & roommates for Maseno University";
+  }, []);
+
+  useEffect(() => {
+    let qb = supabase.from("hostels").select("*").eq("approval_status", "approved").order("created_at", { ascending: false });
+    if (campus !== "all") qb = qb.eq("campus", campus);
+    qb.then(({ data }) => { setHostels(data ?? []); setLoading(false); });
+  }, [campus]);
+
+  const filtered = hostels.filter((h) =>
+    !q || h.title.toLowerCase().includes(q.toLowerCase()) || h.location_text?.toLowerCase().includes(q.toLowerCase())
+  );
+
   return (
-    <div className="flex min-h-screen items-center justify-center" style={{ backgroundColor: '#fcfbf8' }}>
-      <img data-lovable-blank-page-placeholder="REMOVE_THIS" src="/placeholder.svg" alt="Your app will live here!" />
+    <div className="min-h-screen bg-background">
+      <Header />
+
+      {/* Hero */}
+      <section className="relative overflow-hidden bg-gradient-hero text-primary-foreground">
+        <div className="container relative grid gap-8 py-12 md:grid-cols-2 md:py-20">
+          <div className="space-y-6">
+            <span className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-medium backdrop-blur">
+              <Sparkles className="h-3.5 w-3.5" /> For Maseno University students
+            </span>
+            <h1 className="text-4xl font-extrabold leading-tight md:text-5xl">
+              Find your safe stay & perfect roommate.
+            </h1>
+            <p className="text-base text-white/90 md:text-lg">
+              Verified hostels, transparent prices, and smart roommate matching across all three Maseno campuses.
+            </p>
+
+            <Card className="space-y-3 p-4 text-foreground shadow-glow">
+              <CampusSelect value={campus} onChange={setCampus} />
+              <div className="flex gap-2">
+                <div className="relative flex-1">
+                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                  <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search hostels…" className="pl-9" />
+                </div>
+                <Button asChild className="bg-gradient-primary"><Link to="/roommates">Find roommate</Link></Button>
+              </div>
+            </Card>
+
+            <div className="flex flex-wrap gap-4 text-sm">
+              <span className="flex items-center gap-1.5"><ShieldCheck className="h-4 w-4" /> Verified landlords</span>
+              <span className="flex items-center gap-1.5"><Users className="h-4 w-4" /> Smart matching</span>
+              <span className="flex items-center gap-1.5"><Sparkles className="h-4 w-4" /> Transparent pricing</span>
+            </div>
+          </div>
+
+          <div className="relative hidden md:block">
+            <img src={heroImg} alt="Maseno University students at their hostel" width={1536} height={1024} className="rounded-3xl shadow-glow" />
+          </div>
+        </div>
+      </section>
+
+      {/* Listings */}
+      <section className="container py-12">
+        <div className="mb-6 flex items-end justify-between">
+          <div>
+            <h2 className="text-2xl font-extrabold md:text-3xl">Featured hostels</h2>
+            <p className="text-sm text-muted-foreground">Approved & verified listings near campus</p>
+          </div>
+          <Link to="/roommates" className="hidden text-sm font-semibold text-primary hover:underline md:flex md:items-center">
+            Browse roommates <ArrowRight className="ml-1 h-4 w-4" />
+          </Link>
+        </div>
+
+        {loading ? (
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <div key={i} className="aspect-[4/3] animate-pulse rounded-2xl bg-muted" />
+            ))}
+          </div>
+        ) : filtered.length === 0 ? (
+          <Card className="p-12 text-center">
+            <p className="text-muted-foreground">No hostels yet for this campus. Check back soon!</p>
+            <Button asChild variant="link" className="mt-2"><Link to="/auth?mode=signup&role=landlord">Are you a landlord? List a hostel →</Link></Button>
+          </Card>
+        ) : (
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {filtered.map((h) => <HostelCard key={h.id} h={h} />)}
+          </div>
+        )}
+      </section>
+
+      <footer className="border-t bg-muted/30 py-8 text-center text-sm text-muted-foreground">
+        © {new Date().getFullYear()} UNISTAY · Built for Maseno University students
+      </footer>
     </div>
   );
 };
-
-const Index = PlaceholderIndex;
 
 export default Index;

@@ -1,0 +1,146 @@
+import { useState } from "react";
+import { useNavigate, useSearchParams, Link } from "react-router-dom";
+import { supabase } from "@/integrations/supabase/client";
+import { lovable } from "@/integrations/lovable";
+import { Header } from "@/components/Header";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Button } from "@/components/ui/button";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { toast } from "sonner";
+import { z } from "zod";
+
+const schema = z.object({
+  email: z.string().trim().email().max(255),
+  password: z.string().min(6).max(72),
+  full_name: z.string().trim().min(2).max(100).optional(),
+  whatsapp: z.string().trim().min(7).max(20).optional(),
+});
+
+const Auth = () => {
+  const [params] = useSearchParams();
+  const nav = useNavigate();
+  const initialMode = params.get("mode") === "signup" ? "signup" : "signin";
+  const initialRole = (params.get("role") as "student" | "landlord") || "student";
+
+  const [tab, setTab] = useState(initialMode);
+  const [role, setRole] = useState<"student" | "landlord">(initialRole);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [name, setName] = useState("");
+  const [whatsapp, setWhatsapp] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  const redirect = (r: string | null) => {
+    if (r === "admin") nav("/admin");
+    else if (r === "landlord") nav("/landlord");
+    else nav("/student");
+  };
+
+  const handleSignIn = async (e: React.FormEvent) => {
+    e.preventDefault(); setBusy(true);
+    const v = schema.safeParse({ email, password });
+    if (!v.success) { toast.error("Check email & password"); setBusy(false); return; }
+    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    if (error) { toast.error(error.message); setBusy(false); return; }
+    const { data: { user } } = await supabase.auth.getUser();
+    if (user) {
+      const { data: roles } = await supabase.from("user_roles").select("role").eq("user_id", user.id);
+      const r = roles?.map(x => x.role) ?? [];
+      const top = r.includes("admin") ? "admin" : r.includes("landlord") ? "landlord" : "student";
+      toast.success("Welcome back!");
+      redirect(top);
+    }
+    setBusy(false);
+  };
+
+  const handleSignUp = async (e: React.FormEvent) => {
+    e.preventDefault(); setBusy(true);
+    const v = schema.safeParse({ email, password, full_name: name, whatsapp });
+    if (!v.success) { toast.error(v.error.errors[0].message); setBusy(false); return; }
+    const { error } = await supabase.auth.signUp({
+      email, password,
+      options: {
+        emailRedirectTo: window.location.origin,
+        data: { full_name: name, whatsapp, role },
+      },
+    });
+    if (error) { toast.error(error.message); setBusy(false); return; }
+    toast.success("Account created!");
+    redirect(role);
+    setBusy(false);
+  };
+
+  const handleGoogle = async () => {
+    setBusy(true);
+    const result = await lovable.auth.signInWithOAuth("google", { redirect_uri: window.location.origin });
+    if (result.error) { toast.error("Google sign-in failed"); setBusy(false); return; }
+    if (result.redirected) return;
+    nav("/");
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-soft">
+      <Header />
+      <div className="container flex items-center justify-center py-10">
+        <Card className="w-full max-w-md p-6 shadow-card">
+          <div className="mb-4 text-center">
+            <h1 className="text-2xl font-extrabold">Welcome to UNISTAY</h1>
+            <p className="text-sm text-muted-foreground">Safer hostels & smarter roommates</p>
+          </div>
+
+          <Tabs value={tab} onValueChange={setTab}>
+            <TabsList className="grid w-full grid-cols-2">
+              <TabsTrigger value="signin">Sign in</TabsTrigger>
+              <TabsTrigger value="signup">Sign up</TabsTrigger>
+            </TabsList>
+
+            <TabsContent value="signin">
+              <form onSubmit={handleSignIn} className="space-y-3 pt-4">
+                <div><Label>Email</Label><Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required /></div>
+                <div><Label>Password</Label><Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required /></div>
+                <Button type="submit" className="w-full bg-gradient-primary" disabled={busy}>{busy ? "…" : "Sign in"}</Button>
+              </form>
+            </TabsContent>
+
+            <TabsContent value="signup">
+              <form onSubmit={handleSignUp} className="space-y-3 pt-4">
+                <div>
+                  <Label>I am a</Label>
+                  <RadioGroup value={role} onValueChange={(v) => setRole(v as "student" | "landlord")} className="mt-1.5 grid grid-cols-2 gap-2">
+                    <label className={`flex cursor-pointer items-center gap-2 rounded-xl border-2 p-3 transition-base ${role === "student" ? "border-primary bg-secondary" : "border-border"}`}>
+                      <RadioGroupItem value="student" /><span className="font-medium">Student</span>
+                    </label>
+                    <label className={`flex cursor-pointer items-center gap-2 rounded-xl border-2 p-3 transition-base ${role === "landlord" ? "border-primary bg-secondary" : "border-border"}`}>
+                      <RadioGroupItem value="landlord" /><span className="font-medium">Landlord</span>
+                    </label>
+                  </RadioGroup>
+                </div>
+                <div><Label>Full name</Label><Input value={name} onChange={(e) => setName(e.target.value)} required maxLength={100} /></div>
+                <div><Label>WhatsApp number</Label><Input value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} placeholder="+254…" required maxLength={20} /></div>
+                <div><Label>Email</Label><Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required /></div>
+                <div><Label>Password</Label><Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={6} /></div>
+                <Button type="submit" className="w-full bg-gradient-primary" disabled={busy}>{busy ? "…" : "Create account"}</Button>
+              </form>
+            </TabsContent>
+          </Tabs>
+
+          <div className="my-4 flex items-center gap-3">
+            <div className="h-px flex-1 bg-border" />
+            <span className="text-xs text-muted-foreground">or</span>
+            <div className="h-px flex-1 bg-border" />
+          </div>
+          <Button variant="outline" className="w-full" onClick={handleGoogle} disabled={busy}>Continue with Google</Button>
+
+          <p className="mt-4 text-center text-xs text-muted-foreground">
+            <Link to="/" className="hover:underline">← Back to home</Link>
+          </p>
+        </Card>
+      </div>
+    </div>
+  );
+};
+
+export default Auth;
