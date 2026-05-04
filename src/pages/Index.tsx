@@ -12,7 +12,7 @@ import type { Database } from "@/integrations/supabase/types";
 import heroImg from "@/assets/hero.png";
 import { Search, Users, ShieldCheck, Sparkles, ArrowRight } from "lucide-react";
 
-type Hostel = Database["public"]["Tables"]["hostels"]["Row"];
+type Hostel = Omit<Database["public"]["Tables"]["hostels"]["Row"], "whatsapp"> & { whatsapp?: string | null };
 
 const Index = () => {
   const [campus, setCampus] = useState<Campus | "all">("all");
@@ -25,7 +25,7 @@ const Index = () => {
   }, []);
 
   useEffect(() => {
-    let qb = supabase.from("hostels").select("*").eq("approval_status", "approved").order("created_at", { ascending: false });
+    let qb = supabase.from("hostels").select("id,created_at,updated_at,fraud_flags,rent,longitude,latitude,location_text,campus,description,title,landlord_id,verified,approval_status,status,photos,amenities,billing_period,deposit").eq("approval_status", "approved").order("created_at", { ascending: false });
     if (campus !== "all") qb = qb.eq("campus", campus);
     qb.then(({ data }) => { setHostels(data ?? []); setLoading(false); });
   }, [campus]);
@@ -101,7 +101,7 @@ const Index = () => {
           </Card>
         ) : (
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {filtered.map((h) => <HostelCard key={h.id} h={h} />)}
+            {filtered.map((h) => <HostelCard key={h.id} h={h as any} />)}
           </div>
         )}
       </section>

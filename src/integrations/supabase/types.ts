@@ -47,6 +47,13 @@ export type Database = {
             referencedRelation: "hostels"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "hostel_reviews_hostel_id_fkey"
+            columns: ["hostel_id"]
+            isOneToOne: false
+            referencedRelation: "hostels_public"
+            referencedColumns: ["id"]
+          },
         ]
       }
       hostels: {
@@ -321,7 +328,76 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      hostels_public: {
+        Row: {
+          amenities: string[] | null
+          approval_status: Database["public"]["Enums"]["approval_status"] | null
+          billing_period: Database["public"]["Enums"]["billing_period"] | null
+          campus: Database["public"]["Enums"]["campus"] | null
+          created_at: string | null
+          deposit: number | null
+          description: string | null
+          fraud_flags: string[] | null
+          id: string | null
+          landlord_id: string | null
+          latitude: number | null
+          location_text: string | null
+          longitude: number | null
+          photos: string[] | null
+          rent: number | null
+          status: Database["public"]["Enums"]["hostel_status"] | null
+          title: string | null
+          updated_at: string | null
+          verified: boolean | null
+        }
+        Insert: {
+          amenities?: string[] | null
+          approval_status?:
+            | Database["public"]["Enums"]["approval_status"]
+            | null
+          billing_period?: Database["public"]["Enums"]["billing_period"] | null
+          campus?: Database["public"]["Enums"]["campus"] | null
+          created_at?: string | null
+          deposit?: number | null
+          description?: string | null
+          fraud_flags?: string[] | null
+          id?: string | null
+          landlord_id?: string | null
+          latitude?: number | null
+          location_text?: string | null
+          longitude?: number | null
+          photos?: string[] | null
+          rent?: number | null
+          status?: Database["public"]["Enums"]["hostel_status"] | null
+          title?: string | null
+          updated_at?: string | null
+          verified?: boolean | null
+        }
+        Update: {
+          amenities?: string[] | null
+          approval_status?:
+            | Database["public"]["Enums"]["approval_status"]
+            | null
+          billing_period?: Database["public"]["Enums"]["billing_period"] | null
+          campus?: Database["public"]["Enums"]["campus"] | null
+          created_at?: string | null
+          deposit?: number | null
+          description?: string | null
+          fraud_flags?: string[] | null
+          id?: string | null
+          landlord_id?: string | null
+          latitude?: number | null
+          location_text?: string | null
+          longitude?: number | null
+          photos?: string[] | null
+          rent?: number | null
+          status?: Database["public"]["Enums"]["hostel_status"] | null
+          title?: string | null
+          updated_at?: string | null
+          verified?: boolean | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       has_role: {
