@@ -158,7 +158,7 @@ const NewListing = ({ onCreated }: { onCreated: () => void }) => {
             <div className="flex gap-2 overflow-x-auto">
               {photos.map((p, i) => (
                 <div key={i} className="relative h-20 w-20 flex-shrink-0">
-                  <img src={p} alt="" className="h-full w-full rounded-lg object-cover" />
+                  <HostelPhoto src={p} alt="" className="h-full w-full rounded-lg object-cover" />
                   <button onClick={() => setPhotos(ph => ph.filter((_, j) => j !== i))} className="absolute -right-1 -top-1 rounded-full bg-destructive p-0.5 text-white"><X className="h-3 w-3" /></button>
                 </div>
               ))}
