@@ -52,7 +52,7 @@ const LandlordDashboard = () => {
             {hostels.map(h => (
               <Card key={h.id} className="flex gap-4 p-4 shadow-card">
                 <div className="h-24 w-24 flex-shrink-0 overflow-hidden rounded-xl bg-muted">
-                  {h.photos?.[0] && <img src={h.photos[0]} alt="" className="h-full w-full object-cover" />}
+                  {h.photos?.[0] && <HostelPhoto src={h.photos[0]} alt="" className="h-full w-full object-cover" />}
                 </div>
                 <div className="flex-1 space-y-1">
                   <div className="flex items-center gap-2"><h3 className="font-bold">{h.title}</h3>
