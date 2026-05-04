@@ -153,11 +153,7 @@ const MatchCard = ({ p, score, hasMine }: { p: MatchProfile; score: number; hasM
           {hasMine ? "Unlocks at 70% match" : "Create profile to contact"}
         </Button>
       ) : whatsapp ? (
-        <Button asChild className="w-full bg-success text-success-foreground hover:opacity-90">
-          <a href={waLink(whatsapp, "Hi! We matched on UniStay roommate finder.")} target="_blank" rel="noreferrer">
-            <MessageCircle className="mr-2 h-4 w-4" />Chat on WhatsApp
-          </a>
-        </Button>
+        <WhatsAppContact phone={whatsapp} message="Hi! We matched on UniStay roommate finder." />
       ) : (
         <Button onClick={reveal} disabled={loading} className="w-full bg-gradient-primary">
           <MessageCircle className="mr-2 h-4 w-4" />{loading ? "…" : "Reveal WhatsApp"}
