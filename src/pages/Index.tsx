@@ -36,6 +36,10 @@ const Index = () => {
     !q || h.title.toLowerCase().includes(q.toLowerCase()) || h.location_text?.toLowerCase().includes(q.toLowerCase())
   );
 
+  // Route landlords/admins to their dashboards — student landing is for students/guests only.
+  if (!authLoading && role === "admin") return <Navigate to="/admin/dashboard" replace />;
+  if (!authLoading && role === "landlord") return <Navigate to="/landlord/dashboard" replace />;
+
   return (
     <div className="min-h-screen bg-background">
       <Header />
