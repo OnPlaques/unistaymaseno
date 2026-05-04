@@ -130,6 +130,7 @@ const NewListing = ({ onCreated }: { onCreated: () => void }) => {
   const submit = async () => {
     if (!user) return;
     if (!f.title || photos.length === 0) { toast.error("Title and at least 1 live photo required"); return; }
+    if (!coords) { toast.error("GPS location required — open camera & allow location"); return; }
     setBusy(true);
     const { error } = await supabase.from("hostels").insert({
       landlord_id: user.id,
