@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { MapPin, ShieldCheck } from "lucide-react";
 import { campusLabel, formatKES } from "@/lib/unistay";
 import type { Database } from "@/integrations/supabase/types";
+import { HostelPhoto } from "@/components/HostelPhoto";
 
 type Hostel = Database["public"]["Tables"]["hostels"]["Row"];
 
