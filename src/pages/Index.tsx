@@ -12,7 +12,7 @@ import type { Database } from "@/integrations/supabase/types";
 import heroImg from "@/assets/hero.png";
 import { Search, Users, ShieldCheck, Sparkles, ArrowRight } from "lucide-react";
 
-type Hostel = Database["public"]["Tables"]["hostels"]["Row"];
+type Hostel = Omit<Database["public"]["Tables"]["hostels"]["Row"], "whatsapp"> & { whatsapp?: string | null };
 
 const Index = () => {
   const [campus, setCampus] = useState<Campus | "all">("all");
