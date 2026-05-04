@@ -16,6 +16,7 @@ import { useAuth } from "@/contexts/AuthContext";
 type Hostel = Omit<Database["public"]["Tables"]["hostels"]["Row"], "whatsapp"> & { whatsapp?: string | null };
 
 const Index = () => {
+  const { role, loading: authLoading } = useAuth();
   const [campus, setCampus] = useState<Campus | "all">("all");
   const [q, setQ] = useState("");
   const [hostels, setHostels] = useState<Hostel[]>([]);
