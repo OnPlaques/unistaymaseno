@@ -13,9 +13,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Campus, campusLabel, waLink } from "@/lib/unistay";
+import { Campus, campusLabel } from "@/lib/unistay";
 import { CAMPUSES } from "@/lib/unistay";
 import { Lock, MessageCircle, Sparkles, Users } from "lucide-react";
+import { WhatsAppContact } from "@/components/WhatsAppContact";
 import { toast } from "sonner";
 import type { Database } from "@/integrations/supabase/types";
 
@@ -152,11 +153,7 @@ const MatchCard = ({ p, score, hasMine }: { p: MatchProfile; score: number; hasM
           {hasMine ? "Unlocks at 70% match" : "Create profile to contact"}
         </Button>
       ) : whatsapp ? (
-        <Button asChild className="w-full bg-success text-success-foreground hover:opacity-90">
-          <a href={waLink(whatsapp, "Hi! We matched on UniStay roommate finder.")} target="_blank" rel="noreferrer">
-            <MessageCircle className="mr-2 h-4 w-4" />Chat on WhatsApp
-          </a>
-        </Button>
+        <WhatsAppContact phone={whatsapp} message="Hi! We matched on UniStay roommate finder." />
       ) : (
         <Button onClick={reveal} disabled={loading} className="w-full bg-gradient-primary">
           <MessageCircle className="mr-2 h-4 w-4" />{loading ? "…" : "Reveal WhatsApp"}

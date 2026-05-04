@@ -5,10 +5,11 @@ import { Header } from "@/components/Header";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { campusLabel, formatKES, waLink } from "@/lib/unistay";
+import { campusLabel, formatKES } from "@/lib/unistay";
 import type { Database } from "@/integrations/supabase/types";
-import { MapPin, ShieldCheck, MessageCircle, ArrowLeft, Check } from "lucide-react";
+import { MapPin, ShieldCheck, ArrowLeft, Check } from "lucide-react";
 import { HostelPhoto } from "@/components/HostelPhoto";
+import { WhatsAppContact } from "@/components/WhatsAppContact";
 
 type Hostel = Database["public"]["Tables"]["hostels"]["Row"];
 
@@ -117,11 +118,7 @@ const HostelDetail = () => {
               {h.status === "booked" ? (
                 <Button disabled className="w-full">Already booked</Button>
               ) : h.whatsapp ? (
-                <Button asChild className="w-full bg-success hover:bg-success/90">
-                  <a href={waLink(h.whatsapp, msg)} target="_blank" rel="noreferrer">
-                    <MessageCircle className="mr-2 h-4 w-4" />Contact on WhatsApp
-                  </a>
-                </Button>
+                <WhatsAppContact phone={h.whatsapp} message={msg} label="Contact on WhatsApp" />
               ) : (
                 <Button disabled className="w-full">Contact unavailable</Button>
               )}
