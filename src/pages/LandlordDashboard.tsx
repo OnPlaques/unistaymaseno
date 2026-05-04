@@ -104,8 +104,7 @@ const NewListing = ({ onCreated }: { onCreated: () => void }) => {
     const path = `${user.id}/${Date.now()}.jpg`;
     const { error } = await supabase.storage.from("hostel-photos").upload(path, blob, { contentType: "image/jpeg" });
     if (error) { toast.error(error.message); return; }
-    const { data: pub } = supabase.storage.from("hostel-photos").getPublicUrl(path);
-    setPhotos(p => [...p, pub.publicUrl]);
+    setPhotos(p => [...p, path]);
     toast.success("Photo captured");
   };
 
