@@ -5,10 +5,11 @@ import { Header } from "@/components/Header";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { campusLabel, formatKES, waLink } from "@/lib/unistay";
+import { campusLabel, formatKES } from "@/lib/unistay";
 import type { Database } from "@/integrations/supabase/types";
-import { MapPin, ShieldCheck, MessageCircle, ArrowLeft, Check } from "lucide-react";
+import { MapPin, ShieldCheck, ArrowLeft, Check } from "lucide-react";
 import { HostelPhoto } from "@/components/HostelPhoto";
+import { WhatsAppContact } from "@/components/WhatsAppContact";
 
 type Hostel = Database["public"]["Tables"]["hostels"]["Row"];
 
