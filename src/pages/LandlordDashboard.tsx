@@ -78,6 +78,7 @@ const NewListing = ({ onCreated }: { onCreated: () => void }) => {
   const { user } = useAuth();
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  const [camOn, setCamOn] = useState(false);
   const [photos, setPhotos] = useState<string[]>([]);
   const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -91,10 +92,19 @@ const NewListing = ({ onCreated }: { onCreated: () => void }) => {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
       streamRef.current = stream;
+      setCamOn(true);
       if (videoRef.current) { videoRef.current.srcObject = stream; await videoRef.current.play(); }
-    } catch { toast.error("Camera access denied"); }
+      // Auto-capture GPS when camera opens (anti-fraud)
+      if (navigator.geolocation && !coords) {
+        navigator.geolocation.getCurrentPosition(
+          (pos) => setCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
+          () => {},
+          { enableHighAccuracy: true }
+        );
+      }
+    } catch { toast.error("Camera access denied — live photo required"); }
   };
-  const stopCam = () => { streamRef.current?.getTracks().forEach(t => t.stop()); streamRef.current = null; };
+  const stopCam = () => { streamRef.current?.getTracks().forEach(t => t.stop()); streamRef.current = null; setCamOn(false); };
 
   const capture = async () => {
     const v = videoRef.current; if (!v || !user) return;
