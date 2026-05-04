@@ -47,13 +47,6 @@ export type Database = {
             referencedRelation: "hostels"
             referencedColumns: ["id"]
           },
-          {
-            foreignKeyName: "hostel_reviews_hostel_id_fkey"
-            columns: ["hostel_id"]
-            isOneToOne: false
-            referencedRelation: "hostels_public"
-            referencedColumns: ["id"]
-          },
         ]
       }
       hostels: {
@@ -122,6 +115,72 @@ export type Database = {
           updated_at?: string
           verified?: boolean
           whatsapp?: string | null
+        }
+        Relationships: []
+      }
+      hostels_public: {
+        Row: {
+          amenities: string[]
+          approval_status: Database["public"]["Enums"]["approval_status"]
+          billing_period: Database["public"]["Enums"]["billing_period"]
+          campus: Database["public"]["Enums"]["campus"]
+          created_at: string
+          deposit: number | null
+          description: string | null
+          fraud_flags: string[]
+          id: string
+          landlord_id: string
+          latitude: number | null
+          location_text: string | null
+          longitude: number | null
+          photos: string[]
+          rent: number
+          status: Database["public"]["Enums"]["hostel_status"]
+          title: string
+          updated_at: string
+          verified: boolean
+        }
+        Insert: {
+          amenities?: string[]
+          approval_status: Database["public"]["Enums"]["approval_status"]
+          billing_period: Database["public"]["Enums"]["billing_period"]
+          campus: Database["public"]["Enums"]["campus"]
+          created_at: string
+          deposit?: number | null
+          description?: string | null
+          fraud_flags?: string[]
+          id: string
+          landlord_id: string
+          latitude?: number | null
+          location_text?: string | null
+          longitude?: number | null
+          photos?: string[]
+          rent: number
+          status: Database["public"]["Enums"]["hostel_status"]
+          title: string
+          updated_at: string
+          verified: boolean
+        }
+        Update: {
+          amenities?: string[]
+          approval_status?: Database["public"]["Enums"]["approval_status"]
+          billing_period?: Database["public"]["Enums"]["billing_period"]
+          campus?: Database["public"]["Enums"]["campus"]
+          created_at?: string
+          deposit?: number | null
+          description?: string | null
+          fraud_flags?: string[]
+          id?: string
+          landlord_id?: string
+          latitude?: number | null
+          location_text?: string | null
+          longitude?: number | null
+          photos?: string[]
+          rent?: number
+          status?: Database["public"]["Enums"]["hostel_status"]
+          title?: string
+          updated_at?: string
+          verified?: boolean
         }
         Relationships: []
       }
@@ -328,76 +387,7 @@ export type Database = {
       }
     }
     Views: {
-      hostels_public: {
-        Row: {
-          amenities: string[] | null
-          approval_status: Database["public"]["Enums"]["approval_status"] | null
-          billing_period: Database["public"]["Enums"]["billing_period"] | null
-          campus: Database["public"]["Enums"]["campus"] | null
-          created_at: string | null
-          deposit: number | null
-          description: string | null
-          fraud_flags: string[] | null
-          id: string | null
-          landlord_id: string | null
-          latitude: number | null
-          location_text: string | null
-          longitude: number | null
-          photos: string[] | null
-          rent: number | null
-          status: Database["public"]["Enums"]["hostel_status"] | null
-          title: string | null
-          updated_at: string | null
-          verified: boolean | null
-        }
-        Insert: {
-          amenities?: string[] | null
-          approval_status?:
-            | Database["public"]["Enums"]["approval_status"]
-            | null
-          billing_period?: Database["public"]["Enums"]["billing_period"] | null
-          campus?: Database["public"]["Enums"]["campus"] | null
-          created_at?: string | null
-          deposit?: number | null
-          description?: string | null
-          fraud_flags?: string[] | null
-          id?: string | null
-          landlord_id?: string | null
-          latitude?: number | null
-          location_text?: string | null
-          longitude?: number | null
-          photos?: string[] | null
-          rent?: number | null
-          status?: Database["public"]["Enums"]["hostel_status"] | null
-          title?: string | null
-          updated_at?: string | null
-          verified?: boolean | null
-        }
-        Update: {
-          amenities?: string[] | null
-          approval_status?:
-            | Database["public"]["Enums"]["approval_status"]
-            | null
-          billing_period?: Database["public"]["Enums"]["billing_period"] | null
-          campus?: Database["public"]["Enums"]["campus"] | null
-          created_at?: string | null
-          deposit?: number | null
-          description?: string | null
-          fraud_flags?: string[] | null
-          id?: string | null
-          landlord_id?: string | null
-          latitude?: number | null
-          location_text?: string | null
-          longitude?: number | null
-          photos?: string[] | null
-          rent?: number | null
-          status?: Database["public"]["Enums"]["hostel_status"] | null
-          title?: string | null
-          updated_at?: string | null
-          verified?: boolean | null
-        }
-        Relationships: []
-      }
+      [_ in never]: never
     }
     Functions: {
       has_role: {
