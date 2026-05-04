@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { campusLabel, formatKES, waLink } from "@/lib/unistay";
 import type { Database } from "@/integrations/supabase/types";
 import { MapPin, ShieldCheck, MessageCircle, ArrowLeft, Check } from "lucide-react";
+import { HostelPhoto, useSignedHostelPhoto } from "@/components/HostelPhoto";
 
 type Hostel = Database["public"]["Tables"]["hostels"]["Row"];
 
