@@ -17,25 +17,43 @@ const HostelDetail = () => {
   const { id } = useParams();
   const [h, setH] = useState<Hostel | null>(null);
   const [active, setActive] = useState(0);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     if (!id) return;
     (async () => {
+      setLoading(true);
       const { data: { session } } = await supabase.auth.getSession();
       if (session) {
         const { data } = await supabase.from("hostels").select("*").eq("id", id).maybeSingle();
         setH(data as Hostel | null);
       } else {
         const { data } = await (supabase as any).from("hostels_public").select("*").eq("id", id).maybeSingle();
-        setH(data ? ({ ...data, whatsapp: null } as Hostel) : null);
+        if (data) {
+          const { data: wa } = await (supabase as any).rpc("get_hostel_whatsapp", { _hostel_id: id });
+          setH({ ...data, whatsapp: wa ?? null } as Hostel);
+        } else {
+          setH(null);
+        }
       }
+      setLoading(false);
     })();
   }, [id]);
+
+  if (loading) return (
+    <div className="min-h-screen bg-background">
+      <Header />
+      <div className="container py-20 text-center text-muted-foreground">Loading…</div>
+    </div>
+  );
 
   if (!h) return (
     <div className="min-h-screen bg-background">
       <Header />
-      <div className="container py-20 text-center text-muted-foreground">Loading…</div>
+      <div className="container py-20 text-center">
+        <p className="mb-4 text-muted-foreground">Hostel not found or no longer available.</p>
+        <Button asChild variant="outline"><Link to="/"><ArrowLeft className="mr-1 h-4 w-4" />Back to listings</Link></Button>
+      </div>
     </div>
   );
 

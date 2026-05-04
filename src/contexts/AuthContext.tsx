@@ -42,9 +42,13 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       setSession(sess);
       setUser(sess?.user ?? null);
       if (sess?.user) {
-        setTimeout(() => fetchRole(sess.user.id).then(setRole), 0);
+        setLoading(true);
+        setTimeout(() => {
+          fetchRole(sess.user.id).then((r) => { setRole(r); setLoading(false); });
+        }, 0);
       } else {
         setRole(null);
+        setLoading(false);
       }
     });
 
