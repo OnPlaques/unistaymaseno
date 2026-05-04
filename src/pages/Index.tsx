@@ -101,7 +101,7 @@ const Index = () => {
           </Card>
         ) : (
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {filtered.map((h) => <HostelCard key={h.id} h={h} />)}
+            {filtered.map((h) => <HostelCard key={h.id} h={h as any} />)}
           </div>
         )}
       </section>
