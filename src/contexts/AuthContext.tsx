@@ -18,55 +18,66 @@ const Ctx = createContext<AuthCtx>({
   signOut: async () => {}, refreshRole: async () => {},
 });
 
+const fetchRoleFor = async (uid: string): Promise<Role | null> => {
+  const { data } = await supabase.from("user_roles").select("role").eq("user_id", uid);
+  if (!data || data.length === 0) return null;
+  const roles = data.map((r) => r.role as Role);
+  if (roles.includes("admin")) return "admin";
+  if (roles.includes("landlord")) return "landlord";
+  return "student";
+};
+
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [session, setSession] = useState<Session | null>(null);
   const [user, setUser] = useState<User | null>(null);
   const [role, setRole] = useState<Role | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const fetchRole = async (uid: string) => {
-    const { data } = await supabase
-      .from("user_roles")
-      .select("role")
-      .eq("user_id", uid);
-    if (!data || data.length === 0) return null;
-    // priority: admin > landlord > student
-    const roles = data.map((r) => r.role as Role);
-    if (roles.includes("admin")) return "admin";
-    if (roles.includes("landlord")) return "landlord";
-    return "student";
-  };
-
   useEffect(() => {
+    let mounted = true;
+
+    // Subscribe FIRST, but never await inside the callback (avoid deadlocks).
     const { data: sub } = supabase.auth.onAuthStateChange((_event, sess) => {
+      if (!mounted) return;
       setSession(sess);
       setUser(sess?.user ?? null);
-      if (sess?.user) {
-        setLoading(true);
-        setTimeout(() => {
-          fetchRole(sess.user.id).then((r) => { setRole(r); setLoading(false); });
-        }, 0);
-      } else {
+      if (!sess?.user) {
         setRole(null);
         setLoading(false);
+        return;
       }
+      // Mark loading and fetch role in a deferred microtask.
+      setLoading(true);
+      setRole(null);
+      setTimeout(() => {
+        fetchRoleFor(sess.user.id).then((r) => {
+          if (!mounted) return;
+          setRole(r);
+          setLoading(false);
+        });
+      }, 0);
     });
 
-    supabase.auth.getSession().then(({ data: { session: sess } }) => {
+    // Then check existing session.
+    supabase.auth.getSession().then(async ({ data: { session: sess } }) => {
+      if (!mounted) return;
       setSession(sess);
       setUser(sess?.user ?? null);
-      if (sess?.user) {
-        fetchRole(sess.user.id).then((r) => { setRole(r); setLoading(false); });
-      } else {
+      if (!sess?.user) {
         setLoading(false);
+        return;
       }
+      const r = await fetchRoleFor(sess.user.id);
+      if (!mounted) return;
+      setRole(r);
+      setLoading(false);
     });
 
-    return () => sub.subscription.unsubscribe();
+    return () => { mounted = false; sub.subscription.unsubscribe(); };
   }, []);
 
   const refreshRole = async () => {
-    if (user) setRole(await fetchRole(user.id));
+    if (user) setRole(await fetchRoleFor(user.id));
   };
 
   const signOut = async () => {

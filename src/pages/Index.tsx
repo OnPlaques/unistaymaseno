@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, Navigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Header } from "@/components/Header";
 import { CampusSelect } from "@/components/CampusSelect";
@@ -11,10 +11,12 @@ import { Campus } from "@/lib/unistay";
 import type { Database } from "@/integrations/supabase/types";
 import heroImg from "@/assets/hero.png";
 import { Search, Users, ShieldCheck, Sparkles, ArrowRight } from "lucide-react";
+import { useAuth } from "@/contexts/AuthContext";
 
 type Hostel = Omit<Database["public"]["Tables"]["hostels"]["Row"], "whatsapp"> & { whatsapp?: string | null };
 
 const Index = () => {
+  const { role, loading: authLoading } = useAuth();
   const [campus, setCampus] = useState<Campus | "all">("all");
   const [q, setQ] = useState("");
   const [hostels, setHostels] = useState<Hostel[]>([]);
@@ -33,6 +35,10 @@ const Index = () => {
   const filtered = hostels.filter((h) =>
     !q || h.title.toLowerCase().includes(q.toLowerCase()) || h.location_text?.toLowerCase().includes(q.toLowerCase())
   );
+
+  // Route landlords/admins to their dashboards — student landing is for students/guests only.
+  if (!authLoading && role === "admin") return <Navigate to="/admin/dashboard" replace />;
+  if (!authLoading && role === "landlord") return <Navigate to="/landlord/dashboard" replace />;
 
   return (
     <div className="min-h-screen bg-background">

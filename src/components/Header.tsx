@@ -19,12 +19,17 @@ export const Header = () => {
         </Link>
 
         <nav className="hidden items-center gap-1 md:flex">
-          <Button asChild variant={loc.pathname === "/" ? "secondary" : "ghost"} size="sm">
-            <Link to="/"><Home className="mr-1.5 h-4 w-4" />Hostels</Link>
-          </Button>
-          <Button asChild variant={loc.pathname.startsWith("/roommates") ? "secondary" : "ghost"} size="sm">
-            <Link to="/roommates"><Users className="mr-1.5 h-4 w-4" />Roommates</Link>
-          </Button>
+          {/* Student-only browse links. Landlords & admins do not see student features. */}
+          {(!user || role === "student") && (
+            <>
+              <Button asChild variant={loc.pathname === "/" ? "secondary" : "ghost"} size="sm">
+                <Link to="/"><Home className="mr-1.5 h-4 w-4" />Hostels</Link>
+              </Button>
+              <Button asChild variant={loc.pathname.startsWith("/roommates") ? "secondary" : "ghost"} size="sm">
+                <Link to="/roommates"><Users className="mr-1.5 h-4 w-4" />Roommates</Link>
+              </Button>
+            </>
+          )}
           {user && (
             <Button asChild variant="ghost" size="sm">
               <Link to={dashPath}><LayoutDashboard className="mr-1.5 h-4 w-4" />Dashboard</Link>

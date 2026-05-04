@@ -78,6 +78,7 @@ const NewListing = ({ onCreated }: { onCreated: () => void }) => {
   const { user } = useAuth();
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  const [camOn, setCamOn] = useState(false);
   const [photos, setPhotos] = useState<string[]>([]);
   const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -91,10 +92,19 @@ const NewListing = ({ onCreated }: { onCreated: () => void }) => {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
       streamRef.current = stream;
+      setCamOn(true);
       if (videoRef.current) { videoRef.current.srcObject = stream; await videoRef.current.play(); }
-    } catch { toast.error("Camera access denied"); }
+      // Auto-capture GPS when camera opens (anti-fraud)
+      if (navigator.geolocation && !coords) {
+        navigator.geolocation.getCurrentPosition(
+          (pos) => setCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude }),
+          () => {},
+          { enableHighAccuracy: true }
+        );
+      }
+    } catch { toast.error("Camera access denied — live photo required"); }
   };
-  const stopCam = () => { streamRef.current?.getTracks().forEach(t => t.stop()); streamRef.current = null; };
+  const stopCam = () => { streamRef.current?.getTracks().forEach(t => t.stop()); streamRef.current = null; setCamOn(false); };
 
   const capture = async () => {
     const v = videoRef.current; if (!v || !user) return;
@@ -120,6 +130,7 @@ const NewListing = ({ onCreated }: { onCreated: () => void }) => {
   const submit = async () => {
     if (!user) return;
     if (!f.title || photos.length === 0) { toast.error("Title and at least 1 live photo required"); return; }
+    if (!coords) { toast.error("GPS location required — open camera & allow location"); return; }
     setBusy(true);
     const { error } = await supabase.from("hostels").insert({
       landlord_id: user.id,
@@ -144,10 +155,10 @@ const NewListing = ({ onCreated }: { onCreated: () => void }) => {
       <div className="space-y-4">
         <Card className="space-y-3 bg-secondary/40 p-3">
           <div className="flex items-center justify-between">
-            <Label className="font-bold">Live photos (required)</Label>
+            <Label className="font-bold">Live photos (required — no gallery uploads)</Label>
             <div className="flex gap-2">
-              {!streamRef.current && <Button size="sm" variant="outline" onClick={startCam}><Camera className="mr-1 h-4 w-4" />Open camera</Button>}
-              {streamRef.current && <>
+              {!camOn && <Button size="sm" variant="outline" onClick={startCam}><Camera className="mr-1 h-4 w-4" />Open camera</Button>}
+              {camOn && <>
                 <Button size="sm" onClick={capture}>Capture</Button>
                 <Button size="sm" variant="ghost" onClick={stopCam}><X className="h-4 w-4" /></Button>
               </>}
