@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { MapPin, ShieldCheck } from "lucide-react";
 import { campusLabel, formatKES } from "@/lib/unistay";
 import type { Database } from "@/integrations/supabase/types";
+import { HostelPhoto } from "@/components/HostelPhoto";
 
 type Hostel = Database["public"]["Tables"]["hostels"]["Row"];
 
@@ -20,7 +21,7 @@ export const HostelCard = ({ h }: { h: Hostel }) => {
       <Card className="group overflow-hidden border-0 shadow-card transition-base hover:-translate-y-1 hover:shadow-glow">
         <div className="relative aspect-[4/3] overflow-hidden bg-muted">
           {h.photos?.[0] ? (
-            <img src={h.photos[0]} alt={h.title} loading="lazy" className="h-full w-full object-cover transition-base group-hover:scale-105" />
+            <HostelPhoto src={h.photos[0]} alt={h.title} loading="lazy" className="h-full w-full object-cover transition-base group-hover:scale-105" />
           ) : (
             <div className="flex h-full items-center justify-center bg-gradient-soft text-muted-foreground">No photo</div>
           )}

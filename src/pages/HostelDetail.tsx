@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { campusLabel, formatKES, waLink } from "@/lib/unistay";
 import type { Database } from "@/integrations/supabase/types";
 import { MapPin, ShieldCheck, MessageCircle, ArrowLeft, Check } from "lucide-react";
+import { HostelPhoto } from "@/components/HostelPhoto";
 
 type Hostel = Database["public"]["Tables"]["hostels"]["Row"];
 
@@ -51,7 +52,7 @@ const HostelDetail = () => {
             <div className="overflow-hidden rounded-3xl bg-muted shadow-card">
               <div className="aspect-[4/3]">
                 {h.photos?.[active] ? (
-                  <img src={h.photos[active]} alt={h.title} className="h-full w-full object-cover" />
+                  <HostelPhoto src={h.photos[active]} alt={h.title} className="h-full w-full object-cover" />
                 ) : <div className="flex h-full items-center justify-center text-muted-foreground">No photo</div>}
               </div>
             </div>
@@ -59,7 +60,7 @@ const HostelDetail = () => {
               <div className="mt-3 flex gap-2 overflow-x-auto">
                 {h.photos.map((p, i) => (
                   <button key={i} onClick={() => setActive(i)} className={`h-16 w-20 flex-shrink-0 overflow-hidden rounded-lg border-2 ${i === active ? "border-primary" : "border-transparent"}`}>
-                    <img src={p} alt="" className="h-full w-full object-cover" />
+                    <HostelPhoto src={p} alt="" className="h-full w-full object-cover" />
                   </button>
                 ))}
               </div>

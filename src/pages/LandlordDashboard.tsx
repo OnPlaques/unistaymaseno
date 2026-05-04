@@ -14,6 +14,7 @@ import { Camera, MapPin, Plus, Trash2, X } from "lucide-react";
 import { CAMPUSES, Campus, campusLabel, formatKES } from "@/lib/unistay";
 import { toast } from "sonner";
 import type { Database } from "@/integrations/supabase/types";
+import { HostelPhoto } from "@/components/HostelPhoto";
 
 type Hostel = Database["public"]["Tables"]["hostels"]["Row"];
 
@@ -51,7 +52,7 @@ const LandlordDashboard = () => {
             {hostels.map(h => (
               <Card key={h.id} className="flex gap-4 p-4 shadow-card">
                 <div className="h-24 w-24 flex-shrink-0 overflow-hidden rounded-xl bg-muted">
-                  {h.photos?.[0] && <img src={h.photos[0]} alt="" className="h-full w-full object-cover" />}
+                  {h.photos?.[0] && <HostelPhoto src={h.photos[0]} alt="" className="h-full w-full object-cover" />}
                 </div>
                 <div className="flex-1 space-y-1">
                   <div className="flex items-center gap-2"><h3 className="font-bold">{h.title}</h3>
@@ -104,8 +105,7 @@ const NewListing = ({ onCreated }: { onCreated: () => void }) => {
     const path = `${user.id}/${Date.now()}.jpg`;
     const { error } = await supabase.storage.from("hostel-photos").upload(path, blob, { contentType: "image/jpeg" });
     if (error) { toast.error(error.message); return; }
-    const { data: pub } = supabase.storage.from("hostel-photos").getPublicUrl(path);
-    setPhotos(p => [...p, pub.publicUrl]);
+    setPhotos(p => [...p, path]);
     toast.success("Photo captured");
   };
 
@@ -158,7 +158,7 @@ const NewListing = ({ onCreated }: { onCreated: () => void }) => {
             <div className="flex gap-2 overflow-x-auto">
               {photos.map((p, i) => (
                 <div key={i} className="relative h-20 w-20 flex-shrink-0">
-                  <img src={p} alt="" className="h-full w-full rounded-lg object-cover" />
+                  <HostelPhoto src={p} alt="" className="h-full w-full rounded-lg object-cover" />
                   <button onClick={() => setPhotos(ph => ph.filter((_, j) => j !== i))} className="absolute -right-1 -top-1 rounded-full bg-destructive p-0.5 text-white"><X className="h-3 w-3" /></button>
                 </div>
               ))}
