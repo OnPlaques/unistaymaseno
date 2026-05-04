@@ -14,6 +14,7 @@ import { Camera, MapPin, Plus, Trash2, X } from "lucide-react";
 import { CAMPUSES, Campus, campusLabel, formatKES } from "@/lib/unistay";
 import { toast } from "sonner";
 import type { Database } from "@/integrations/supabase/types";
+import { HostelPhoto } from "@/components/HostelPhoto";
 
 type Hostel = Database["public"]["Tables"]["hostels"]["Row"];
 
