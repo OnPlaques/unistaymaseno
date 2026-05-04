@@ -13,9 +13,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Campus, campusLabel, waLink } from "@/lib/unistay";
+import { Campus, campusLabel } from "@/lib/unistay";
 import { CAMPUSES } from "@/lib/unistay";
 import { Lock, MessageCircle, Sparkles, Users } from "lucide-react";
+import { WhatsAppContact } from "@/components/WhatsAppContact";
 import { toast } from "sonner";
 import type { Database } from "@/integrations/supabase/types";
 
