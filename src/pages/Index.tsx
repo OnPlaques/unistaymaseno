@@ -25,7 +25,7 @@ const Index = () => {
   }, []);
 
   useEffect(() => {
-    let qb = supabase.from("hostels").select("*").eq("approval_status", "approved").order("created_at", { ascending: false });
+    let qb = supabase.from("hostels").select("id,created_at,updated_at,fraud_flags,rent,longitude,latitude,location_text,campus,description,title,landlord_id,verified,approval_status,status,photos,amenities,billing_period,deposit").eq("approval_status", "approved").order("created_at", { ascending: false });
     if (campus !== "all") qb = qb.eq("campus", campus);
     qb.then(({ data }) => { setHostels(data ?? []); setLoading(false); });
   }, [campus]);
