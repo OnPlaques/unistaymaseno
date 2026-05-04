@@ -18,7 +18,16 @@ const HostelDetail = () => {
 
   useEffect(() => {
     if (!id) return;
-    supabase.from("hostels").select("*").eq("id", id).maybeSingle().then(({ data }) => setH(data));
+    (async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (session) {
+        const { data } = await supabase.from("hostels").select("*").eq("id", id).maybeSingle();
+        setH(data as Hostel | null);
+      } else {
+        const { data } = await (supabase as any).from("hostels_public").select("*").eq("id", id).maybeSingle();
+        setH(data ? ({ ...data, whatsapp: null } as Hostel) : null);
+      }
+    })();
   }, [id]);
 
   if (!h) return (
