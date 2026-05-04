@@ -127,7 +127,6 @@ export type Database = {
           created_at: string
           deposit: number | null
           description: string | null
-          fraud_flags: string[]
           id: string
           landlord_id: string
           latitude: number | null
@@ -148,7 +147,6 @@ export type Database = {
           created_at: string
           deposit?: number | null
           description?: string | null
-          fraud_flags?: string[]
           id: string
           landlord_id: string
           latitude?: number | null
@@ -169,7 +167,6 @@ export type Database = {
           created_at?: string
           deposit?: number | null
           description?: string | null
-          fraud_flags?: string[]
           id?: string
           landlord_id?: string
           latitude?: number | null
