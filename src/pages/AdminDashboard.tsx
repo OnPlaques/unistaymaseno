@@ -56,7 +56,7 @@ const AdminDashboard = () => {
 const Row = ({ h, onApprove, onReject }: { h: Hostel; onApprove: () => void; onReject: () => void }) => (
   <Card className="flex flex-col gap-4 p-4 shadow-card md:flex-row">
     <div className="h-24 w-32 flex-shrink-0 overflow-hidden rounded-xl bg-muted">
-      {h.photos?.[0] && <img src={h.photos[0]} alt="" className="h-full w-full object-cover" />}
+      {h.photos?.[0] && <HostelPhoto src={h.photos[0]} alt="" className="h-full w-full object-cover" />}
     </div>
     <div className="flex-1 space-y-1">
       <div className="flex flex-wrap items-center gap-2">
