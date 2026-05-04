@@ -9,6 +9,7 @@ import { campusLabel, formatKES } from "@/lib/unistay";
 import { toast } from "sonner";
 import { Check, X, ShieldAlert } from "lucide-react";
 import type { Database } from "@/integrations/supabase/types";
+import { HostelPhoto } from "@/components/HostelPhoto";
 
 type Hostel = Database["public"]["Tables"]["hostels"]["Row"];
 
