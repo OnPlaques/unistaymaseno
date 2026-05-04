@@ -155,10 +155,10 @@ const NewListing = ({ onCreated }: { onCreated: () => void }) => {
       <div className="space-y-4">
         <Card className="space-y-3 bg-secondary/40 p-3">
           <div className="flex items-center justify-between">
-            <Label className="font-bold">Live photos (required)</Label>
+            <Label className="font-bold">Live photos (required — no gallery uploads)</Label>
             <div className="flex gap-2">
-              {!streamRef.current && <Button size="sm" variant="outline" onClick={startCam}><Camera className="mr-1 h-4 w-4" />Open camera</Button>}
-              {streamRef.current && <>
+              {!camOn && <Button size="sm" variant="outline" onClick={startCam}><Camera className="mr-1 h-4 w-4" />Open camera</Button>}
+              {camOn && <>
                 <Button size="sm" onClick={capture}>Capture</Button>
                 <Button size="sm" variant="ghost" onClick={stopCam}><X className="h-4 w-4" /></Button>
               </>}
