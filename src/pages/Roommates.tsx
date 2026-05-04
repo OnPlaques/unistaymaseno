@@ -13,9 +13,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Campus, campusLabel } from "@/lib/unistay";
+import { Campus, campusLabel, waLink } from "@/lib/unistay";
 import { CAMPUSES } from "@/lib/unistay";
-import { Lock, Sparkles, Users } from "lucide-react";
+import { Lock, MessageCircle, Sparkles, Users } from "lucide-react";
 import { toast } from "sonner";
 import type { Database } from "@/integrations/supabase/types";
 
@@ -117,6 +117,19 @@ const MatchCard = ({ p, score, hasMine }: { p: MatchProfile; score: number; hasM
     : score >= 70 ? { label: "Great Match", color: "bg-primary text-primary-foreground" }
     : score >= 50 ? { label: "Possible", color: "bg-warning text-warning-foreground" }
     : { label: "Low fit", color: "bg-muted text-muted-foreground" };
+  const canContact = hasMine && score >= 70;
+  const [whatsapp, setWhatsapp] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  const reveal = async () => {
+    setLoading(true);
+    const { data, error } = await (supabase as any).rpc("get_roommate_whatsapp", { _target_user_id: p.user_id });
+    setLoading(false);
+    if (error) { toast.error(error.message); return; }
+    if (!data) { toast.error("Match no longer qualifies for contact sharing."); return; }
+    setWhatsapp(data as string);
+  };
+
   return (
     <Card className="space-y-3 p-5 shadow-card transition-base hover:-translate-y-1 hover:shadow-glow">
       <div className="flex items-start justify-between gap-2">
@@ -133,9 +146,22 @@ const MatchCard = ({ p, score, hasMine }: { p: MatchProfile; score: number; hasM
         <Pill label="Study" value={p.study_style} />
       </div>
       {p.bio && <p className="line-clamp-3 text-sm text-foreground/80">{p.bio}</p>}
-      <Button disabled className="w-full">
-        <Lock className="mr-2 h-4 w-4" />Contact details protected
-      </Button>
+      {!canContact ? (
+        <Button disabled className="w-full">
+          <Lock className="mr-2 h-4 w-4" />
+          {hasMine ? "Unlocks at 70% match" : "Create profile to contact"}
+        </Button>
+      ) : whatsapp ? (
+        <Button asChild className="w-full bg-success text-success-foreground hover:opacity-90">
+          <a href={waLink(whatsapp, "Hi! We matched on UniStay roommate finder.")} target="_blank" rel="noreferrer">
+            <MessageCircle className="mr-2 h-4 w-4" />Chat on WhatsApp
+          </a>
+        </Button>
+      ) : (
+        <Button onClick={reveal} disabled={loading} className="w-full bg-gradient-primary">
+          <MessageCircle className="mr-2 h-4 w-4" />{loading ? "…" : "Reveal WhatsApp"}
+        </Button>
+      )}
     </Card>
   );
 };
