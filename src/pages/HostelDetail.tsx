@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
+import { Helmet } from "react-helmet-async";
 import { supabase } from "@/integrations/supabase/client";
 import { Header } from "@/components/Header";
 import { Card } from "@/components/ui/card";
@@ -62,8 +63,25 @@ const HostelDetail = () => {
 
   return (
     <div className="min-h-screen bg-background">
+      <Helmet>
+        <title>{`${h.title} — UNISTAY`}</title>
+        <meta name="description" content={(h.description?.slice(0, 155) || `${h.title} hostel near Maseno University — rent, photos, amenities, and WhatsApp contact on UNISTAY.`)} />
+        <link rel="canonical" href={`https://staymaseno.lovable.app/hostels/${h.id}`} />
+        <meta property="og:title" content={`${h.title} — UNISTAY`} />
+        <meta property="og:description" content={(h.description?.slice(0, 155) || `Verified hostel near Maseno University on UNISTAY.`)} />
+        <meta property="og:url" content={`https://staymaseno.lovable.app/hostels/${h.id}`} />
+        {h.photos?.[0] && <meta property="og:image" content={h.photos[0]} />}
+        <script type="application/ld+json">{JSON.stringify({
+          "@context": "https://schema.org",
+          "@type": "Product",
+          name: h.title,
+          description: h.description ?? undefined,
+          image: h.photos ?? undefined,
+          offers: { "@type": "Offer", priceCurrency: "KES", price: Number(h.rent), availability: h.status === "booked" ? "https://schema.org/SoldOut" : "https://schema.org/InStock" },
+        })}</script>
+      </Helmet>
       <Header />
-      <div className="container max-w-5xl py-6">
+      <main className="container max-w-5xl py-6">
         <Button asChild variant="ghost" size="sm" className="mb-4"><Link to="/"><ArrowLeft className="mr-1 h-4 w-4" />Back</Link></Button>
 
         <div className="grid gap-6 md:grid-cols-5">
