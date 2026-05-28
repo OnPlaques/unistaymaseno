@@ -18,9 +18,12 @@ const Ctx = createContext<AuthCtx>({
   signOut: async () => {}, refreshRole: async () => {},
 });
 
-const fetchRoleFor = async (uid: string): Promise<Role | null> => {
+const normalizeRole = (value: unknown): Role | null =>
+  value === "admin" || value === "landlord" || value === "student" ? value : null;
+
+const fetchRoleFor = async (uid: string, fallback?: unknown): Promise<Role | null> => {
   const { data } = await supabase.from("user_roles").select("role").eq("user_id", uid);
-  if (!data || data.length === 0) return null;
+  if (!data || data.length === 0) return normalizeRole(fallback);
   const roles = data.map((r) => r.role as Role);
   if (roles.includes("admin")) return "admin";
   if (roles.includes("landlord")) return "landlord";
@@ -50,7 +53,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       setLoading(true);
       setRole(null);
       setTimeout(() => {
-        fetchRoleFor(sess.user.id).then((r) => {
+        fetchRoleFor(sess.user.id, sess.user.user_metadata?.role).then((r) => {
           if (!mounted) return;
           setRole(r);
           setLoading(false);
@@ -67,7 +70,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         setLoading(false);
         return;
       }
-      const r = await fetchRoleFor(sess.user.id);
+      const r = await fetchRoleFor(sess.user.id, sess.user.user_metadata?.role);
       if (!mounted) return;
       setRole(r);
       setLoading(false);
@@ -77,7 +80,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   }, []);
 
   const refreshRole = async () => {
-    if (user) setRole(await fetchRoleFor(user.id));
+    if (user) setRole(await fetchRoleFor(user.id, user.user_metadata?.role));
   };
 
   const signOut = async () => {
