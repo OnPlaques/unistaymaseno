@@ -49,6 +49,7 @@ const Index = () => {
         <title>UNISTAY — Hostels & Roommates for Maseno University</title>
         <meta name="description" content="Browse verified hostels and find compatible roommates across all three Maseno University campuses. Transparent prices, real photos, WhatsApp contact." />
         <link rel="canonical" href="https://staymaseno.lovable.app/" />
+        <link rel="preload" as="image" href={heroImg} />
         <meta property="og:title" content="UNISTAY — Hostels & Roommates for Maseno University" />
         <meta property="og:description" content="Verified hostels and smart roommate matching for Maseno University students." />
         <meta property="og:url" content="https://staymaseno.lovable.app/" />
