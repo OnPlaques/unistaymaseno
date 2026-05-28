@@ -96,7 +96,7 @@ const HostelDetail = () => {
             {h.photos && h.photos.length > 1 && (
               <div className="mt-3 flex gap-2 overflow-x-auto">
                 {h.photos.map((p, i) => (
-                  <button key={i} onClick={() => setActive(i)} className={`h-16 w-20 flex-shrink-0 overflow-hidden rounded-lg border-2 ${i === active ? "border-primary" : "border-transparent"}`}>
+                  <button key={i} type="button" aria-label={`View photo ${i + 1} of ${h.photos.length}`} onClick={() => setActive(i)} className={`h-16 w-20 flex-shrink-0 overflow-hidden rounded-lg border-2 ${i === active ? "border-primary" : "border-transparent"}`}>
                     <HostelPhoto src={p} alt="" className="h-full w-full object-cover" />
                   </button>
                 ))}
