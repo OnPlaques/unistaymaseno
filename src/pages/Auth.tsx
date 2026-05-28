@@ -107,7 +107,7 @@ const Auth = () => {
   return (
     <div className="min-h-screen bg-gradient-soft">
       <Header />
-      <div className="container flex items-center justify-center py-10">
+      <main className="container flex items-center justify-center py-10">
         <Card className="w-full max-w-md p-6 shadow-card">
           <div className="mb-4 text-center">
             <h1 className="text-2xl font-extrabold">Welcome to UNISTAY</h1>
@@ -122,8 +122,8 @@ const Auth = () => {
 
             <TabsContent value="signin">
               <form onSubmit={handleSignIn} className="space-y-3 pt-4">
-                <div><Label>Email</Label><Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required /></div>
-                <div><Label>Password</Label><Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required /></div>
+                <div><Label htmlFor="signin-email">Email</Label><Input id="signin-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required /></div>
+                <div><Label htmlFor="signin-password">Password</Label><Input id="signin-password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required /></div>
                 <Button type="submit" className="w-full bg-gradient-primary" disabled={busy}>{busy ? "…" : "Sign in"}</Button>
               </form>
             </TabsContent>
@@ -141,10 +141,10 @@ const Auth = () => {
                     </label>
                   </RadioGroup>
                 </div>
-                <div><Label>Full name</Label><Input value={name} onChange={(e) => setName(e.target.value)} required maxLength={100} /></div>
-                <div><Label>WhatsApp number</Label><Input value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} placeholder="+254…" required maxLength={20} /></div>
-                <div><Label>Email</Label><Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required /></div>
-                <div><Label>Password</Label><Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={6} /></div>
+                <div><Label htmlFor="signup-name">Full name</Label><Input id="signup-name" value={name} onChange={(e) => setName(e.target.value)} required maxLength={100} /></div>
+                <div><Label htmlFor="signup-whatsapp">WhatsApp number</Label><Input id="signup-whatsapp" value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} placeholder="+254…" required maxLength={20} /></div>
+                <div><Label htmlFor="signup-email">Email</Label><Input id="signup-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required /></div>
+                <div><Label htmlFor="signup-password">Password</Label><Input id="signup-password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={6} /></div>
                 <Button type="submit" className="w-full bg-gradient-primary" disabled={busy}>{busy ? "…" : "Create account"}</Button>
               </form>
             </TabsContent>
@@ -161,7 +161,7 @@ const Auth = () => {
             <Link to="/" className="hover:underline">← Back to home</Link>
           </p>
         </Card>
-      </div>
+      </main>
     </div>
   );
 };

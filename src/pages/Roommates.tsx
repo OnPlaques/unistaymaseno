@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useId, useState } from "react";
 import { Link } from "react-router-dom";
+import { Helmet } from "react-helmet-async";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { Header } from "@/components/Header";
@@ -75,7 +76,22 @@ const Roommates = () => {
 
   return (
     <div className="min-h-screen bg-background">
+      <Helmet>
+        <title>Find a Roommate — UNISTAY</title>
+        <meta name="description" content="Smart roommate matching for Maseno University students. Match by campus, budget, lifestyle, sleep schedule, and study habits." />
+        <link rel="canonical" href="https://staymaseno.lovable.app/roommates" />
+        <meta property="og:title" content="Find a Roommate — UNISTAY" />
+        <meta property="og:description" content="Smart roommate matching for Maseno University students." />
+        <meta property="og:url" content="https://staymaseno.lovable.app/roommates" />
+        <script type="application/ld+json">{JSON.stringify({
+          "@context": "https://schema.org",
+          "@type": "CollectionPage",
+          name: "UNISTAY Roommate Matching",
+          url: "https://staymaseno.lovable.app/roommates",
+        })}</script>
+      </Helmet>
       <Header />
+      <main>
       <section className="bg-gradient-soft">
         <div className="container py-10">
           <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
@@ -109,6 +125,7 @@ const Roommates = () => {
           </div>
         )}
       </section>
+      </main>
     </div>
   );
 };
@@ -187,6 +204,10 @@ const RoommateForm = ({ existing, onSaved }: { existing: RP | null; onSaved: (p:
     whatsapp: existing?.whatsapp ?? "",
   });
   const [busy, setBusy] = useState(false);
+  const ids = {
+    campus: useId(), gender: useId(), bmin: useId(), bmax: useId(),
+    smoking: useId(), drinking: useId(), wa: useId(), bio: useId(),
+  };
 
   const save = async () => {
     if (!user) return;
@@ -208,16 +229,16 @@ const RoommateForm = ({ existing, onSaved }: { existing: RP | null; onSaved: (p:
       <DialogHeader><DialogTitle>Your roommate profile</DialogTitle></DialogHeader>
       <div className="space-y-3">
         <div>
-          <Label>Campus *</Label>
+          <Label htmlFor={ids.campus}>Campus *</Label>
           <Select value={f.campus} onValueChange={(v) => setF({ ...f, campus: v as Campus })}>
-            <SelectTrigger><SelectValue /></SelectTrigger>
+            <SelectTrigger id={ids.campus}><SelectValue /></SelectTrigger>
             <SelectContent>{CAMPUSES.map(c => <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>)}</SelectContent>
           </Select>
         </div>
         <div>
-          <Label>Gender (optional)</Label>
+          <Label htmlFor={ids.gender}>Gender (optional)</Label>
           <Select value={f.gender || "any"} onValueChange={(v) => setF({ ...f, gender: v === "any" ? "" : v })}>
-            <SelectTrigger><SelectValue placeholder="Any" /></SelectTrigger>
+            <SelectTrigger id={ids.gender}><SelectValue placeholder="Any" /></SelectTrigger>
             <SelectContent>
               <SelectItem value="any">Prefer not to say</SelectItem>
               <SelectItem value="male">Male</SelectItem>
@@ -226,8 +247,8 @@ const RoommateForm = ({ existing, onSaved }: { existing: RP | null; onSaved: (p:
           </Select>
         </div>
         <div className="grid grid-cols-2 gap-2">
-          <div><Label>Min budget (KES)</Label><Input type="number" value={f.budget_min} onChange={e => setF({ ...f, budget_min: +e.target.value })} /></div>
-          <div><Label>Max budget (KES)</Label><Input type="number" value={f.budget_max} onChange={e => setF({ ...f, budget_max: +e.target.value })} /></div>
+          <div><Label htmlFor={ids.bmin}>Min budget (KES)</Label><Input id={ids.bmin} type="number" value={f.budget_min} onChange={e => setF({ ...f, budget_min: +e.target.value })} /></div>
+          <div><Label htmlFor={ids.bmax}>Max budget (KES)</Label><Input id={ids.bmax} type="number" value={f.budget_max} onChange={e => setF({ ...f, budget_max: +e.target.value })} /></div>
         </div>
         <div className="grid grid-cols-2 gap-2">
           <Picker label="Cleanliness" value={f.cleanliness} options={["low","medium","high"]} onChange={v => setF({ ...f, cleanliness: v })} />
@@ -236,27 +257,30 @@ const RoommateForm = ({ existing, onSaved }: { existing: RP | null; onSaved: (p:
           <Picker label="Study" value={f.study_style} options={["silent","music","group"]} onChange={v => setF({ ...f, study_style: v })} />
         </div>
         <div className="flex items-center justify-between rounded-xl border p-3">
-          <Label>Smoking</Label><Switch checked={f.smoking} onCheckedChange={v => setF({ ...f, smoking: v })} />
+          <Label htmlFor={ids.smoking}>Smoking</Label><Switch id={ids.smoking} checked={f.smoking} onCheckedChange={v => setF({ ...f, smoking: v })} />
         </div>
         <div className="flex items-center justify-between rounded-xl border p-3">
-          <Label>Drinking</Label><Switch checked={f.drinking} onCheckedChange={v => setF({ ...f, drinking: v })} />
+          <Label htmlFor={ids.drinking}>Drinking</Label><Switch id={ids.drinking} checked={f.drinking} onCheckedChange={v => setF({ ...f, drinking: v })} />
         </div>
-        <div><Label>WhatsApp number *</Label><Input value={f.whatsapp} onChange={e => setF({ ...f, whatsapp: e.target.value })} placeholder="+254…" /></div>
-        <div><Label>Short bio</Label><Textarea value={f.bio} onChange={e => setF({ ...f, bio: e.target.value })} maxLength={300} rows={3} /></div>
+        <div><Label htmlFor={ids.wa}>WhatsApp number *</Label><Input id={ids.wa} value={f.whatsapp} onChange={e => setF({ ...f, whatsapp: e.target.value })} placeholder="+254…" /></div>
+        <div><Label htmlFor={ids.bio}>Short bio</Label><Textarea id={ids.bio} value={f.bio} onChange={e => setF({ ...f, bio: e.target.value })} maxLength={300} rows={3} /></div>
         <Button onClick={save} disabled={busy} className="w-full bg-gradient-primary">{busy ? "…" : "Save profile"}</Button>
       </div>
     </DialogContent>
   );
 };
 
-const Picker = ({ label, value, options, onChange }: { label: string; value: string; options: string[]; onChange: (v: string) => void }) => (
-  <div>
-    <Label>{label}</Label>
-    <Select value={value} onValueChange={onChange}>
-      <SelectTrigger><SelectValue /></SelectTrigger>
-      <SelectContent>{options.map(o => <SelectItem key={o} value={o} className="capitalize">{o}</SelectItem>)}</SelectContent>
-    </Select>
-  </div>
-);
+const Picker = ({ label, value, options, onChange }: { label: string; value: string; options: string[]; onChange: (v: string) => void }) => {
+  const id = useId();
+  return (
+    <div>
+      <Label htmlFor={id}>{label}</Label>
+      <Select value={value} onValueChange={onChange}>
+        <SelectTrigger id={id}><SelectValue /></SelectTrigger>
+        <SelectContent>{options.map(o => <SelectItem key={o} value={o} className="capitalize">{o}</SelectItem>)}</SelectContent>
+      </Select>
+    </div>
+  );
+};
 
 export default Roommates;

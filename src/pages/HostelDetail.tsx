@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
+import { Helmet } from "react-helmet-async";
 import { supabase } from "@/integrations/supabase/client";
 import { Header } from "@/components/Header";
 import { Card } from "@/components/ui/card";
@@ -62,8 +63,25 @@ const HostelDetail = () => {
 
   return (
     <div className="min-h-screen bg-background">
+      <Helmet>
+        <title>{`${h.title} — UNISTAY`}</title>
+        <meta name="description" content={(h.description?.slice(0, 155) || `${h.title} hostel near Maseno University — rent, photos, amenities, and WhatsApp contact on UNISTAY.`)} />
+        <link rel="canonical" href={`https://staymaseno.lovable.app/hostels/${h.id}`} />
+        <meta property="og:title" content={`${h.title} — UNISTAY`} />
+        <meta property="og:description" content={(h.description?.slice(0, 155) || `Verified hostel near Maseno University on UNISTAY.`)} />
+        <meta property="og:url" content={`https://staymaseno.lovable.app/hostels/${h.id}`} />
+        {h.photos?.[0] && <meta property="og:image" content={h.photos[0]} />}
+        <script type="application/ld+json">{JSON.stringify({
+          "@context": "https://schema.org",
+          "@type": "Product",
+          name: h.title,
+          description: h.description ?? undefined,
+          image: h.photos ?? undefined,
+          offers: { "@type": "Offer", priceCurrency: "KES", price: Number(h.rent), availability: h.status === "booked" ? "https://schema.org/SoldOut" : "https://schema.org/InStock" },
+        })}</script>
+      </Helmet>
       <Header />
-      <div className="container max-w-5xl py-6">
+      <main className="container max-w-5xl py-6">
         <Button asChild variant="ghost" size="sm" className="mb-4"><Link to="/"><ArrowLeft className="mr-1 h-4 w-4" />Back</Link></Button>
 
         <div className="grid gap-6 md:grid-cols-5">
@@ -78,7 +96,7 @@ const HostelDetail = () => {
             {h.photos && h.photos.length > 1 && (
               <div className="mt-3 flex gap-2 overflow-x-auto">
                 {h.photos.map((p, i) => (
-                  <button key={i} onClick={() => setActive(i)} className={`h-16 w-20 flex-shrink-0 overflow-hidden rounded-lg border-2 ${i === active ? "border-primary" : "border-transparent"}`}>
+                  <button key={i} type="button" aria-label={`View photo ${i + 1} of ${h.photos.length}`} onClick={() => setActive(i)} className={`h-16 w-20 flex-shrink-0 overflow-hidden rounded-lg border-2 ${i === active ? "border-primary" : "border-transparent"}`}>
                     <HostelPhoto src={p} alt="" className="h-full w-full object-cover" />
                   </button>
                 ))}
@@ -100,7 +118,7 @@ const HostelDetail = () => {
 
               {h.amenities?.length > 0 && (
                 <div>
-                  <h3 className="mb-2 font-bold">Amenities</h3>
+                  <h2 className="mb-2 text-xl font-bold">Amenities</h2>
                   <div className="flex flex-wrap gap-2">
                     {h.amenities.map((a) => (
                       <span key={a} className="flex items-center gap-1 rounded-full bg-secondary px-3 py-1 text-sm">
@@ -143,7 +161,7 @@ const HostelDetail = () => {
             </Card>
           </div>
         </div>
-      </div>
+      </main>
     </div>
   );
 };
