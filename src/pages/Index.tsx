@@ -101,7 +101,21 @@ const Index = () => {
           </div>
 
           <div className="relative hidden md:block">
-            <img src={heroImg} alt="Maseno University students at their hostel" width={1536} height={1024} className="rounded-3xl shadow-glow" />
+            <div className="relative w-full overflow-hidden rounded-3xl" style={{ aspectRatio: "1536 / 1024" }}>
+              {!heroLoaded && (
+                <Skeleton className="absolute inset-0 h-full w-full rounded-3xl" />
+              )}
+              <img
+                src={heroImg}
+                alt="Maseno University students at their hostel"
+                width={1536}
+                height={1024}
+                loading="eager"
+                fetchPriority="high"
+                onLoad={() => setHeroLoaded(true)}
+                className={`h-full w-full rounded-3xl shadow-glow object-cover transition-opacity duration-700 ${heroLoaded ? "opacity-100" : "opacity-0"}`}
+              />
+            </div>
           </div>
         </div>
       </section>
