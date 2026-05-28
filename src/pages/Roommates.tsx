@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useId, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, Navigate } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -27,7 +27,9 @@ type RP = Database["public"]["Tables"]["roommate_profiles"]["Row"];
 type Card = Database["public"]["Tables"]["roommate_profile_cards"]["Row"];
 
 const Roommates = () => {
-  const { user } = useAuth();
+  const { user, role } = useAuth();
+  if (role === "landlord") return <Navigate to="/landlord/dashboard" replace />;
+  if (role === "admin") return <Navigate to="/admin/dashboard" replace />;
   const [campus, setCampus] = useState<Campus | "all">("all");
   const [profiles, setProfiles] = useState<Card[]>([]);
   const [mine, setMine] = useState<RP | null>(null);
