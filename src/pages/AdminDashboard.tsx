@@ -1,15 +1,22 @@
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { Header } from "@/components/Header";
+import { useAuth } from "@/contexts/AuthContext";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Textarea } from "@/components/ui/textarea";
-import { ShieldAlert, Check, X, Eye, Download, Ban, Trash2, MapPin } from "lucide-react";
+import {
+  BarChart, Bar, XAxis, YAxis, Tooltip as RTooltip, ResponsiveContainer, CartesianGrid,
+} from "recharts";
+import { ShieldAlert, Check, X, Eye, Download, Ban, Trash2, LogOut, MapPin } from "lucide-react";
 import { campusLabel, formatKES, nearestCampus } from "@/lib/unistay";
 import { downloadCSV } from "@/lib/csv";
 import { toast } from "sonner";
@@ -24,39 +31,44 @@ type Role = "student" | "landlord" | "admin";
 
 interface UserRow extends Profile {
   roles: Role[];
-  email?: string | null;
 }
 
+const statusBadge = (s: string) => {
+  const cls = s === "approved"
+    ? "bg-success text-success-foreground"
+    : s === "pending"
+    ? "bg-warning text-warning-foreground"
+    : "bg-destructive text-destructive-foreground";
+  return <Badge className={`capitalize ${cls}`}>{s}</Badge>;
+};
+
 const AdminDashboard = () => {
+  const { user, signOut } = useAuth();
   const [hostels, setHostels] = useState<Hostel[]>([]);
   const [users, setUsers] = useState<UserRow[]>([]);
-  const [reviewsAvgScore, setReviewsAvgScore] = useState<number | null>(null);
   const [evidence, setEvidence] = useState<{ profile: UserRow; media: Media[] } | null>(null);
   const [listingPreview, setListingPreview] = useState<Hostel | null>(null);
+  const [userPreview, setUserPreview] = useState<UserRow | null>(null);
   const [rejectFor, setRejectFor] = useState<Hostel | null>(null);
   const [rejectReason, setRejectReason] = useState("");
+  const [banConfirm, setBanConfirm] = useState<UserRow | null>(null);
 
   const loadAll = async () => {
-    const [{ data: hs }, { data: profs }, { data: roles }, { data: matches }] = await Promise.all([
+    const [{ data: hs }, { data: profs }, { data: roles }] = await Promise.all([
       supabase.from("hostels").select("*").order("created_at", { ascending: false }),
       supabase.from("profiles").select("*").order("created_at", { ascending: false }),
       supabase.from("user_roles").select("user_id, role"),
-      supabase.from("roommate_matches").select("match_score"),
     ]);
     setHostels(hs ?? []);
     const roleMap: Record<string, Role[]> = {};
-    for (const r of roles ?? []) {
-      (roleMap[r.user_id] ||= []).push(r.role as Role);
-    }
+    for (const r of roles ?? []) (roleMap[r.user_id] ||= []).push(r.role as Role);
     setUsers((profs ?? []).map(p => ({ ...p, roles: roleMap[p.id] ?? ["student"] })));
-    if (matches && matches.length) {
-      setReviewsAvgScore(matches.reduce((s, m: any) => s + m.match_score, 0) / matches.length);
-    }
   };
   useEffect(() => { loadAll(); }, []);
 
   const flaggedLandlords = useMemo(() => users.filter(u => u.flagged && u.roles.includes("landlord")), [users]);
   const pendingHostels = useMemo(() => hostels.filter(h => h.approval_status === "pending"), [hostels]);
+  const landlordName = (id: string) => users.find(u => u.id === id)?.full_name || "—";
 
   const decideHostel = async (id: string, status: "approved" | "rejected", reason?: string) => {
     const patch: any = { approval_status: status, verified: status === "approved" };
@@ -70,31 +82,60 @@ const AdminDashboard = () => {
     if (error) toast.error(error.message); else { toast.success("Updated"); loadAll(); }
   };
 
+  const deleteUser = async (id: string) => {
+    if (!confirm("Delete this profile? (Auth user kept.)")) return;
+    const { error } = await supabase.from("profiles").delete().eq("id", id);
+    if (error) toast.error(error.message); else { toast.success("Deleted"); loadAll(); }
+  };
+
   const openEvidence = async (u: UserRow) => {
     const { data: media } = await supabase.from("hostel_media").select("*").eq("landlord_id", u.id);
     setEvidence({ profile: u, media: media ?? [] });
   };
 
-  // ===== Reports =====
-  const totals = {
-    hostels: hostels.length,
-    approvedH: hostels.filter(h => h.approval_status === "approved").length,
-    pendingH: hostels.filter(h => h.approval_status === "pending").length,
-    rejectedH: hostels.filter(h => h.approval_status === "rejected").length,
+  // Reports stats
+  const now = new Date();
+  const stats = {
+    approved: hostels.filter(h => h.approval_status === "approved").length,
+    pending: hostels.filter(h => h.approval_status === "pending").length,
     students: users.filter(u => u.roles.includes("student") && !u.roles.includes("landlord") && !u.roles.includes("admin")).length,
     landlords: users.filter(u => u.roles.includes("landlord")).length,
-    flaggedThisMonth: users.filter(u => u.flagged && u.created_at && new Date(u.created_at).getMonth() === new Date().getMonth()).length,
+    flaggedMonth: users.filter(u => u.flagged && u.roles.includes("landlord") && u.created_at &&
+      new Date(u.created_at).getMonth() === now.getMonth() &&
+      new Date(u.created_at).getFullYear() === now.getFullYear()).length,
   };
+
+  // Last 6 months hostel submissions
+  const chartData = useMemo(() => {
+    const buckets: { month: string; submitted: number }[] = [];
+    for (let i = 5; i >= 0; i--) {
+      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      buckets.push({
+        month: d.toLocaleString("en", { month: "short" }),
+        submitted: hostels.filter(h => {
+          const c = new Date(h.created_at);
+          return c.getFullYear() === d.getFullYear() && c.getMonth() === d.getMonth();
+        }).length,
+      });
+    }
+    return buckets;
+  }, [hostels]);
 
   return (
     <div className="min-h-screen bg-background">
-      <Header />
-      <nav className="border-b bg-card">
-        <div className="container flex items-center gap-2 py-3">
+      {/* Top navbar */}
+      <header className="sticky top-0 z-30 border-b bg-card">
+        <div className="container flex items-center gap-3 py-3">
           <ShieldAlert className="h-6 w-6 text-primary" />
-          <h1 className="text-xl font-extrabold">Admin Console</h1>
+          <h1 className="text-lg font-extrabold">UNISTAY Admin</h1>
+          <div className="ml-auto flex items-center gap-3">
+            <span className="hidden text-sm text-muted-foreground sm:block">{user?.email}</span>
+            <Button variant="outline" size="sm" onClick={() => signOut()}>
+              <LogOut className="mr-1 h-4 w-4" />Logout
+            </Button>
+          </div>
         </div>
-      </nav>
+      </header>
 
       <div className="container py-6">
         <Tabs defaultValue="flagged">
@@ -106,59 +147,123 @@ const AdminDashboard = () => {
             <TabsTrigger value="reports">Reports</TabsTrigger>
           </TabsList>
 
-          {/* --- Flagged Landlords --- */}
-          <TabsContent value="flagged" className="mt-4 space-y-2">
-            {flaggedLandlords.length === 0 ? <Card className="p-8 text-center text-muted-foreground">No flagged landlords</Card> : flaggedLandlords.map(u => {
-              const near = u.onboarding_lat && u.onboarding_lng ? nearestCampus(u.onboarding_lat, u.onboarding_lng) : null;
-              return (
-                <Card key={u.id} className="flex flex-wrap items-center gap-3 p-4">
-                  <div className="min-w-[180px] flex-1">
-                    <div className="font-bold">{u.full_name || "—"}</div>
-                    <div className="text-xs text-muted-foreground">Joined {u.created_at ? new Date(u.created_at).toLocaleDateString() : "—"}</div>
-                  </div>
-                  <div className="text-xs text-muted-foreground">
-                    {u.onboarding_lat && u.onboarding_lng ? `${u.onboarding_lat.toFixed(4)}, ${u.onboarding_lng.toFixed(4)}` : "no coords"}
-                    {near && <> · {near.distanceKm.toFixed(1)} km from {near.campus.short}</>}
-                  </div>
-                  <div className="flex gap-2">
-                    <Button size="sm" variant="outline" onClick={() => openEvidence(u)}><Eye className="mr-1 h-4 w-4" />Evidence</Button>
-                    <Button size="sm" className="bg-success hover:bg-success/90" onClick={() => setUserFlag(u.id, { flagged: false })}><Check className="mr-1 h-4 w-4" />Approve</Button>
-                    <Button size="sm" variant="destructive" onClick={() => setUserFlag(u.id, { banned: true })}><Ban className="mr-1 h-4 w-4" />Reject & Ban</Button>
-                  </div>
-                </Card>
-              );
-            })}
+          {/* Flagged Landlords */}
+          <TabsContent value="flagged" className="mt-4">
+            <Card className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Name</TableHead>
+                    <TableHead>Email</TableHead>
+                    <TableHead>Registered</TableHead>
+                    <TableHead>Coordinates</TableHead>
+                    <TableHead>Nearest campus</TableHead>
+                    <TableHead className="text-right">Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {flaggedLandlords.length === 0 && (
+                    <TableRow><TableCell colSpan={6} className="py-8 text-center text-muted-foreground">No flagged landlords</TableCell></TableRow>
+                  )}
+                  {flaggedLandlords.map(u => {
+                    const near = u.onboarding_lat && u.onboarding_lng ? nearestCampus(u.onboarding_lat, u.onboarding_lng) : null;
+                    return (
+                      <TableRow key={u.id}>
+                        <TableCell className="font-medium">{u.full_name || "—"}</TableCell>
+                        <TableCell className="text-muted-foreground">{u.phone || "—"}</TableCell>
+                        <TableCell>{u.created_at ? new Date(u.created_at).toLocaleDateString() : "—"}</TableCell>
+                        <TableCell className="text-xs">{u.onboarding_lat && u.onboarding_lng ? `${u.onboarding_lat.toFixed(4)}, ${u.onboarding_lng.toFixed(4)}` : "—"}</TableCell>
+                        <TableCell className="text-xs">{near ? `${near.campus.short} · ${near.distanceKm.toFixed(1)} km` : "—"}</TableCell>
+                        <TableCell>
+                          <div className="flex justify-end gap-2">
+                            <Button size="sm" variant="outline" onClick={() => openEvidence(u)}><Eye className="h-4 w-4" /></Button>
+                            <Button size="sm" className="bg-success hover:bg-success/90" onClick={() => setUserFlag(u.id, { flagged: false })}><Check className="mr-1 h-4 w-4" />Approve</Button>
+                            <Button size="sm" variant="destructive" onClick={() => setBanConfirm(u)}><Ban className="mr-1 h-4 w-4" />Reject & Ban</Button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            </Card>
           </TabsContent>
 
-          {/* --- Pending Hostels --- */}
-          <TabsContent value="pending" className="mt-4 space-y-2">
-            {pendingHostels.length === 0 ? <Card className="p-8 text-center text-muted-foreground">No pending hostels</Card> : pendingHostels.map(h => (
-              <HostelRow key={h.id} h={h} onApprove={() => decideHostel(h.id, "approved")} onReject={() => { setRejectFor(h); setRejectReason(""); }} onPreview={() => setListingPreview(h)} />
-            ))}
+          {/* Pending Hostels */}
+          <TabsContent value="pending" className="mt-4">
+            <Card className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Title</TableHead>
+                    <TableHead>Landlord</TableHead>
+                    <TableHead>Campus</TableHead>
+                    <TableHead>Submitted</TableHead>
+                    <TableHead className="text-right">Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {pendingHostels.length === 0 && (
+                    <TableRow><TableCell colSpan={5} className="py-8 text-center text-muted-foreground">No pending hostels</TableCell></TableRow>
+                  )}
+                  {pendingHostels.map(h => (
+                    <TableRow key={h.id}>
+                      <TableCell className="font-medium">{h.title}</TableCell>
+                      <TableCell>{landlordName(h.landlord_id)}</TableCell>
+                      <TableCell>{campusLabel(h.campus)}</TableCell>
+                      <TableCell>{new Date(h.created_at).toLocaleDateString()}</TableCell>
+                      <TableCell>
+                        <div className="flex justify-end gap-2">
+                          <Button size="sm" variant="outline" onClick={() => setListingPreview(h)}><Eye className="mr-1 h-4 w-4" />View</Button>
+                          <Button size="sm" className="bg-success hover:bg-success/90" onClick={() => decideHostel(h.id, "approved")}><Check className="mr-1 h-4 w-4" />Approve</Button>
+                          <Button size="sm" variant="destructive" onClick={() => { setRejectFor(h); setRejectReason(""); }}><X className="mr-1 h-4 w-4" />Reject</Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </Card>
           </TabsContent>
 
-          {/* --- All Hostels --- */}
+          {/* All Hostels */}
           <TabsContent value="hostels" className="mt-4">
-            <AllHostelsTab hostels={hostels} onChange={loadAll} onPreview={setListingPreview} />
+            <AllHostelsTab hostels={hostels} onChange={loadAll} onPreview={setListingPreview} landlordName={landlordName} />
           </TabsContent>
 
-          {/* --- All Users --- */}
+          {/* All Users */}
           <TabsContent value="users" className="mt-4">
-            <AllUsersTab users={users} onChange={loadAll} />
+            <AllUsersTab
+              users={users}
+              onSuspend={(id, banned) => setUserFlag(id, { banned })}
+              onDelete={deleteUser}
+              onView={setUserPreview}
+            />
           </TabsContent>
 
-          {/* --- Reports --- */}
+          {/* Reports */}
           <TabsContent value="reports" className="mt-4 space-y-4">
-            <div className="grid gap-3 md:grid-cols-4">
-              <StatCard label="Total hostels" value={totals.hostels} />
-              <StatCard label="Approved" value={totals.approvedH} color="text-success" />
-              <StatCard label="Pending" value={totals.pendingH} color="text-warning" />
-              <StatCard label="Rejected" value={totals.rejectedH} color="text-destructive" />
-              <StatCard label="Students" value={totals.students} />
-              <StatCard label="Landlords" value={totals.landlords} />
-              <StatCard label="Flagged this month" value={totals.flaggedThisMonth} color="text-warning" />
-              <StatCard label="Avg match score" value={reviewsAvgScore ? reviewsAvgScore.toFixed(0) + "%" : "—"} />
+            <div className="grid gap-3 md:grid-cols-5">
+              <StatCard label="Approved hostels" value={stats.approved} color="text-success" />
+              <StatCard label="Pending hostels" value={stats.pending} color="text-warning" />
+              <StatCard label="Students" value={stats.students} />
+              <StatCard label="Landlords" value={stats.landlords} />
+              <StatCard label="Flagged this month" value={stats.flaggedMonth} color="text-destructive" />
             </div>
+            <Card className="p-4">
+              <h3 className="mb-3 font-bold">Hostels submitted (last 6 months)</h3>
+              <div className="h-64">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={chartData}>
+                    <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
+                    <XAxis dataKey="month" className="text-xs" />
+                    <YAxis allowDecimals={false} className="text-xs" />
+                    <RTooltip />
+                    <Bar dataKey="submitted" fill="hsl(var(--primary))" radius={[6, 6, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </Card>
             <Card className="space-y-2 p-4">
               <h3 className="font-bold">Exports</h3>
               <div className="flex flex-wrap gap-2">
@@ -170,10 +275,29 @@ const AdminDashboard = () => {
         </Tabs>
       </div>
 
+      {/* Ban confirmation */}
+      <AlertDialog open={!!banConfirm} onOpenChange={(o) => !o && setBanConfirm(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Ban {banConfirm?.full_name || "this landlord"}?</AlertDialogTitle>
+            <AlertDialogDescription>
+              They will be permanently banned from UNISTAY. Their listings will remain until removed.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive hover:bg-destructive/90"
+              onClick={() => { if (banConfirm) { setUserFlag(banConfirm.id, { banned: true, flagged: false }); setBanConfirm(null); } }}
+            >Ban user</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
       {/* Evidence modal */}
       <Dialog open={!!evidence} onOpenChange={(o) => !o && setEvidence(null)}>
         <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto">
-          <DialogHeader><DialogTitle>Verification evidence — {evidence?.profile.full_name}</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>Evidence — {evidence?.profile.full_name}</DialogTitle></DialogHeader>
           {evidence && (
             <div className="space-y-3">
               {evidence.profile.onboarding_lat && evidence.profile.onboarding_lng && (
@@ -185,14 +309,10 @@ const AdminDashboard = () => {
               <div className="grid grid-cols-2 gap-2 md:grid-cols-3">
                 {evidence.media.map(m => (
                   <a key={m.id} href={m.url} target="_blank" rel="noopener noreferrer" className="block overflow-hidden rounded-lg border">
-                    {m.media_type === "video" ? (
-                      <video src={m.url} className="h-32 w-full object-cover" muted />
-                    ) : (
-                      <img src={m.url} alt="" className="h-32 w-full object-cover" />
-                    )}
-                    <div className="bg-muted px-2 py-1 text-[10px]">
-                      {m.media_type} · {m.exif_lat ? `${m.exif_lat.toFixed(4)}, ${m.exif_lng!.toFixed(4)}` : "no GPS"}
-                    </div>
+                    {m.media_type === "video"
+                      ? <video src={m.url} className="h-32 w-full object-cover" muted />
+                      : <img src={m.url} alt="" className="h-32 w-full object-cover" />}
+                    <div className="bg-muted px-2 py-1 text-[10px]">{m.media_type} · {m.exif_lat ? `${m.exif_lat.toFixed(4)}, ${m.exif_lng!.toFixed(4)}` : "no GPS"}</div>
                   </a>
                 ))}
                 {evidence.media.length === 0 && <p className="col-span-3 text-sm text-muted-foreground">No media uploaded.</p>}
@@ -211,11 +331,32 @@ const AdminDashboard = () => {
               <div className="grid grid-cols-3 gap-2">
                 {listingPreview.photos?.map((p, i) => <HostelPhoto key={i} src={p} alt="" className="h-28 w-full rounded-lg object-cover" />)}
               </div>
-              <p className="text-sm">{campusLabel(listingPreview.campus)} · {listingPreview.location_text}</p>
+              <p className="text-sm"><MapPin className="mr-1 inline h-3 w-3" />{campusLabel(listingPreview.campus)} · {listingPreview.location_text}</p>
               <p className="text-sm font-bold text-primary">{formatKES(Number(listingPreview.rent))}/{listingPreview.billing_period}</p>
               <p className="whitespace-pre-line text-sm text-muted-foreground">{listingPreview.description}</p>
               {listingPreview.latitude && listingPreview.longitude && (
                 <EvidenceMap pins={[{ lat: listingPreview.latitude, lng: listingPreview.longitude, label: listingPreview.title }]} />
+              )}
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* User profile preview */}
+      <Dialog open={!!userPreview} onOpenChange={(o) => !o && setUserPreview(null)}>
+        <DialogContent className="max-w-md">
+          <DialogHeader><DialogTitle>{userPreview?.full_name || "User profile"}</DialogTitle></DialogHeader>
+          {userPreview && (
+            <div className="space-y-2 text-sm">
+              <Row label="Roles" value={userPreview.roles.join(", ")} />
+              <Row label="Phone" value={userPreview.phone || "—"} />
+              <Row label="WhatsApp" value={userPreview.whatsapp || "—"} />
+              <Row label="Joined" value={userPreview.created_at ? new Date(userPreview.created_at).toLocaleString() : "—"} />
+              <Row label="Onboarding" value={userPreview.onboarding_complete ? "Complete" : "Pending"} />
+              <Row label="Flagged" value={userPreview.flagged ? "Yes" : "No"} />
+              <Row label="Banned" value={userPreview.banned ? "Yes" : "No"} />
+              {userPreview.onboarding_lat && userPreview.onboarding_lng && (
+                <Row label="Location" value={`${userPreview.onboarding_lat.toFixed(4)}, ${userPreview.onboarding_lng.toFixed(4)}`} />
               )}
             </div>
           )}
@@ -234,89 +375,124 @@ const AdminDashboard = () => {
   );
 };
 
-const HostelRow = ({ h, onApprove, onReject, onPreview }: { h: Hostel; onApprove: () => void; onReject: () => void; onPreview: () => void }) => (
-  <Card className="flex flex-col gap-4 p-4 md:flex-row">
-    <div className="h-20 w-28 flex-shrink-0 overflow-hidden rounded-xl bg-muted">
-      {h.photos?.[0] && <HostelPhoto src={h.photos[0]} alt="" className="h-full w-full object-cover" />}
-    </div>
-    <div className="flex-1 space-y-1">
-      <div className="flex flex-wrap items-center gap-2">
-        <h3 className="font-bold">{h.title}</h3>
-        <Badge variant="secondary" className="capitalize">{h.approval_status}</Badge>
-      </div>
-      <p className="text-xs text-muted-foreground"><MapPin className="mr-1 inline h-3 w-3" />{campusLabel(h.campus)} · {h.location_text}</p>
-      <p className="text-sm">{formatKES(Number(h.rent))}/{h.billing_period}</p>
-    </div>
-    <div className="flex gap-2 md:flex-col">
-      <Button size="sm" variant="outline" onClick={onPreview}><Eye className="mr-1 h-4 w-4" />View</Button>
-      <Button size="sm" className="bg-success hover:bg-success/90" onClick={onApprove}><Check className="mr-1 h-4 w-4" />Approve</Button>
-      <Button size="sm" variant="outline" onClick={onReject}><X className="mr-1 h-4 w-4" />Reject</Button>
-    </div>
-  </Card>
+const Row = ({ label, value }: { label: string; value: string }) => (
+  <div className="flex justify-between gap-4 border-b pb-1">
+    <span className="text-muted-foreground">{label}</span>
+    <span className="font-medium">{value}</span>
+  </div>
 );
 
-const AllHostelsTab = ({ hostels, onChange, onPreview }: { hostels: Hostel[]; onChange: () => void; onPreview: (h: Hostel) => void }) => {
+const AllHostelsTab = ({
+  hostels, onChange, onPreview, landlordName,
+}: {
+  hostels: Hostel[]; onChange: () => void; onPreview: (h: Hostel) => void; landlordName: (id: string) => string;
+}) => {
   const [filter, setFilter] = useState<"all" | "approved" | "pending" | "rejected" | "flagged">("all");
   const list = hostels.filter(h => filter === "all" ? true : filter === "flagged" ? (h.fraud_flags?.length ?? 0) > 0 : h.approval_status === filter);
   const setStatus = async (id: string, status: "pending" | "approved" | "rejected") => {
-    await supabase.from("hostels").update({ approval_status: status, verified: status === "approved" }).eq("id", id);
-    onChange();
+    const { error } = await supabase.from("hostels").update({ approval_status: status, verified: status === "approved" }).eq("id", id);
+    if (error) toast.error(error.message); else { toast.success("Status updated"); onChange(); }
   };
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap gap-2">
         {(["all","approved","pending","rejected","flagged"] as const).map(s => (
-          <Badge key={s} onClick={() => setFilter(s)} className={`cursor-pointer capitalize ${filter === s ? "bg-primary" : "bg-muted text-muted-foreground"}`}>{s}</Badge>
+          <Badge key={s} onClick={() => setFilter(s)} className={`cursor-pointer capitalize ${filter === s ? "bg-primary" : "bg-muted text-muted-foreground hover:bg-muted/80"}`}>{s}</Badge>
         ))}
       </div>
-      {list.map(h => (
-        <Card key={h.id} className="flex items-center gap-3 p-3">
-          <div className="h-12 w-16 overflow-hidden rounded bg-muted">{h.photos?.[0] && <HostelPhoto src={h.photos[0]} alt="" className="h-full w-full object-cover" />}</div>
-          <div className="flex-1">
-            <div className="font-medium">{h.title}</div>
-            <div className="text-xs text-muted-foreground">{campusLabel(h.campus)} · {formatKES(Number(h.rent))}</div>
-          </div>
-          <Select value={h.approval_status} onValueChange={(v) => setStatus(h.id, v as any)}>
-            <SelectTrigger className="w-32"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="pending">Pending</SelectItem>
-              <SelectItem value="approved">Approved</SelectItem>
-              <SelectItem value="rejected">Rejected</SelectItem>
-            </SelectContent>
-          </Select>
-          <Button size="sm" variant="outline" onClick={() => onPreview(h)}><Eye className="h-4 w-4" /></Button>
-        </Card>
-      ))}
+      <Card className="overflow-x-auto">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Title</TableHead>
+              <TableHead>Landlord</TableHead>
+              <TableHead>Campus</TableHead>
+              <TableHead>Rent</TableHead>
+              <TableHead>Status</TableHead>
+              <TableHead></TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {list.map(h => (
+              <TableRow key={h.id}>
+                <TableCell className="font-medium">{h.title}</TableCell>
+                <TableCell>{landlordName(h.landlord_id)}</TableCell>
+                <TableCell>{campusLabel(h.campus)}</TableCell>
+                <TableCell>{formatKES(Number(h.rent))}</TableCell>
+                <TableCell>
+                  <Select value={h.approval_status} onValueChange={(v) => setStatus(h.id, v as any)}>
+                    <SelectTrigger className="w-32"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="pending">Pending</SelectItem>
+                      <SelectItem value="approved">Approved</SelectItem>
+                      <SelectItem value="rejected">Rejected</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </TableCell>
+                <TableCell><Button size="sm" variant="outline" onClick={() => onPreview(h)}><Eye className="h-4 w-4" /></Button></TableCell>
+              </TableRow>
+            ))}
+            {list.length === 0 && <TableRow><TableCell colSpan={6} className="py-8 text-center text-muted-foreground">No hostels</TableCell></TableRow>}
+          </TableBody>
+        </Table>
+      </Card>
     </div>
   );
 };
 
-const AllUsersTab = ({ users, onChange }: { users: UserRow[]; onChange: () => void }) => {
-  const [filter, setFilter] = useState<"all" | "student" | "landlord" | "admin">("all");
-  const list = users.filter(u => filter === "all" ? true : u.roles.includes(filter as any));
-  const suspend = async (id: string, banned: boolean) => { await supabase.from("profiles").update({ banned }).eq("id", id); onChange(); };
-  const del = async (id: string) => {
-    if (!confirm("Delete this profile? (Auth user is kept.)")) return;
-    await supabase.from("profiles").delete().eq("id", id); onChange();
-  };
+const AllUsersTab = ({
+  users, onSuspend, onDelete, onView,
+}: {
+  users: UserRow[];
+  onSuspend: (id: string, banned: boolean) => void;
+  onDelete: (id: string) => void;
+  onView: (u: UserRow) => void;
+}) => {
+  const [tab, setTab] = useState<"student" | "landlord" | "admin">("student");
+  const list = users.filter(u => u.roles.includes(tab));
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap gap-2">
-        {(["all","student","landlord","admin"] as const).map(s => (
-          <Badge key={s} onClick={() => setFilter(s)} className={`cursor-pointer capitalize ${filter === s ? "bg-primary" : "bg-muted text-muted-foreground"}`}>{s}</Badge>
-        ))}
-      </div>
-      {list.map(u => (
-        <Card key={u.id} className="flex flex-wrap items-center gap-3 p-3">
-          <div className="min-w-[180px] flex-1">
-            <div className="font-medium">{u.full_name || "—"}</div>
-            <div className="text-xs text-muted-foreground">{u.roles.join(", ")}{u.flagged && " · flagged"}{u.banned && " · banned"}</div>
-          </div>
-          <Button size="sm" variant="outline" onClick={() => suspend(u.id, !u.banned)}><Ban className="mr-1 h-4 w-4" />{u.banned ? "Unsuspend" : "Suspend"}</Button>
-          <Button size="sm" variant="ghost" className="text-destructive" onClick={() => del(u.id)}><Trash2 className="h-4 w-4" /></Button>
+    <Tabs value={tab} onValueChange={(v) => setTab(v as any)}>
+      <TabsList>
+        <TabsTrigger value="student">Students</TabsTrigger>
+        <TabsTrigger value="landlord">Landlords</TabsTrigger>
+        <TabsTrigger value="admin">Admins</TabsTrigger>
+      </TabsList>
+      <TabsContent value={tab} className="mt-3">
+        <Card className="overflow-x-auto">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Name</TableHead>
+                <TableHead>Phone</TableHead>
+                <TableHead>Joined</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead className="text-right">Actions</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {list.map(u => (
+                <TableRow key={u.id}>
+                  <TableCell className="font-medium">{u.full_name || "—"}</TableCell>
+                  <TableCell>{u.phone || "—"}</TableCell>
+                  <TableCell>{u.created_at ? new Date(u.created_at).toLocaleDateString() : "—"}</TableCell>
+                  <TableCell>
+                    {u.banned ? statusBadge("banned") : u.flagged ? statusBadge("flagged") : statusBadge("approved")}
+                  </TableCell>
+                  <TableCell>
+                    <div className="flex justify-end gap-2">
+                      <Button size="sm" variant="outline" onClick={() => onView(u)}><Eye className="h-4 w-4" /></Button>
+                      <Button size="sm" variant="outline" onClick={() => onSuspend(u.id, !u.banned)}><Ban className="mr-1 h-4 w-4" />{u.banned ? "Unsuspend" : "Suspend"}</Button>
+                      <Button size="sm" variant="ghost" className="text-destructive" onClick={() => onDelete(u.id)}><Trash2 className="h-4 w-4" /></Button>
+                    </div>
+                  </TableCell>
+                </TableRow>
+              ))}
+              {list.length === 0 && <TableRow><TableCell colSpan={5} className="py-8 text-center text-muted-foreground">No users</TableCell></TableRow>}
+            </TableBody>
+          </Table>
         </Card>
-      ))}
-    </div>
+      </TabsContent>
+    </Tabs>
   );
 };
 
