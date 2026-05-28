@@ -7,7 +7,7 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Plus, Trash2, LayoutGrid, PlusSquare, UserCircle2, Bell, ShieldCheck, ShieldAlert } from "lucide-react";
+import { Plus, Trash2, LayoutGrid, PlusSquare, ShieldCheck, ShieldAlert } from "lucide-react";
 import { campusLabel, formatKES } from "@/lib/unistay";
 import type { Database } from "@/integrations/supabase/types";
 import { HostelPhoto } from "@/components/HostelPhoto";
@@ -19,8 +19,6 @@ type Profile = Database["public"]["Tables"]["profiles"]["Row"];
 const navItems = [
   { to: "/landlord/dashboard", label: "My Listings", icon: LayoutGrid },
   { to: "/landlord/dashboard?new=1", label: "Add New Listing", icon: PlusSquare },
-  { to: "/landlord/profile", label: "Profile", icon: UserCircle2 },
-  { to: "/landlord/notifications", label: "Notifications", icon: Bell },
 ];
 
 const LandlordDashboard = () => {
@@ -49,14 +47,7 @@ const LandlordDashboard = () => {
     } else setReviewsAvg(null);
   };
   useEffect(() => { load(); }, [user]);
-
-  // Show onboarding wizard if profile is not flagged AND not complete AND no hostels yet
-  useEffect(() => {
-    if (!profile) return;
-    if (!profile.onboarding_complete && hostels.length === 0 && !profile.flagged) {
-      setOnboardOpen(true);
-    }
-  }, [profile, hostels.length]);
+  useEffect(() => { setNewOpen(new URLSearchParams(search).get("new") === "1"); }, [search]);
 
   if (profile?.banned) {
     return (
@@ -71,19 +62,6 @@ const LandlordDashboard = () => {
     );
   }
 
-  if (profile?.flagged) {
-    return (
-      <div className="min-h-screen bg-background">
-        <Header />
-        <div className="container max-w-xl py-20 text-center">
-          <ShieldAlert className="mx-auto mb-3 h-10 w-10 text-warning" />
-          <h1 className="text-2xl font-bold">Pending manual review</h1>
-          <p className="mt-2 text-muted-foreground">Your account has been flagged for admin review (location verification failed). You'll be notified once approved.</p>
-        </div>
-      </div>
-    );
-  }
-
   const approved = hostels.filter(h => h.approval_status === "approved").length;
   const pending = hostels.filter(h => h.approval_status === "pending").length;
 
@@ -93,7 +71,7 @@ const LandlordDashboard = () => {
       {onboardOpen && <LandlordOnboarding onDone={() => { setOnboardOpen(false); load(); }} />}
       <div className="container grid gap-6 py-8 md:grid-cols-[220px_1fr]">
         {/* Sidebar */}
-        <aside className="hidden md:block">
+        <aside>
           <Card className="sticky top-20 space-y-1 p-2">
             {navItems.map(item => (
               <NavLink key={item.to} to={item.to} end className={({ isActive }) => `flex items-center gap-2 rounded-lg px-3 py-2 text-sm ${isActive ? "bg-secondary font-semibold text-primary" : "hover:bg-muted"}`}>
@@ -104,6 +82,13 @@ const LandlordDashboard = () => {
         </aside>
 
         <div className="space-y-6">
+          {profile?.flagged && (
+            <Card className="border-warning bg-warning/10 p-4 text-sm text-muted-foreground">
+              <div className="flex items-center gap-2 font-semibold text-foreground"><ShieldAlert className="h-4 w-4 text-warning" />Pending manual review</div>
+              <p className="mt-1">Your verification needs admin review, but you can still manage your listings from this landlord dashboard.</p>
+            </Card>
+          )}
+
           {/* Header */}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>

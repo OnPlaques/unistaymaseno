@@ -18,9 +18,12 @@ const Ctx = createContext<AuthCtx>({
   signOut: async () => {}, refreshRole: async () => {},
 });
 
-const fetchRoleFor = async (uid: string): Promise<Role | null> => {
-  const { data } = await supabase.from("user_roles").select("role").eq("user_id", uid);
-  if (!data || data.length === 0) return null;
+const normalizeRole = (value: unknown): Role | null =>
+  value === "admin" || value === "landlord" || value === "student" ? value : null;
+
+const fetchRoleFor = async (uid: string, fallback?: unknown): Promise<Role | null> => {
+  const { data, error } = await supabase.from("user_roles").select("role").eq("user_id", uid);
+  if (error || !data || data.length === 0) return normalizeRole(fallback);
   const roles = data.map((r) => r.role as Role);
   if (roles.includes("admin")) return "admin";
   if (roles.includes("landlord")) return "landlord";
@@ -35,6 +38,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   useEffect(() => {
     let mounted = true;
+    let roleRequest = 0;
 
     // Subscribe FIRST, but never await inside the callback (avoid deadlocks).
     const { data: sub } = supabase.auth.onAuthStateChange((_event, sess) => {
@@ -49,9 +53,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       // Mark loading and fetch role in a deferred microtask.
       setLoading(true);
       setRole(null);
+      const requestId = ++roleRequest;
       setTimeout(() => {
-        fetchRoleFor(sess.user.id).then((r) => {
-          if (!mounted) return;
+        fetchRoleFor(sess.user.id, sess.user.user_metadata?.role).then((r) => {
+          if (!mounted || requestId !== roleRequest) return;
           setRole(r);
           setLoading(false);
         });
@@ -67,8 +72,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         setLoading(false);
         return;
       }
-      const r = await fetchRoleFor(sess.user.id);
-      if (!mounted) return;
+      const requestId = ++roleRequest;
+      const r = await fetchRoleFor(sess.user.id, sess.user.user_metadata?.role);
+      if (!mounted || requestId !== roleRequest) return;
       setRole(r);
       setLoading(false);
     });
@@ -77,7 +83,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   }, []);
 
   const refreshRole = async () => {
-    if (user) setRole(await fetchRoleFor(user.id));
+    if (user) setRole(await fetchRoleFor(user.id, user.user_metadata?.role));
   };
 
   const signOut = async () => {

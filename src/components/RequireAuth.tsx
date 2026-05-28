@@ -16,6 +16,7 @@ export const RequireAuth = ({ children, role }: { children: JSX.Element; role?: 
   const { pathname } = useLocation();
   if (loading) return <div className="flex min-h-screen items-center justify-center text-muted-foreground">Loading…</div>;
   if (!user) return <Navigate to="/auth" replace />;
+  if (!userRole) return <Navigate to="/auth" replace />;
   if (role && userRole !== role) return <Navigate to="/" replace />;
 
   // Cross-role route guards (defence-in-depth on top of role= prop)
