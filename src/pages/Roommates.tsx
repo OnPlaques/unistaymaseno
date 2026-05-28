@@ -27,7 +27,9 @@ type RP = Database["public"]["Tables"]["roommate_profiles"]["Row"];
 type Card = Database["public"]["Tables"]["roommate_profile_cards"]["Row"];
 
 const Roommates = () => {
-  const { user } = useAuth();
+  const { user, role } = useAuth();
+  if (role === "landlord") return <Navigate to="/landlord/dashboard" replace />;
+  if (role === "admin") return <Navigate to="/admin/dashboard" replace />;
   const [campus, setCampus] = useState<Campus | "all">("all");
   const [profiles, setProfiles] = useState<Card[]>([]);
   const [mine, setMine] = useState<RP | null>(null);
