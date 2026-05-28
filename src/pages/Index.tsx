@@ -13,6 +13,7 @@ import type { Database } from "@/integrations/supabase/types";
 import heroImg from "@/assets/hero.png";
 import { Search, Users, ShieldCheck, Sparkles, ArrowRight } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
+import { Skeleton } from "@/components/ui/skeleton";
 
 type Hostel = Omit<Database["public"]["Tables"]["hostels"]["Row"], "whatsapp"> & { whatsapp?: string | null };
 
@@ -22,6 +23,7 @@ const Index = () => {
   const [q, setQ] = useState("");
   const [hostels, setHostels] = useState<Hostel[]>([]);
   const [loading, setLoading] = useState(true);
+  const [heroLoaded, setHeroLoaded] = useState(false);
 
   useEffect(() => {
     document.title = "UNISTAY — Verified hostels & roommates for Maseno University";
@@ -47,6 +49,7 @@ const Index = () => {
         <title>UNISTAY — Hostels & Roommates for Maseno University</title>
         <meta name="description" content="Browse verified hostels and find compatible roommates across all three Maseno University campuses. Transparent prices, real photos, WhatsApp contact." />
         <link rel="canonical" href="https://staymaseno.lovable.app/" />
+        <link rel="preload" as="image" href={heroImg} />
         <meta property="og:title" content="UNISTAY — Hostels & Roommates for Maseno University" />
         <meta property="og:description" content="Verified hostels and smart roommate matching for Maseno University students." />
         <meta property="og:url" content="https://staymaseno.lovable.app/" />
@@ -98,7 +101,21 @@ const Index = () => {
           </div>
 
           <div className="relative hidden md:block">
-            <img src={heroImg} alt="Maseno University students at their hostel" width={1536} height={1024} className="rounded-3xl shadow-glow" />
+            <div className="relative w-full overflow-hidden rounded-3xl" style={{ aspectRatio: "1536 / 1024" }}>
+              {!heroLoaded && (
+                <Skeleton className="absolute inset-0 h-full w-full rounded-3xl" />
+              )}
+              <img
+                src={heroImg}
+                alt="Maseno University students at their hostel"
+                width={1536}
+                height={1024}
+                loading="eager"
+                fetchPriority="high"
+                onLoad={() => setHeroLoaded(true)}
+                className={`h-full w-full rounded-3xl shadow-glow object-cover transition-opacity duration-700 ${heroLoaded ? "opacity-100" : "opacity-0"}`}
+              />
+            </div>
           </div>
         </div>
       </section>
