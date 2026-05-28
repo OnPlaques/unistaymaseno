@@ -118,7 +118,7 @@ const HostelDetail = () => {
 
               {h.amenities?.length > 0 && (
                 <div>
-                  <h3 className="mb-2 font-bold">Amenities</h3>
+                  <h2 className="mb-2 text-xl font-bold">Amenities</h2>
                   <div className="flex flex-wrap gap-2">
                     {h.amenities.map((a) => (
                       <span key={a} className="flex items-center gap-1 rounded-full bg-secondary px-3 py-1 text-sm">
@@ -161,7 +161,7 @@ const HostelDetail = () => {
             </Card>
           </div>
         </div>
-      </div>
+      </main>
     </div>
   );
 };
