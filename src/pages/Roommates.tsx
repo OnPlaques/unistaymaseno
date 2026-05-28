@@ -14,65 +14,58 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Campus, campusLabel } from "@/lib/unistay";
-import { CAMPUSES } from "@/lib/unistay";
-import { Lock, MessageCircle, Sparkles, Users } from "lucide-react";
-import { WhatsAppContact } from "@/components/WhatsAppContact";
+import { CAMPUSES, telLink, waLink, maskPhone } from "@/lib/unistay";
+import { Lock, Phone, MessageCircle, Sparkles, Users } from "lucide-react";
 import { toast } from "sonner";
 import type { Database } from "@/integrations/supabase/types";
 
-type RP = Database["public"]["Tables"]["roommate_profiles"]["Row"];
-type MatchProfile = Omit<RP, "whatsapp">;
+const MATCH_THRESHOLD = 75;
 
-const score = (a: Partial<RP>, b: MatchProfile): number => {
-  let s = 0; let max = 0;
-  // campus 30
-  max += 30; if (a.campus === b.campus) s += 30;
-  // budget overlap 25
-  max += 25;
-  if (a.budget_min != null && a.budget_max != null) {
-    const overlap = Math.max(0, Math.min(Number(a.budget_max), Number(b.budget_max)) - Math.max(Number(a.budget_min), Number(b.budget_min)));
-    const range = Math.max(1, Number(a.budget_max) - Number(a.budget_min));
-    s += Math.min(25, (overlap / range) * 25);
-  }
-  // lifestyle 15 (social) + 10 (sleep)
-  max += 15; if (a.social === b.social) s += 15;
-  max += 10; if (a.sleep === b.sleep) s += 10;
-  // cleanliness 10
-  max += 10; if (a.cleanliness === b.cleanliness) s += 10;
-  // habits 5+5
-  max += 5; if (a.smoking === b.smoking) s += 5;
-  max += 5; if (a.drinking === b.drinking) s += 5;
-  return Math.round((s / max) * 100);
-};
+type RP = Database["public"]["Tables"]["roommate_profiles"]["Row"];
+type Card = Database["public"]["Tables"]["roommate_profile_cards"]["Row"];
 
 const Roommates = () => {
   const { user } = useAuth();
   const [campus, setCampus] = useState<Campus | "all">("all");
-  const [profiles, setProfiles] = useState<MatchProfile[]>([]);
+  const [profiles, setProfiles] = useState<Card[]>([]);
   const [mine, setMine] = useState<RP | null>(null);
+  const [scores, setScores] = useState<Record<string, number>>({});
   const [open, setOpen] = useState(false);
 
   const load = async () => {
     let qb = (supabase as any).from("roommate_profile_cards").select("*").eq("active", true);
     if (campus !== "all") qb = qb.eq("campus", campus);
     const { data } = await qb;
-    setProfiles((data ?? []) as MatchProfile[]);
+    setProfiles((data ?? []) as Card[]);
+  };
+
+  const loadScores = async () => {
+    if (!user) { setScores({}); return; }
+    const { data } = await supabase.from("roommate_matches").select("student_a,student_b,match_score");
+    const map: Record<string, number> = {};
+    for (const r of data ?? []) {
+      const other = r.student_a === user.id ? r.student_b : r.student_a;
+      map[other] = r.match_score;
+    }
+    setScores(map);
   };
 
   useEffect(() => { load(); }, [campus]);
   useEffect(() => {
-    if (!user) return;
+    if (!user) { setMine(null); return; }
     supabase.from("roommate_profiles").select("*").eq("user_id", user.id).maybeSingle().then(({ data }) => setMine(data));
+    loadScores();
   }, [user]);
 
   const ranked = useMemo(() => {
-    if (!mine) return profiles.filter(p => p.user_id !== user?.id).map(p => ({ p, s: 0 }));
-    return profiles
-      .filter(p => p.user_id !== user?.id)
-      .map(p => ({ p, s: score(mine, p) }))
+    const others = profiles.filter(p => p.user_id !== user?.id);
+    if (!mine) return others.map(p => ({ p, s: 0 }));
+    return others
+      .map(p => ({ p, s: scores[p.user_id] ?? 0 }))
       .sort((a, b) => b.s - a.s);
-  }, [profiles, mine, user]);
+  }, [profiles, mine, user, scores]);
 
   return (
     <div className="min-h-screen bg-background">
@@ -83,69 +76,70 @@ const Roommates = () => {
         <meta property="og:title" content="Find a Roommate — UNISTAY" />
         <meta property="og:description" content="Smart roommate matching for Maseno University students." />
         <meta property="og:url" content="https://staymaseno.lovable.app/roommates" />
-        <script type="application/ld+json">{JSON.stringify({
-          "@context": "https://schema.org",
-          "@type": "CollectionPage",
-          name: "UNISTAY Roommate Matching",
-          url: "https://staymaseno.lovable.app/roommates",
-        })}</script>
       </Helmet>
       <Header />
       <main>
-      <section className="bg-gradient-soft">
-        <div className="container py-10">
-          <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-            <div>
-              <h1 className="text-3xl font-extrabold md:text-4xl">Find your roommate</h1>
-              <p className="text-muted-foreground">Smart matching across all Maseno campuses</p>
-            </div>
-            <div className="flex gap-2">
-              <CampusSelect value={campus} onChange={setCampus} className="w-56" />
-              {user ? (
-                <Dialog open={open} onOpenChange={setOpen}>
-                  <DialogTrigger asChild>
-                    <Button className="bg-gradient-primary"><Sparkles className="mr-2 h-4 w-4" />{mine ? "Update profile" : "Create profile"}</Button>
-                  </DialogTrigger>
-                  <RoommateForm existing={mine} onSaved={(p) => { setMine(p); setOpen(false); load(); }} />
-                </Dialog>
-              ) : (
-                <Button asChild className="bg-gradient-primary"><Link to="/auth?mode=signup">Sign in to match</Link></Button>
-              )}
+        <section className="bg-gradient-soft">
+          <div className="container py-10">
+            <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+              <div>
+                <h1 className="text-3xl font-extrabold md:text-4xl">Find your roommate</h1>
+                <p className="text-muted-foreground">Smart matching across all Maseno campuses · Contact unlocks at {MATCH_THRESHOLD}%+</p>
+              </div>
+              <div className="flex gap-2">
+                <CampusSelect value={campus} onChange={setCampus} className="w-56" />
+                {user ? (
+                  <Dialog open={open} onOpenChange={setOpen}>
+                    <DialogTrigger asChild>
+                      <Button className="bg-gradient-primary"><Sparkles className="mr-2 h-4 w-4" />{mine ? "Update profile" : "Create profile"}</Button>
+                    </DialogTrigger>
+                    <RoommateForm existing={mine} onSaved={async (p) => { setMine(p); setOpen(false); await load(); await loadScores(); }} />
+                  </Dialog>
+                ) : (
+                  <Button asChild className="bg-gradient-primary"><Link to="/auth?mode=signup">Sign in to match</Link></Button>
+                )}
+              </div>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
 
-      <section className="container py-8">
-        {ranked.length === 0 ? (
-          <Card className="p-12 text-center"><Users className="mx-auto mb-2 h-10 w-10 text-muted-foreground" /><p className="text-muted-foreground">No roommates found yet for this campus.</p></Card>
-        ) : (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {ranked.map(({ p, s }) => <MatchCard key={p.id} p={p} score={s} hasMine={!!mine} />)}
-          </div>
-        )}
-      </section>
+        <section className="container py-8">
+          {ranked.length === 0 ? (
+            <Card className="p-12 text-center"><Users className="mx-auto mb-2 h-10 w-10 text-muted-foreground" /><p className="text-muted-foreground">No roommates found yet for this campus.</p></Card>
+          ) : (
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {ranked.map(({ p, s }) => <MatchCard key={p.id} p={p} score={s} hasMine={!!mine} />)}
+            </div>
+          )}
+        </section>
       </main>
     </div>
   );
 };
 
-const MatchCard = ({ p, score, hasMine }: { p: MatchProfile; score: number; hasMine: boolean }) => {
+const MatchCard = ({ p, score, hasMine }: { p: Card; score: number; hasMine: boolean }) => {
   const tier = score >= 90 ? { label: "Perfect Match", color: "bg-success text-success-foreground" }
-    : score >= 70 ? { label: "Great Match", color: "bg-primary text-primary-foreground" }
+    : score >= MATCH_THRESHOLD ? { label: "Great Match", color: "bg-primary text-primary-foreground" }
     : score >= 50 ? { label: "Possible", color: "bg-warning text-warning-foreground" }
     : { label: "Low fit", color: "bg-muted text-muted-foreground" };
-  const canContact = hasMine && score >= 70;
+  const canContact = hasMine && score >= MATCH_THRESHOLD;
+  const [phone, setPhone] = useState<string | null>(null);
   const [whatsapp, setWhatsapp] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
   const reveal = async () => {
     setLoading(true);
-    const { data, error } = await (supabase as any).rpc("get_roommate_whatsapp", { _target_user_id: p.user_id });
+    const [phoneRes, waRes] = await Promise.all([
+      (supabase as any).rpc("get_roommate_phone", { _target_user_id: p.user_id }),
+      (supabase as any).rpc("get_roommate_whatsapp", { _target_user_id: p.user_id }),
+    ]);
     setLoading(false);
-    if (error) { toast.error(error.message); return; }
-    if (!data) { toast.error("Match no longer qualifies for contact sharing."); return; }
-    setWhatsapp(data as string);
+    if (phoneRes.error) { toast.error(phoneRes.error.message); return; }
+    const ph = phoneRes.data as string | null;
+    const wa = (waRes.data as string | null) ?? ph;
+    if (!ph && !wa) { toast.error("Match no longer qualifies for contact sharing."); return; }
+    setPhone(ph);
+    setWhatsapp(wa);
   };
 
   return (
@@ -164,16 +158,43 @@ const MatchCard = ({ p, score, hasMine }: { p: MatchProfile; score: number; hasM
         <Pill label="Study" value={p.study_style} />
       </div>
       {p.bio && <p className="line-clamp-3 text-sm text-foreground/80">{p.bio}</p>}
+
       {!canContact ? (
-        <Button disabled className="w-full">
-          <Lock className="mr-2 h-4 w-4" />
-          {hasMine ? "Unlocks at 70% match" : "Create profile to contact"}
-        </Button>
-      ) : whatsapp ? (
-        <WhatsAppContact phone={whatsapp} message="Hi! We matched on UniStay roommate finder." />
+        <div className="space-y-2">
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <div className="flex items-center justify-center gap-2 rounded-xl border bg-muted/40 px-3 py-2 text-sm text-muted-foreground select-none">
+                  <Lock className="h-4 w-4" />
+                  <span className="blur-[3px] tracking-wider">{maskPhone()}</span>
+                </div>
+              </TooltipTrigger>
+              <TooltipContent>Match this person at {MATCH_THRESHOLD}%+ to reveal their contact</TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+          <Button disabled className="w-full">
+            <Lock className="mr-2 h-4 w-4" />
+            {hasMine ? `Unlocks at ${MATCH_THRESHOLD}% match` : "Create profile to contact"}
+          </Button>
+        </div>
+      ) : phone || whatsapp ? (
+        <div className="grid grid-cols-2 gap-2">
+          {phone && (
+            <Button asChild variant="outline" className="w-full">
+              <a href={telLink(phone)}><Phone className="mr-2 h-4 w-4" />Call</a>
+            </Button>
+          )}
+          {whatsapp && (
+            <Button asChild className="w-full bg-success hover:bg-success/90">
+              <a href={waLink(whatsapp, "Hi! We matched on UniStay roommate finder.")} target="_blank" rel="noopener noreferrer">
+                <MessageCircle className="mr-2 h-4 w-4" />WhatsApp
+              </a>
+            </Button>
+          )}
+        </div>
       ) : (
         <Button onClick={reveal} disabled={loading} className="w-full bg-gradient-primary">
-          <MessageCircle className="mr-2 h-4 w-4" />{loading ? "…" : "Reveal WhatsApp"}
+          <MessageCircle className="mr-2 h-4 w-4" />{loading ? "…" : "Reveal contact"}
         </Button>
       )}
     </Card>
@@ -202,25 +223,30 @@ const RoommateForm = ({ existing, onSaved }: { existing: RP | null; onSaved: (p:
     study_style: existing?.study_style ?? "silent",
     bio: existing?.bio ?? "",
     whatsapp: existing?.whatsapp ?? "",
+    phone: existing?.phone ?? existing?.whatsapp ?? "",
   });
   const [busy, setBusy] = useState(false);
   const ids = {
     campus: useId(), gender: useId(), bmin: useId(), bmax: useId(),
-    smoking: useId(), drinking: useId(), wa: useId(), bio: useId(),
+    smoking: useId(), drinking: useId(), wa: useId(), phone: useId(), bio: useId(),
   };
 
   const save = async () => {
     if (!user) return;
     if (!f.whatsapp || f.whatsapp.length < 7) { toast.error("WhatsApp number required"); return; }
+    if (!f.phone || f.phone.length < 7) { toast.error("Phone number required"); return; }
     setBusy(true);
     const payload = { ...f, user_id: user.id, active: true };
     const { data, error } = await supabase
       .from("roommate_profiles")
       .upsert(payload, { onConflict: "user_id" })
       .select().single();
+    if (error) { setBusy(false); toast.error(error.message); return; }
+    // Recompute persisted compatibility scores so the contact gate works.
+    const { error: matchErr } = await (supabase as any).rpc("upsert_roommate_matches", { _user_id: user.id });
     setBusy(false);
-    if (error) { toast.error(error.message); return; }
-    toast.success("Profile saved!");
+    if (matchErr) toast.warning("Profile saved, but match scores didn't refresh: " + matchErr.message);
+    else toast.success("Profile saved & matches refreshed!");
     onSaved(data);
   };
 
@@ -252,9 +278,9 @@ const RoommateForm = ({ existing, onSaved }: { existing: RP | null; onSaved: (p:
         </div>
         <div className="grid grid-cols-2 gap-2">
           <Picker label="Cleanliness" value={f.cleanliness} options={["low","medium","high"]} onChange={v => setF({ ...f, cleanliness: v })} />
-          <Picker label="Lifestyle" value={f.social} options={["quiet","social"]} onChange={v => setF({ ...f, social: v })} />
-          <Picker label="Sleep" value={f.sleep} options={["early","night"]} onChange={v => setF({ ...f, sleep: v })} />
-          <Picker label="Study" value={f.study_style} options={["silent","music","group"]} onChange={v => setF({ ...f, study_style: v })} />
+          <Picker label="Noise tolerance" value={f.social} options={["quiet","social"]} onChange={v => setF({ ...f, social: v })} />
+          <Picker label="Study schedule" value={f.sleep} options={["early","night"]} onChange={v => setF({ ...f, sleep: v })} />
+          <Picker label="Study style" value={f.study_style} options={["silent","music","group"]} onChange={v => setF({ ...f, study_style: v })} />
         </div>
         <div className="flex items-center justify-between rounded-xl border p-3">
           <Label htmlFor={ids.smoking}>Smoking</Label><Switch id={ids.smoking} checked={f.smoking} onCheckedChange={v => setF({ ...f, smoking: v })} />
@@ -262,6 +288,7 @@ const RoommateForm = ({ existing, onSaved }: { existing: RP | null; onSaved: (p:
         <div className="flex items-center justify-between rounded-xl border p-3">
           <Label htmlFor={ids.drinking}>Drinking</Label><Switch id={ids.drinking} checked={f.drinking} onCheckedChange={v => setF({ ...f, drinking: v })} />
         </div>
+        <div><Label htmlFor={ids.phone}>Phone number * <span className="text-xs text-muted-foreground">(hidden unless 75%+ match)</span></Label><Input id={ids.phone} value={f.phone} onChange={e => setF({ ...f, phone: e.target.value })} placeholder="+254…" /></div>
         <div><Label htmlFor={ids.wa}>WhatsApp number *</Label><Input id={ids.wa} value={f.whatsapp} onChange={e => setF({ ...f, whatsapp: e.target.value })} placeholder="+254…" /></div>
         <div><Label htmlFor={ids.bio}>Short bio</Label><Textarea id={ids.bio} value={f.bio} onChange={e => setF({ ...f, bio: e.target.value })} maxLength={300} rows={3} /></div>
         <Button onClick={save} disabled={busy} className="w-full bg-gradient-primary">{busy ? "…" : "Save profile"}</Button>
