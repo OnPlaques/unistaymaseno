@@ -23,6 +23,7 @@ const Index = () => {
   const [q, setQ] = useState("");
   const [hostels, setHostels] = useState<Hostel[]>([]);
   const [loading, setLoading] = useState(true);
+  const [heroLoaded, setHeroLoaded] = useState(false);
 
   useEffect(() => {
     document.title = "UNISTAY — Verified hostels & roommates for Maseno University";
