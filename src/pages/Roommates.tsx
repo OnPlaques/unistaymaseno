@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useId, useState } from "react";
 import { Link } from "react-router-dom";
+import { Helmet } from "react-helmet-async";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { Header } from "@/components/Header";
@@ -75,7 +76,22 @@ const Roommates = () => {
 
   return (
     <div className="min-h-screen bg-background">
+      <Helmet>
+        <title>Find a Roommate — UNISTAY</title>
+        <meta name="description" content="Smart roommate matching for Maseno University students. Match by campus, budget, lifestyle, sleep schedule, and study habits." />
+        <link rel="canonical" href="https://staymaseno.lovable.app/roommates" />
+        <meta property="og:title" content="Find a Roommate — UNISTAY" />
+        <meta property="og:description" content="Smart roommate matching for Maseno University students." />
+        <meta property="og:url" content="https://staymaseno.lovable.app/roommates" />
+        <script type="application/ld+json">{JSON.stringify({
+          "@context": "https://schema.org",
+          "@type": "CollectionPage",
+          name: "UNISTAY Roommate Matching",
+          url: "https://staymaseno.lovable.app/roommates",
+        })}</script>
+      </Helmet>
       <Header />
+      <main>
       <section className="bg-gradient-soft">
         <div className="container py-10">
           <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
@@ -109,6 +125,7 @@ const Roommates = () => {
           </div>
         )}
       </section>
+      </main>
     </div>
   );
 };
