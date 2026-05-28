@@ -14,6 +14,42 @@ export type Database = {
   }
   public: {
     Tables: {
+      hostel_media: {
+        Row: {
+          created_at: string
+          exif_lat: number | null
+          exif_lng: number | null
+          hostel_id: string
+          id: string
+          is_live_capture: boolean
+          landlord_id: string
+          media_type: string
+          url: string
+        }
+        Insert: {
+          created_at?: string
+          exif_lat?: number | null
+          exif_lng?: number | null
+          hostel_id: string
+          id?: string
+          is_live_capture?: boolean
+          landlord_id: string
+          media_type: string
+          url: string
+        }
+        Update: {
+          created_at?: string
+          exif_lat?: number | null
+          exif_lng?: number | null
+          hostel_id?: string
+          id?: string
+          is_live_capture?: boolean
+          landlord_id?: string
+          media_type?: string
+          url?: string
+        }
+        Relationships: []
+      }
       hostel_reviews: {
         Row: {
           comment: string | null
@@ -217,30 +253,72 @@ export type Database = {
       profiles: {
         Row: {
           avatar_url: string | null
+          banned: boolean
           created_at: string
+          flagged: boolean
           full_name: string | null
           id: string
+          onboarding_complete: boolean
+          onboarding_lat: number | null
+          onboarding_lng: number | null
           phone: string | null
           updated_at: string
           whatsapp: string | null
         }
         Insert: {
           avatar_url?: string | null
+          banned?: boolean
           created_at?: string
+          flagged?: boolean
           full_name?: string | null
           id: string
+          onboarding_complete?: boolean
+          onboarding_lat?: number | null
+          onboarding_lng?: number | null
           phone?: string | null
           updated_at?: string
           whatsapp?: string | null
         }
         Update: {
           avatar_url?: string | null
+          banned?: boolean
           created_at?: string
+          flagged?: boolean
           full_name?: string | null
           id?: string
+          onboarding_complete?: boolean
+          onboarding_lat?: number | null
+          onboarding_lng?: number | null
           phone?: string | null
           updated_at?: string
           whatsapp?: string | null
+        }
+        Relationships: []
+      }
+      roommate_matches: {
+        Row: {
+          created_at: string
+          id: string
+          match_score: number
+          student_a: string
+          student_b: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          match_score: number
+          student_a: string
+          student_b: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          match_score?: number
+          student_a?: string
+          student_b?: string
+          updated_at?: string
         }
         Relationships: []
       }
@@ -313,6 +391,7 @@ export type Database = {
           drinking: boolean
           gender: string | null
           id: string
+          phone: string
           sleep: string
           smoking: boolean
           social: string
@@ -332,6 +411,7 @@ export type Database = {
           drinking?: boolean
           gender?: string | null
           id?: string
+          phone: string
           sleep: string
           smoking?: boolean
           social: string
@@ -351,6 +431,7 @@ export type Database = {
           drinking?: boolean
           gender?: string | null
           id?: string
+          phone?: string
           sleep?: string
           smoking?: boolean
           social?: string
@@ -388,6 +469,7 @@ export type Database = {
     }
     Functions: {
       get_hostel_whatsapp: { Args: { _hostel_id: string }; Returns: string }
+      get_roommate_phone: { Args: { _target_user_id: string }; Returns: string }
       get_roommate_whatsapp: {
         Args: { _target_user_id: string }
         Returns: string
@@ -399,6 +481,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      upsert_roommate_matches: { Args: { _user_id: string }; Returns: number }
     }
     Enums: {
       app_role: "student" | "landlord" | "admin"
