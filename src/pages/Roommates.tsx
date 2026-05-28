@@ -27,9 +27,7 @@ type RP = Database["public"]["Tables"]["roommate_profiles"]["Row"];
 type Card = Database["public"]["Tables"]["roommate_profile_cards"]["Row"];
 
 const Roommates = () => {
-  const { user, role } = useAuth();
-  if (role === "landlord") return <Navigate to="/landlord/dashboard" replace />;
-  if (role === "admin") return <Navigate to="/admin/dashboard" replace />;
+  const { user, role, loading: authLoading } = useAuth();
   const [campus, setCampus] = useState<Campus | "all">("all");
   const [profiles, setProfiles] = useState<Card[]>([]);
   const [mine, setMine] = useState<RP | null>(null);
@@ -68,6 +66,10 @@ const Roommates = () => {
       .map(p => ({ p, s: scores[p.user_id] ?? 0 }))
       .sort((a, b) => b.s - a.s);
   }, [profiles, mine, user, scores]);
+
+  if (authLoading) return <div className="flex min-h-screen items-center justify-center text-muted-foreground">Loading…</div>;
+  if (role === "landlord") return <Navigate to="/landlord/dashboard" replace />;
+  if (role === "admin") return <Navigate to="/admin/dashboard" replace />;
 
   return (
     <div className="min-h-screen bg-background">
