@@ -39,15 +39,19 @@ const Auth = () => {
     else nav("/student/dashboard");
   };
 
+  const resolveAndRedirect = async (uid: string, fallback: "student" | "landlord" = "student") => {
+    const { data: roles } = await supabase.from("user_roles").select("role").eq("user_id", uid);
+    const r = roles?.map(x => x.role) ?? [];
+    const top = r.includes("admin") ? "admin" : r.includes("landlord") ? "landlord" : fallback;
+    redirect(top);
+  };
+
   // If user is already authenticated (e.g., returning from Google OAuth), route by role
   useEffect(() => {
     let cancelled = false;
     supabase.auth.getSession().then(async ({ data: { session } }) => {
       if (cancelled || !session?.user) return;
-      const { data: roles } = await supabase.from("user_roles").select("role").eq("user_id", session.user.id);
-      const r = roles?.map(x => x.role) ?? [];
-      const top = r.includes("admin") ? "admin" : r.includes("landlord") ? "landlord" : "student";
-      redirect(top);
+      await resolveAndRedirect(session.user.id);
     });
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -61,11 +65,8 @@ const Auth = () => {
     if (error) { toast.error(error.message); setBusy(false); return; }
     const { data: { user } } = await supabase.auth.getUser();
     if (user) {
-      const { data: roles } = await supabase.from("user_roles").select("role").eq("user_id", user.id);
-      const r = roles?.map(x => x.role) ?? [];
-      const top = r.includes("admin") ? "admin" : r.includes("landlord") ? "landlord" : "student";
       toast.success("Welcome back!");
-      redirect(top);
+      await resolveAndRedirect(user.id);
     }
     setBusy(false);
   };
@@ -74,7 +75,7 @@ const Auth = () => {
     e.preventDefault(); setBusy(true);
     const v = schema.safeParse({ email, password, full_name: name, whatsapp });
     if (!v.success) { toast.error(v.error.errors[0].message); setBusy(false); return; }
-    const { error } = await supabase.auth.signUp({
+    const { data, error } = await supabase.auth.signUp({
       email, password,
       options: {
         emailRedirectTo: window.location.origin,
@@ -82,8 +83,14 @@ const Auth = () => {
       },
     });
     if (error) { toast.error(error.message); setBusy(false); return; }
-    toast.success("Account created!");
-    redirect(role);
+    const signedUpUser = data.user;
+    if (signedUpUser) {
+      await supabase.from("profiles").upsert({ id: signedUpUser.id, full_name: name, whatsapp, phone: whatsapp } as any);
+      await supabase.from("user_roles").insert({ user_id: signedUpUser.id, role } as any);
+    }
+    toast.success(role === "landlord" ? "Landlord account created!" : "Student account created!");
+    if (signedUpUser) await resolveAndRedirect(signedUpUser.id, role);
+    else redirect(role);
     setBusy(false);
   };
 
@@ -95,10 +102,7 @@ const Auth = () => {
     // Fallback: fetch role and route
     const { data: { user } } = await supabase.auth.getUser();
     if (user) {
-      const { data: roles } = await supabase.from("user_roles").select("role").eq("user_id", user.id);
-      const r = roles?.map(x => x.role) ?? [];
-      const top = r.includes("admin") ? "admin" : r.includes("landlord") ? "landlord" : "student";
-      redirect(top);
+      await resolveAndRedirect(user.id);
     } else {
       nav("/");
     }
@@ -141,11 +145,16 @@ const Auth = () => {
                     </label>
                   </RadioGroup>
                 </div>
+                {role === "landlord" && (
+                  <div className="rounded-xl border bg-secondary/60 p-3 text-sm text-muted-foreground">
+                    Landlord accounts open a dedicated listing dashboard only. Roommate matching and student browsing are disabled for this role.
+                  </div>
+                )}
                 <div><Label htmlFor="signup-name">Full name</Label><Input id="signup-name" value={name} onChange={(e) => setName(e.target.value)} required maxLength={100} /></div>
                 <div><Label htmlFor="signup-whatsapp">WhatsApp number</Label><Input id="signup-whatsapp" value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} placeholder="+254…" required maxLength={20} /></div>
                 <div><Label htmlFor="signup-email">Email</Label><Input id="signup-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required /></div>
                 <div><Label htmlFor="signup-password">Password</Label><Input id="signup-password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={6} /></div>
-                <Button type="submit" className="w-full bg-gradient-primary" disabled={busy}>{busy ? "…" : "Create account"}</Button>
+                <Button type="submit" className="w-full bg-gradient-primary" disabled={busy}>{busy ? "…" : role === "landlord" ? "Create landlord account" : "Create student account"}</Button>
               </form>
             </TabsContent>
           </Tabs>
