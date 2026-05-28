@@ -388,10 +388,16 @@ const AllHostelsTab = ({
   hostels: Hostel[]; onChange: () => void; onPreview: (h: Hostel) => void; landlordName: (id: string) => string;
 }) => {
   const [filter, setFilter] = useState<"all" | "approved" | "pending" | "rejected" | "flagged">("all");
+  const [deleteTarget, setDeleteTarget] = useState<Hostel | null>(null);
   const list = hostels.filter(h => filter === "all" ? true : filter === "flagged" ? (h.fraud_flags?.length ?? 0) > 0 : h.approval_status === filter);
   const setStatus = async (id: string, status: "pending" | "approved" | "rejected") => {
     const { error } = await supabase.from("hostels").update({ approval_status: status, verified: status === "approved" }).eq("id", id);
     if (error) toast.error(error.message); else { toast.success("Status updated"); onChange(); }
+  };
+  const deleteHostel = async (id: string) => {
+    const { error } = await supabase.from("hostels").delete().eq("id", id);
+    if (error) toast.error(error.message); else { toast.success("Hostel deleted"); onChange(); }
+    setDeleteTarget(null);
   };
   return (
     <div className="space-y-3">
@@ -409,7 +415,7 @@ const AllHostelsTab = ({
               <TableHead>Campus</TableHead>
               <TableHead>Rent</TableHead>
               <TableHead>Status</TableHead>
-              <TableHead></TableHead>
+              <TableHead className="text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -429,13 +435,36 @@ const AllHostelsTab = ({
                     </SelectContent>
                   </Select>
                 </TableCell>
-                <TableCell><Button size="sm" variant="outline" onClick={() => onPreview(h)}><Eye className="h-4 w-4" /></Button></TableCell>
+                <TableCell>
+                  <div className="flex justify-end gap-2">
+                    <Button size="sm" variant="outline" onClick={() => onPreview(h)}><Eye className="h-4 w-4" /></Button>
+                    <Button size="sm" variant="destructive" onClick={() => setDeleteTarget(h)}><Trash2 className="mr-1 h-4 w-4" />Delete</Button>
+                  </div>
+                </TableCell>
               </TableRow>
             ))}
             {list.length === 0 && <TableRow><TableCell colSpan={6} className="py-8 text-center text-muted-foreground">No hostels</TableCell></TableRow>}
           </TableBody>
         </Table>
       </Card>
+
+      <AlertDialog open={!!deleteTarget} onOpenChange={(o) => !o && setDeleteTarget(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete "{deleteTarget?.title}"?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This permanently removes the hostel and its listing data. This action cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive hover:bg-destructive/90"
+              onClick={() => deleteTarget && deleteHostel(deleteTarget.id)}
+            >Delete hostel</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };
