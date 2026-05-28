@@ -13,6 +13,7 @@ import type { Database } from "@/integrations/supabase/types";
 import heroImg from "@/assets/hero.png";
 import { Search, Users, ShieldCheck, Sparkles, ArrowRight } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
+import { Skeleton } from "@/components/ui/skeleton";
 
 type Hostel = Omit<Database["public"]["Tables"]["hostels"]["Row"], "whatsapp"> & { whatsapp?: string | null };
 
