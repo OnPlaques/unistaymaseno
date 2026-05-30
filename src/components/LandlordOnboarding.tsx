@@ -316,6 +316,86 @@ export const LandlordOnboarding = ({ onDone }: { onDone: () => void }) => {
     </Frame>
   );
 
+  if (step === "id") return (
+    <Frame>
+      <div className="space-y-4">
+        <div className="flex items-center gap-2">
+          <ShieldCheck className="h-6 w-6 text-primary" />
+          <h2 className="text-xl font-bold">Identity Verification</h2>
+        </div>
+        <p className="text-sm text-muted-foreground">
+          Uploading your ID helps us protect students on UNISTAY and builds trust in your listing. This is optional but strongly recommended.
+        </p>
+
+        {idDoc ? (
+          <div className="rounded-lg border border-success/40 bg-success/10 p-4 text-sm">
+            <div className="flex items-center gap-2 font-medium text-success-foreground">
+              <Check className="h-4 w-4" /> ID uploaded ({idDoc.method === "camera" ? "live photo" : "from gallery"})
+            </div>
+            <button className="mt-2 text-xs text-muted-foreground underline" onClick={() => setIdDoc(null)}>Replace</button>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <label className="flex cursor-pointer flex-col items-center gap-2 rounded-lg border-2 border-dashed border-primary/40 bg-secondary/30 p-4 text-center hover:bg-secondary">
+              <Camera className="h-8 w-8 text-primary" />
+              <span className="font-medium">Take a Photo Now</span>
+              <span className="text-xs text-muted-foreground">Recommended — takes a live photo instantly.</span>
+              <input type="file" accept="image/*" capture="environment" className="hidden"
+                onChange={e => { const fl = e.target.files?.[0]; if (fl) onIdPick(fl, "camera"); e.target.value = ""; }} />
+            </label>
+            <label className="flex cursor-pointer flex-col items-center gap-2 rounded-lg border-2 border-dashed border-muted-foreground/40 bg-muted/30 p-4 text-center hover:bg-muted">
+              <ImageIcon className="h-8 w-8 text-muted-foreground" />
+              <span className="font-medium">Upload from Gallery</span>
+              <span className="text-xs text-orange-600">Note: Uploading from gallery may delay your verification as admin cannot confirm it is a live capture.</span>
+              <input type="file" accept="image/*" className="hidden"
+                onChange={e => { const fl = e.target.files?.[0]; if (fl) onIdPick(fl, "gallery"); e.target.value = ""; }} />
+            </label>
+          </div>
+        )}
+
+        {idUploading && <p className="text-xs text-muted-foreground"><Loader2 className="mr-1 inline h-3 w-3 animate-spin" />Uploading securely…</p>}
+
+        <p className="text-xs text-muted-foreground">Only front of ID required. Your document is stored privately and visible to admins only.</p>
+
+        <div className="flex items-center justify-between border-t pt-3">
+          <button onClick={() => setStep("id-skip")} className="text-xs text-muted-foreground underline hover:text-foreground">
+            Skip this step
+          </button>
+          <div className="flex gap-2">
+            <Button variant="ghost" onClick={() => setStep("video")}>Back</Button>
+            <Button disabled={!idDoc || idUploading} onClick={submitId} className="bg-gradient-primary">Continue</Button>
+          </div>
+        </div>
+      </div>
+    </Frame>
+  );
+
+  if (step === "id-skip") return (
+    <Frame>
+      <div className="space-y-3">
+        <div className="flex items-center gap-2">
+          <AlertTriangle className="h-6 w-6 text-warning" />
+          <h2 className="text-xl font-bold">Why are you skipping?</h2>
+        </div>
+        <p className="text-sm text-muted-foreground">
+          Please tell us why you are skipping ID verification. This reason will be reviewed by our admin team.
+        </p>
+        <Textarea
+          value={skipReason}
+          onChange={e => setSkipReason(e.target.value)}
+          rows={4}
+          placeholder="Minimum 20 characters…"
+          maxLength={500}
+        />
+        <p className="text-xs text-muted-foreground">{skipReason.trim().length}/20 minimum</p>
+        <div className="flex justify-between pt-2">
+          <Button variant="ghost" onClick={() => setStep("id")}>Back</Button>
+          <Button disabled={skipReason.trim().length < 20} onClick={submitSkip} className="bg-warning text-warning-foreground hover:bg-warning/90">Submit and continue</Button>
+        </div>
+      </div>
+    </Frame>
+  );
+
   if (step === "details") return (
     <Frame>
       <div className="space-y-3">
