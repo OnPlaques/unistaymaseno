@@ -612,6 +612,10 @@ export type Database = {
     }
     Functions: {
       confirm_booking: { Args: { _booking_id: string }; Returns: Json }
+      create_landlord_id_admin_alert: {
+        Args: { _kind: string; _reason: string }
+        Returns: undefined
+      }
       get_hostel_landlord_phone: {
         Args: { _hostel_id: string }
         Returns: string
@@ -628,6 +632,27 @@ export type Database = {
           _user_id: string
         }
         Returns: boolean
+      }
+      landlord_decline_booking: {
+        Args: { _booking_id: string }
+        Returns: undefined
+      }
+      landlord_end_booking: {
+        Args: { _booking_id: string }
+        Returns: undefined
+      }
+      notify_booking_counterparty: {
+        Args: {
+          _body: string
+          _booking_id: string
+          _link: string
+          _title: string
+        }
+        Returns: undefined
+      }
+      student_confirm_booking: {
+        Args: { _booking_id: string }
+        Returns: undefined
       }
       upsert_roommate_matches: { Args: { _user_id: string }; Returns: number }
     }
