@@ -26,6 +26,17 @@ const HostelDetail = () => {
   const [active, setActive] = useState(0);
   const [loading, setLoading] = useState(true);
 
+  const loadBooking = useCallback(async () => {
+    if (!user || !id) return;
+    const { data } = await (supabase as any)
+      .from("booking_requests")
+      .select("*")
+      .eq("hostel_id", id)
+      .eq("student_id", user.id)
+      .maybeSingle();
+    setBooking(data);
+  }, [id, user]);
+
   useEffect(() => {
     if (!id) return;
     (async () => {
@@ -44,8 +55,27 @@ const HostelDetail = () => {
         }
       }
       setLoading(false);
+      loadBooking();
     })();
-  }, [id]);
+  }, [id, loadBooking]);
+
+  const confirmAgreed = async () => {
+    if (!booking) return;
+    const { error } = await (supabase as any)
+      .from("booking_requests")
+      .update({ student_confirmed: true })
+      .eq("id", booking.id);
+    if (error) { toast.error(error.message); return; }
+    await (supabase as any).from("notifications").insert({
+      user_id: booking.landlord_id,
+      title: "Student confirmed interest",
+      body: `A student has confirmed interest in your hostel ${h?.title}. Please confirm or decline in your dashboard.`,
+      link: "/landlord/dashboard",
+    });
+    toast.success("Landlord notified");
+    loadBooking();
+  };
+
 
   if (loading) return (
     <div className="min-h-screen bg-background">
