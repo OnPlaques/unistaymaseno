@@ -279,6 +279,7 @@ export type Database = {
           created_at: string
           flagged: boolean
           full_name: string | null
+          gender: string | null
           id: string
           onboarding_complete: boolean
           onboarding_lat: number | null
@@ -294,6 +295,7 @@ export type Database = {
           created_at?: string
           flagged?: boolean
           full_name?: string | null
+          gender?: string | null
           id: string
           onboarding_complete?: boolean
           onboarding_lat?: number | null
@@ -309,6 +311,7 @@ export type Database = {
           created_at?: string
           flagged?: boolean
           full_name?: string | null
+          gender?: string | null
           id?: string
           onboarding_complete?: boolean
           onboarding_lat?: number | null
