@@ -84,6 +84,14 @@ const AdminDashboard = () => {
   const landlordName = (id: string) => users.find(u => u.id === id)?.full_name || "—";
 
   const decideHostel = async (id: string, status: "approved" | "rejected", reason?: string) => {
+    if (status === "approved") {
+      const h = hostels.find(x => x.id === id);
+      const landlord = h ? users.find(u => u.id === h.landlord_id) : undefined;
+      if (landlord && (landlord as any).id_upload_method === "camera" && !(landlord as any).id_verified) {
+        toast.error("Landlord uploaded an ID via camera but it has not been verified. Mark ID as verified on their profile first.");
+        return;
+      }
+    }
     const patch: any = { approval_status: status, verified: status === "approved" };
     if (status === "rejected" && reason) patch.fraud_flags = [`Rejected: ${reason}`];
     const { error } = await supabase.from("hostels").update(patch).eq("id", id);
