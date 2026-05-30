@@ -7,6 +7,7 @@ import { CampusSelect } from "@/components/CampusSelect";
 import { HostelCard } from "@/components/HostelCard";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { X } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Campus } from "@/lib/unistay";
 import type { Database } from "@/integrations/supabase/types";
@@ -26,6 +27,8 @@ const Index = () => {
   const [loading, setLoading] = useState(true);
   const [heroLoaded, setHeroLoaded] = useState(false);
   const [view, setView] = useState<"grid" | "map">("grid");
+  const [minPrice, setMinPrice] = useState("");
+  const [maxPrice, setMaxPrice] = useState("");
 
   useEffect(() => {
     document.title = "UNISTAY — Verified hostels & roommates for Maseno University";
@@ -37,9 +40,14 @@ const Index = () => {
     qb.then(({ data }) => { setHostels(data ?? []); setLoading(false); });
   }, [campus]);
 
-  const filtered = hostels.filter((h) =>
-    !q || h.title.toLowerCase().includes(q.toLowerCase()) || h.location_text?.toLowerCase().includes(q.toLowerCase())
-  );
+  const priceMin = minPrice ? Number(minPrice) : 0;
+  const priceMax = maxPrice ? Number(maxPrice) : Infinity;
+  const filtered = hostels.filter((h) => {
+    const matchesSearch = !q || h.title.toLowerCase().includes(q.toLowerCase()) || h.location_text?.toLowerCase().includes(q.toLowerCase());
+    const rent = Number(h.rent);
+    const matchesPrice = rent >= priceMin && rent <= priceMax;
+    return matchesSearch && matchesPrice;
+  });
 
   // Route landlords/admins to their dashboards — student landing is for students/guests only.
   if (!authLoading && role === "admin") return <Navigate to="/admin/dashboard" replace />;
@@ -92,6 +100,55 @@ const Index = () => {
                   <Input id="hostel-search" aria-label="Search hostels" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search hostels…" className="pl-9" />
                 </div>
                 <Button asChild className="bg-gradient-primary"><Link to="/roommates">Find roommate</Link></Button>
+              </div>
+              <div className="flex gap-2">
+                <Input
+                  type="number"
+                  min={0}
+                  value={minPrice}
+                  onChange={(e) => setMinPrice(e.target.value)}
+                  placeholder="Min (KES)"
+                  aria-label="Minimum price in KES"
+                  className="flex-1"
+                />
+                <Input
+                  type="number"
+                  min={0}
+                  value={maxPrice}
+                  onChange={(e) => setMaxPrice(e.target.value)}
+                  placeholder="Max (KES)"
+                  aria-label="Maximum price in KES"
+                  className="flex-1"
+                />
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                {[
+                  { label: "Under 3K", min: "0", max: "3000" },
+                  { label: "3K–6K", min: "3000", max: "6000" },
+                  { label: "6K–10K", min: "6000", max: "10000" },
+                  { label: "10K+", min: "10000", max: "" },
+                ].map((preset) => (
+                  <Button
+                    key={preset.label}
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => { setMinPrice(preset.min); setMaxPrice(preset.max); }}
+                  >
+                    {preset.label}
+                  </Button>
+                ))}
+                {(minPrice || maxPrice) && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => { setMinPrice(""); setMaxPrice(""); }}
+                    className="gap-1 text-muted-foreground hover:text-foreground"
+                  >
+                    <X className="h-3.5 w-3.5" /> Clear
+                  </Button>
+                )}
               </div>
             </Card>
 
@@ -164,8 +221,14 @@ const Index = () => {
           </div>
         ) : filtered.length === 0 ? (
           <Card className="p-12 text-center">
-            <p className="text-muted-foreground">No hostels yet for this campus. Check back soon!</p>
-            <Button asChild variant="link" className="mt-2"><Link to="/auth?mode=signup&role=landlord">Are you a landlord? List a hostel →</Link></Button>
+            {(minPrice || maxPrice) ? (
+              <p className="text-muted-foreground">No hostels found in this price range. Try adjusting your budget.</p>
+            ) : (
+              <>
+                <p className="text-muted-foreground">No hostels yet for this campus. Check back soon!</p>
+                <Button asChild variant="link" className="mt-2"><Link to="/auth?mode=signup&role=landlord">Are you a landlord? List a hostel →</Link></Button>
+              </>
+            )}
           </Card>
         ) : view === "map" ? (
           <HostelsMap hostels={filtered as any} campus={campus} />
