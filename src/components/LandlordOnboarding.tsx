@@ -34,7 +34,16 @@ export const LandlordOnboarding = ({ onDone }: { onDone: () => void }) => {
     amenities: "", whatsapp: "", maps_link: "", rooms: 1,
   });
 
-  const stepIndex = ["loc", "photos", "video", "details", "submit"].indexOf(step);
+  const [campusLocked, setCampusLocked] = useState(false);
+
+  // Inherit campus from landlord profile
+  useEffect(() => {
+    if (!user) return;
+    supabase.from("profiles").select("campus").eq("id", user.id).maybeSingle().then(({ data }) => {
+      const c = (data as any)?.campus as Campus | null | undefined;
+      if (c) { setF(prev => ({ ...prev, campus: c })); setCampusLocked(true); }
+    });
+  }, [user]);
   const progress = stepIndex >= 0 ? ((stepIndex + 1) / 5) * 100 : 100;
 
   // Step 1 — request geolocation immediately
