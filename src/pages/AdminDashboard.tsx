@@ -509,6 +509,36 @@ const AdminDashboard = () => {
               {userPreview.onboarding_lat && userPreview.onboarding_lng && (
                 <Row label="Location" value={`${userPreview.onboarding_lat.toFixed(4)}, ${userPreview.onboarding_lng.toFixed(4)}`} />
               )}
+              {userPreview.roles.includes("landlord") && (
+                <div className="space-y-2 rounded-md border bg-muted/30 p-3">
+                  <div className="text-xs font-semibold uppercase text-muted-foreground">ID verification</div>
+                  {(userPreview as any).id_document_url ? (
+                    <>
+                      <Row label="Method" value={(userPreview as any).id_upload_method || "—"} />
+                      <Row label="Verified" value={(userPreview as any).id_verified ? "Yes" : "No"} />
+                      <IdDocPreview path={(userPreview as any).id_document_url} />
+                      {!(userPreview as any).id_verified && (
+                        <Button
+                          size="sm"
+                          className="w-full bg-success hover:bg-success/90"
+                          onClick={async () => {
+                            const { error } = await supabase.from("profiles").update({ id_verified: true } as any).eq("id", userPreview.id);
+                            if (error) toast.error(error.message);
+                            else { toast.success("ID marked as verified"); setUserPreview(null); loadAll(); }
+                          }}
+                        ><Check className="mr-1 h-4 w-4" />Mark ID as verified</Button>
+                      )}
+                    </>
+                  ) : (userPreview as any).id_skip_reason ? (
+                    <>
+                      <Row label="Status" value="Skipped" />
+                      <div className="rounded bg-warning/10 p-2 text-xs text-warning-foreground"><strong>Reason: </strong>{(userPreview as any).id_skip_reason}</div>
+                    </>
+                  ) : (
+                    <p className="text-xs text-muted-foreground">No ID document submitted yet.</p>
+                  )}
+                </div>
+              )}
             </div>
           )}
         </DialogContent>
