@@ -101,6 +101,55 @@ const Index = () => {
                 </div>
                 <Button asChild className="bg-gradient-primary"><Link to="/roommates">Find roommate</Link></Button>
               </div>
+              <div className="flex gap-2">
+                <Input
+                  type="number"
+                  min={0}
+                  value={minPrice}
+                  onChange={(e) => setMinPrice(e.target.value)}
+                  placeholder="Min (KES)"
+                  aria-label="Minimum price in KES"
+                  className="flex-1"
+                />
+                <Input
+                  type="number"
+                  min={0}
+                  value={maxPrice}
+                  onChange={(e) => setMaxPrice(e.target.value)}
+                  placeholder="Max (KES)"
+                  aria-label="Maximum price in KES"
+                  className="flex-1"
+                />
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                {[
+                  { label: "Under 3K", min: "0", max: "3000" },
+                  { label: "3K–6K", min: "3000", max: "6000" },
+                  { label: "6K–10K", min: "6000", max: "10000" },
+                  { label: "10K+", min: "10000", max: "" },
+                ].map((preset) => (
+                  <Button
+                    key={preset.label}
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => { setMinPrice(preset.min); setMaxPrice(preset.max); }}
+                  >
+                    {preset.label}
+                  </Button>
+                ))}
+                {(minPrice || maxPrice) && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => { setMinPrice(""); setMaxPrice(""); }}
+                    className="gap-1 text-muted-foreground hover:text-foreground"
+                  >
+                    <X className="h-3.5 w-3.5" /> Clear
+                  </Button>
+                )}
+              </div>
             </Card>
 
             <div className="flex flex-wrap gap-4 text-sm">
