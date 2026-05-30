@@ -262,7 +262,7 @@ const Index = () => {
           <HostelsMap hostels={filtered as any} campus={campus} />
         ) : (
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {filtered.map((h) => <HostelCard key={h.id} h={h as any} />)}
+            {filtered.map((h) => <HostelCard key={h.id} h={h as any} rating={ratings[h.id]} />)}
           </div>
         )}
       </section>
