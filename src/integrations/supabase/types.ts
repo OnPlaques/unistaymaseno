@@ -14,6 +14,50 @@ export type Database = {
   }
   public: {
     Tables: {
+      booking_requests: {
+        Row: {
+          confirmed_at: string | null
+          created_at: string
+          hostel_id: string
+          id: string
+          landlord_confirmed: boolean
+          landlord_id: string
+          status: string
+          student_confirmed: boolean
+          student_id: string
+        }
+        Insert: {
+          confirmed_at?: string | null
+          created_at?: string
+          hostel_id: string
+          id?: string
+          landlord_confirmed?: boolean
+          landlord_id: string
+          status?: string
+          student_confirmed?: boolean
+          student_id: string
+        }
+        Update: {
+          confirmed_at?: string | null
+          created_at?: string
+          hostel_id?: string
+          id?: string
+          landlord_confirmed?: boolean
+          landlord_id?: string
+          status?: string
+          student_confirmed?: boolean
+          student_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "booking_requests_hostel_id_fkey"
+            columns: ["hostel_id"]
+            isOneToOne: false
+            referencedRelation: "hostels"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       hostel_media: {
         Row: {
           created_at: string
@@ -271,6 +315,36 @@ export type Database = {
         }
         Relationships: []
       }
+      notifications: {
+        Row: {
+          body: string
+          created_at: string
+          id: string
+          link: string | null
+          read: boolean
+          title: string | null
+          user_id: string
+        }
+        Insert: {
+          body: string
+          created_at?: string
+          id?: string
+          link?: string | null
+          read?: boolean
+          title?: string | null
+          user_id: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          id?: string
+          link?: string | null
+          read?: boolean
+          title?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -495,6 +569,11 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      confirm_booking: { Args: { _booking_id: string }; Returns: Json }
+      get_hostel_landlord_phone: {
+        Args: { _hostel_id: string }
+        Returns: string
+      }
       get_hostel_whatsapp: { Args: { _hostel_id: string }; Returns: string }
       get_roommate_phone: { Args: { _target_user_id: string }; Returns: string }
       get_roommate_whatsapp: {

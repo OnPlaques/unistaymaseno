@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
 import { Header } from "@/components/Header";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -10,16 +11,31 @@ import { campusLabel, formatKES } from "@/lib/unistay";
 import type { Database } from "@/integrations/supabase/types";
 import { MapPin, ShieldCheck, ArrowLeft, Check } from "lucide-react";
 import { HostelPhoto } from "@/components/HostelPhoto";
-import { WhatsAppContact } from "@/components/WhatsAppContact";
 import { HostelReviews } from "@/components/HostelReviews";
+import { BookingRequestModal } from "@/components/BookingRequestModal";
+import { toast } from "sonner";
 
 type Hostel = Database["public"]["Tables"]["hostels"]["Row"];
 
 const HostelDetail = () => {
   const { id } = useParams();
+  const { user, role } = useAuth();
   const [h, setH] = useState<Hostel | null>(null);
+  const [booking, setBooking] = useState<any | null>(null);
+  const [modalOpen, setModalOpen] = useState(false);
   const [active, setActive] = useState(0);
   const [loading, setLoading] = useState(true);
+
+  const loadBooking = useCallback(async () => {
+    if (!user || !id) return;
+    const { data } = await (supabase as any)
+      .from("booking_requests")
+      .select("*")
+      .eq("hostel_id", id)
+      .eq("student_id", user.id)
+      .maybeSingle();
+    setBooking(data);
+  }, [id, user]);
 
   useEffect(() => {
     if (!id) return;
@@ -39,8 +55,27 @@ const HostelDetail = () => {
         }
       }
       setLoading(false);
+      loadBooking();
     })();
-  }, [id]);
+  }, [id, loadBooking]);
+
+  const confirmAgreed = async () => {
+    if (!booking) return;
+    const { error } = await (supabase as any)
+      .from("booking_requests")
+      .update({ student_confirmed: true })
+      .eq("id", booking.id);
+    if (error) { toast.error(error.message); return; }
+    await (supabase as any).from("notifications").insert({
+      user_id: booking.landlord_id,
+      title: "Student confirmed interest",
+      body: `A student has confirmed interest in your hostel ${h?.title}. Please confirm or decline in your dashboard.`,
+      link: "/landlord/dashboard",
+    });
+    toast.success("Landlord notified");
+    loadBooking();
+  };
+
 
   if (loading) return (
     <div className="min-h-screen bg-background">
@@ -60,7 +95,7 @@ const HostelDetail = () => {
   );
 
   const total = Number(h.rent) + Number(h.deposit ?? 0);
-  const msg = `Hi! I'm interested in your hostel "${h.title}" listed on UNISTAY.`;
+  
 
   return (
     <div className="min-h-screen bg-background">
@@ -162,10 +197,24 @@ const HostelDetail = () => {
                 <Button disabled className="w-full">Currently Full</Button>
               ) : h.status === "booked" ? (
                 <Button disabled className="w-full">Already booked</Button>
-              ) : h.whatsapp ? (
-                <WhatsAppContact phone={h.whatsapp} message={msg} label="Contact on WhatsApp" />
+              ) : !user || role !== "student" ? (
+                <Button asChild className="w-full bg-gradient-primary">
+                  <Link to="/auth">Sign in to book</Link>
+                </Button>
+              ) : booking?.status === "active" ? (
+                <Button disabled className="w-full bg-success">Booking confirmed 🎉</Button>
+              ) : booking?.status === "declined" ? (
+                <Button disabled variant="outline" className="w-full">Request declined</Button>
+              ) : booking?.student_confirmed ? (
+                <Button disabled className="w-full">Waiting for landlord confirmation…</Button>
+              ) : booking ? (
+                <Button onClick={confirmAgreed} className="w-full bg-gradient-primary">
+                  I have agreed with this landlord
+                </Button>
               ) : (
-                <Button disabled className="w-full">Contact unavailable</Button>
+                <Button onClick={() => setModalOpen(true)} className="w-full bg-gradient-primary">
+                  Request to Book
+                </Button>
               )}
             </Card>
           </div>
@@ -173,6 +222,18 @@ const HostelDetail = () => {
 
         <HostelReviews hostelId={h.id} />
       </main>
+      {user && (
+        <BookingRequestModal
+          open={modalOpen}
+          onOpenChange={setModalOpen}
+          hostelId={h.id}
+          hostelTitle={h.title}
+          landlordId={h.landlord_id}
+          studentId={user.id}
+          whatsapp={h.whatsapp ?? null}
+          onCreated={loadBooking}
+        />
+      )}
     </div>
   );
 };

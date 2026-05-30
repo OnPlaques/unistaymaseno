@@ -2,6 +2,9 @@ import { Link, useLocation } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Home, Users, LayoutDashboard, LogOut, Building2 } from "lucide-react";
+import { NotificationsBell } from "@/components/NotificationsBell";
+
+
 
 export const Header = () => {
   const { user, role, signOut } = useAuth();
@@ -38,6 +41,7 @@ export const Header = () => {
         </nav>
 
         <div className="flex items-center gap-2">
+          {user && <NotificationsBell />}
           {user ? (
             <Button variant="outline" size="sm" onClick={signOut}>
               <LogOut className="mr-1.5 h-4 w-4" />Sign out

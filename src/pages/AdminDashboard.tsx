@@ -47,6 +47,7 @@ const AdminDashboard = () => {
   const [hostels, setHostels] = useState<Hostel[]>([]);
   const [users, setUsers] = useState<UserRow[]>([]);
   const [reviews, setReviews] = useState<any[]>([]);
+  const [bookings, setBookings] = useState<any[]>([]);
   const [evidence, setEvidence] = useState<{ profile: UserRow; media: Media[] } | null>(null);
   const [listingPreview, setListingPreview] = useState<Hostel | null>(null);
   const [userPreview, setUserPreview] = useState<UserRow | null>(null);
@@ -55,17 +56,19 @@ const AdminDashboard = () => {
   const [banConfirm, setBanConfirm] = useState<UserRow | null>(null);
 
   const loadAll = async () => {
-    const [{ data: hs }, { data: profs }, { data: roles }, { data: revs }] = await Promise.all([
+    const [{ data: hs }, { data: profs }, { data: roles }, { data: revs }, { data: bks }] = await Promise.all([
       supabase.from("hostels").select("*").order("created_at", { ascending: false }),
       supabase.from("profiles").select("*").order("created_at", { ascending: false }),
       supabase.from("user_roles").select("user_id, role"),
       (supabase as any).from("hostel_reviews").select("*").order("created_at", { ascending: false }),
+      (supabase as any).from("booking_requests").select("*").order("created_at", { ascending: false }),
     ]);
     setHostels(hs ?? []);
     const roleMap: Record<string, Role[]> = {};
     for (const r of roles ?? []) (roleMap[r.user_id] ||= []).push(r.role as Role);
     setUsers((profs ?? []).map(p => ({ ...p, roles: roleMap[p.id] ?? ["student"] })));
     setReviews(revs ?? []);
+    setBookings(bks ?? []);
   };
   useEffect(() => { loadAll(); }, []);
 
@@ -154,6 +157,7 @@ const AdminDashboard = () => {
             <TabsTrigger value="hostels">All Hostels</TabsTrigger>
             <TabsTrigger value="users">All Users</TabsTrigger>
             <TabsTrigger value="reviews">Reviews ({reviews.length})</TabsTrigger>
+            <TabsTrigger value="bookings">Bookings ({bookings.length})</TabsTrigger>
             <TabsTrigger value="reports">Reports</TabsTrigger>
           </TabsList>
 
@@ -289,6 +293,60 @@ const AdminDashboard = () => {
                           <Button size="sm" variant="destructive" onClick={() => deleteReview(r.id)}>
                             <Trash2 className="mr-1 h-3.5 w-3.5" />Delete
                           </Button>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            </Card>
+          </TabsContent>
+
+          {/* Bookings */}
+          <TabsContent value="bookings" className="mt-4">
+            <Card className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Student</TableHead>
+                    <TableHead>Landlord</TableHead>
+                    <TableHead>Hostel</TableHead>
+                    <TableHead>Date agreed</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead className="text-right">Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {bookings.length === 0 && (
+                    <TableRow><TableCell colSpan={6} className="py-8 text-center text-muted-foreground">No bookings yet</TableCell></TableRow>
+                  )}
+                  {bookings.map((b: any) => {
+                    const hostel = hostels.find(h => h.id === b.hostel_id);
+                    const studentName = users.find(u => u.id === b.student_id)?.full_name || "—";
+                    const landlordNm = users.find(u => u.id === b.landlord_id)?.full_name || "—";
+                    const dateAgreed = b.confirmed_at ? new Date(b.confirmed_at).toLocaleDateString() : "—";
+                    const chipCls =
+                      b.status === "active" ? "bg-success text-success-foreground" :
+                      b.status === "pending" ? "bg-warning text-warning-foreground" :
+                      b.status === "declined" ? "bg-destructive text-destructive-foreground" :
+                      "bg-muted text-muted-foreground";
+                    return (
+                      <TableRow key={b.id}>
+                        <TableCell className="font-medium">{studentName}</TableCell>
+                        <TableCell>{landlordNm}</TableCell>
+                        <TableCell>{hostel?.title ?? "—"}</TableCell>
+                        <TableCell className="text-xs">{dateAgreed}</TableCell>
+                        <TableCell><Badge className={`capitalize ${chipCls}`}>{b.status}</Badge></TableCell>
+                        <TableCell className="text-right">
+                          {b.status === "active" && (
+                            <Button size="sm" variant="outline" onClick={async () => {
+                              const { error } = await (supabase as any).from("booking_requests").update({ status: "ended" }).eq("id", b.id);
+                              if (error) { toast.error(error.message); return; }
+                              await supabase.from("hostels").update({ is_full: false } as any).eq("id", b.hostel_id);
+                              toast.success("Booking marked as ended");
+                              loadAll();
+                            }}>Mark as Ended</Button>
+                          )}
                         </TableCell>
                       </TableRow>
                     );
