@@ -387,6 +387,7 @@ export type Database = {
           id: string
           id_document_url: string | null
           id_skip_reason: string | null
+          id_upload_method: string | null
           id_verified: boolean
           onboarding_complete: boolean
           onboarding_lat: number | null
@@ -406,6 +407,7 @@ export type Database = {
           id: string
           id_document_url?: string | null
           id_skip_reason?: string | null
+          id_upload_method?: string | null
           id_verified?: boolean
           onboarding_complete?: boolean
           onboarding_lat?: number | null
@@ -425,6 +427,7 @@ export type Database = {
           id?: string
           id_document_url?: string | null
           id_skip_reason?: string | null
+          id_upload_method?: string | null
           id_verified?: boolean
           onboarding_complete?: boolean
           onboarding_lat?: number | null
