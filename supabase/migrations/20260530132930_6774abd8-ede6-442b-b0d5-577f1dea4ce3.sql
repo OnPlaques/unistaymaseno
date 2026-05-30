@@ -1,0 +1,1 @@
+ALTER TABLE public.hostel_reviews ADD COLUMN IF NOT EXISTS reviewer_name text;

@@ -58,6 +58,7 @@ export type Database = {
           hostel_id: string
           id: string
           rating: number | null
+          reviewer_name: string | null
           security: number | null
           user_id: string
           water: number | null
@@ -70,6 +71,7 @@ export type Database = {
           hostel_id: string
           id?: string
           rating?: number | null
+          reviewer_name?: string | null
           security?: number | null
           user_id: string
           water?: number | null
@@ -82,6 +84,7 @@ export type Database = {
           hostel_id?: string
           id?: string
           rating?: number | null
+          reviewer_name?: string | null
           security?: number | null
           user_id?: string
           water?: number | null
