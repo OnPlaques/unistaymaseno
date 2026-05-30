@@ -33,6 +33,7 @@ const Auth = () => {
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
   const [whatsapp, setWhatsapp] = useState("");
+  const [campus, setCampus] = useState<Campus | "">("");
   const [busy, setBusy] = useState(false);
 
   const redirect = (r: string | null) => {
