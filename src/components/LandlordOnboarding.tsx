@@ -44,6 +44,8 @@ export const LandlordOnboarding = ({ onDone }: { onDone: () => void }) => {
       if (c) { setF(prev => ({ ...prev, campus: c })); setCampusLocked(true); }
     });
   }, [user]);
+
+  const stepIndex = ["loc", "photos", "video", "details", "submit"].indexOf(step);
   const progress = stepIndex >= 0 ? ((stepIndex + 1) / 5) * 100 : 100;
 
   // Step 1 — request geolocation immediately
