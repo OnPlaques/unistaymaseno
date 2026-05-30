@@ -156,9 +156,22 @@ const Auth = () => {
                   </RadioGroup>
                 </div>
                 {role === "landlord" && (
-                  <div className="rounded-xl border bg-secondary/60 p-3 text-sm text-muted-foreground">
-                    Landlord accounts open a dedicated listing dashboard only. Roommate matching and student browsing are disabled for this role.
-                  </div>
+                  <>
+                    <div className="rounded-xl border bg-secondary/60 p-3 text-sm text-muted-foreground">
+                      Landlord accounts open a dedicated listing dashboard only. Roommate matching and student browsing are disabled for this role.
+                    </div>
+                    <div>
+                      <Label htmlFor="signup-campus">Campus *</Label>
+                      <Select value={campus} onValueChange={(v) => setCampus(v as Campus)}>
+                        <SelectTrigger id="signup-campus"><SelectValue placeholder="Select your campus" /></SelectTrigger>
+                        <SelectContent>
+                          {CAMPUSES.map((c) => (
+                            <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </>
                 )}
                 <div><Label htmlFor="signup-name">Full name</Label><Input id="signup-name" value={name} onChange={(e) => setName(e.target.value)} required maxLength={100} /></div>
                 <div><Label htmlFor="signup-whatsapp">WhatsApp number</Label><Input id="signup-whatsapp" value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} placeholder="+254…" required maxLength={20} /></div>
