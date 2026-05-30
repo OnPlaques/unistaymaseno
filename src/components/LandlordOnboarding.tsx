@@ -126,6 +126,60 @@ export const LandlordOnboarding = ({ onDone }: { onDone: () => void }) => {
     toast.success("Video uploaded");
   };
 
+  // ------ Step 5 — ID upload ------
+  const onIdPick = async (file: File, method: "camera" | "gallery") => {
+    if (!user) return;
+    if (!file.type.startsWith("image/")) { toast.error("Please upload an image file"); return; }
+    if (file.size > 10 * 1024 * 1024) { toast.error("ID image must be under 10 MB"); return; }
+    setIdUploading(true);
+    const ext = file.name.split(".").pop() || "jpg";
+    const path = `${user.id}/id-${Date.now()}.${ext}`;
+    const { error } = await supabase.storage.from("landlord-ids").upload(path, file, { contentType: file.type, upsert: true });
+    if (error) { setIdUploading(false); toast.error(error.message); return; }
+    setIdDoc({ path, method });
+    setIdUploading(false);
+    toast.success("ID uploaded securely");
+  };
+
+  const submitId = async () => {
+    if (!user || !idDoc) return;
+    await supabase.from("profiles").update({
+      id_document_url: idDoc.path,
+      id_upload_method: idDoc.method,
+      id_verified: false,
+      id_skip_reason: null,
+    } as any).eq("id", user.id);
+    if (idDoc.method === "gallery") {
+      await (supabase as any).from("admin_notifications").insert({
+        type: "info",
+        title: "Landlord uploaded ID from gallery",
+        message: `${profileMeta.full_name || "Landlord"} (${profileMeta.email}) uploaded their ID from their gallery instead of a live capture. Manual verification recommended.`,
+        link: `/admin?user=${user.id}`,
+      });
+    }
+    setStep("details");
+  };
+
+  const submitSkip = async () => {
+    if (!user) return;
+    const reason = skipReason.trim();
+    if (reason.length < 20) { toast.error("Please provide at least 20 characters"); return; }
+    await supabase.from("profiles").update({
+      id_skip_reason: reason,
+      id_document_url: null,
+      id_upload_method: null,
+      id_verified: false,
+    } as any).eq("id", user.id);
+    await (supabase as any).from("admin_notifications").insert({
+      type: "warning",
+      title: "Landlord skipped ID verification",
+      message: `${profileMeta.full_name || "Landlord"} (${profileMeta.email}) skipped the ID verification step. Reason given: ${reason}`,
+      link: `/admin?user=${user.id}`,
+    });
+    setStep("details");
+  };
+
+
   // ------ Step 6 — submit ------
   const submit = async () => {
     if (!user || !coords) return;
