@@ -179,52 +179,111 @@ const LandlordDashboard = () => {
             <Stat label="Avg rating" value={reviewsAvg ? reviewsAvg.toFixed(1) : "—"} />
           </div>
 
-          {/* Listings */}
-          {hostels.length === 0 ? (
-            <Card className="p-12 text-center text-muted-foreground">No listings yet. Create your first one!</Card>
-          ) : (
-            <div className="grid gap-4 md:grid-cols-2">
-              {hostels.map(h => {
-                const isFull = !!(h as any).is_full;
-                return (
-                <Card key={h.id} className="flex gap-4 p-4 shadow-card">
-                  <div className="h-24 w-24 flex-shrink-0 overflow-hidden rounded-xl bg-muted">
-                    {h.photos?.[0] && <HostelPhoto src={h.photos[0]} alt="" className="h-full w-full object-cover" />}
-                  </div>
-                  <div className="flex-1 space-y-1">
-                    <div className="flex items-center gap-2">
-                      <h3 className="font-bold">{h.title}</h3>
-                      <StatusChip status={h.approval_status} />
-                    </div>
-                    <p className="text-xs text-muted-foreground">{campusLabel(h.campus)}</p>
-                    <p className="text-sm font-bold text-primary">{formatKES(Number(h.rent))}/{h.billing_period}</p>
-                    <div className="flex items-center gap-2 pt-1">
-                      <span className={`inline-block h-2.5 w-2.5 rounded-full ${isFull ? "bg-destructive" : "bg-success"}`} aria-hidden />
-                      <span className="text-xs font-medium">{isFull ? "Full" : "Available"}</span>
-                    </div>
-                    <div className="flex items-center gap-2 pt-1">
-                      <Switch
-                        id={`full-${h.id}`}
-                        checked={isFull}
-                        onCheckedChange={async (checked) => {
-                          const { error } = await supabase.from("hostels").update({ is_full: checked } as any).eq("id", h.id);
-                          if (!error) {
-                            setHostels(prev => prev.map(x => x.id === h.id ? ({ ...x, is_full: checked } as any) : x));
-                          }
-                        }}
-                      />
-                      <Label htmlFor={`full-${h.id}`} className="text-xs">Mark as Full</Label>
-                    </div>
-                    <Button size="sm" variant="ghost" className="text-destructive" onClick={async () => {
-                      if (!confirm("Delete this listing?")) return;
-                      await supabase.from("hostels").delete().eq("id", h.id); load();
-                    }}><Trash2 className="mr-1 h-3 w-3" />Delete</Button>
-                  </div>
-                </Card>
-                );
-              })}
-            </div>
-          )}
+          <Tabs defaultValue="listings">
+            <TabsList>
+              <TabsTrigger value="listings"><LayoutGrid className="mr-1.5 h-4 w-4" />My Listings</TabsTrigger>
+              <TabsTrigger value="bookings"><Inbox className="mr-1.5 h-4 w-4" />Booking Requests ({bookings.length})</TabsTrigger>
+            </TabsList>
+
+            <TabsContent value="listings" className="mt-4">
+              {hostels.length === 0 ? (
+                <Card className="p-12 text-center text-muted-foreground">No listings yet. Create your first one!</Card>
+              ) : (
+                <div className="grid gap-4 md:grid-cols-2">
+                  {hostels.map(h => {
+                    const isFull = !!(h as any).is_full;
+                    return (
+                    <Card key={h.id} className="flex gap-4 p-4 shadow-card">
+                      <div className="h-24 w-24 flex-shrink-0 overflow-hidden rounded-xl bg-muted">
+                        {h.photos?.[0] && <HostelPhoto src={h.photos[0]} alt="" className="h-full w-full object-cover" />}
+                      </div>
+                      <div className="flex-1 space-y-1">
+                        <div className="flex items-center gap-2">
+                          <h3 className="font-bold">{h.title}</h3>
+                          <StatusChip status={h.approval_status} />
+                        </div>
+                        <p className="text-xs text-muted-foreground">{campusLabel(h.campus)}</p>
+                        <p className="text-sm font-bold text-primary">{formatKES(Number(h.rent))}/{h.billing_period}</p>
+                        <div className="flex items-center gap-2 pt-1">
+                          <span className={`inline-block h-2.5 w-2.5 rounded-full ${isFull ? "bg-destructive" : "bg-success"}`} aria-hidden />
+                          <span className="text-xs font-medium">{isFull ? "Full" : "Available"}</span>
+                        </div>
+                        <div className="flex items-center gap-2 pt-1">
+                          <Switch
+                            id={`full-${h.id}`}
+                            checked={isFull}
+                            onCheckedChange={async (checked) => {
+                              const { error } = await supabase.from("hostels").update({ is_full: checked } as any).eq("id", h.id);
+                              if (!error) {
+                                setHostels(prev => prev.map(x => x.id === h.id ? ({ ...x, is_full: checked } as any) : x));
+                              }
+                            }}
+                          />
+                          <Label htmlFor={`full-${h.id}`} className="text-xs">Mark as Full</Label>
+                        </div>
+                        <Button size="sm" variant="ghost" className="text-destructive" onClick={async () => {
+                          if (!confirm("Delete this listing?")) return;
+                          await supabase.from("hostels").delete().eq("id", h.id); load();
+                        }}><Trash2 className="mr-1 h-3 w-3" />Delete</Button>
+                      </div>
+                    </Card>
+                    );
+                  })}
+                </div>
+              )}
+            </TabsContent>
+
+            <TabsContent value="bookings" className="mt-4">
+              <Card className="overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Student</TableHead>
+                      <TableHead>Hostel</TableHead>
+                      <TableHead>Requested</TableHead>
+                      <TableHead>Status</TableHead>
+                      <TableHead className="text-right">Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {bookings.length === 0 && (
+                      <TableRow><TableCell colSpan={5} className="py-8 text-center text-muted-foreground">No booking requests yet</TableCell></TableRow>
+                    )}
+                    {bookings.map(b => (
+                      <TableRow key={b.id}>
+                        <TableCell className="font-medium">{studentNames[b.student_id] ?? "Student"}</TableCell>
+                        <TableCell>{hostelTitle(b.hostel_id)}</TableCell>
+                        <TableCell className="text-xs">{new Date(b.created_at).toLocaleDateString()}</TableCell>
+                        <TableCell><BookingStatusChip status={b.status} /></TableCell>
+                        <TableCell>
+                          <div className="flex justify-end gap-2">
+                            {b.status === "pending" && b.student_confirmed && (
+                              <>
+                                <Button size="sm" className="bg-success hover:bg-success/90" onClick={() => confirmBooking(b)}>
+                                  <Check className="mr-1 h-3.5 w-3.5" />Confirm Booking
+                                </Button>
+                                <Button size="sm" variant="destructive" onClick={() => declineBooking(b)}>
+                                  <X className="mr-1 h-3.5 w-3.5" />Decline
+                                </Button>
+                              </>
+                            )}
+                            {b.status === "pending" && !b.student_confirmed && (
+                              <span className="text-xs text-muted-foreground">Waiting for student…</span>
+                            )}
+                            {b.status === "active" && (
+                              <Button size="sm" variant="outline" onClick={() => endBooking(b)}>
+                                <StopCircle className="mr-1 h-3.5 w-3.5" />Mark as Ended
+                              </Button>
+                            )}
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </Card>
+            </TabsContent>
+          </Tabs>
         </div>
       </div>
     </div>
