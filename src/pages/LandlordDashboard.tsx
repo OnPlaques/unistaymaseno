@@ -306,4 +306,14 @@ const StatusChip = ({ status }: { status: string }) => {
   return <Badge className={`${map[status] ?? "bg-muted"} capitalize`}>{status}</Badge>;
 };
 
+const BookingStatusChip = ({ status }: { status: string }) => {
+  const map: Record<string, string> = {
+    pending: "bg-warning text-warning-foreground",
+    active: "bg-success text-success-foreground",
+    declined: "bg-destructive text-destructive-foreground",
+    ended: "bg-muted text-muted-foreground",
+  };
+  return <Badge className={`${map[status] ?? "bg-muted"} capitalize`}>{status}</Badge>;
+};
+
 export default LandlordDashboard;
