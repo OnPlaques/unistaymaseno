@@ -11,9 +11,10 @@ import { Card } from "@/components/ui/card";
 import { Campus } from "@/lib/unistay";
 import type { Database } from "@/integrations/supabase/types";
 import heroImg from "@/assets/hero.png";
-import { Search, Users, ShieldCheck, Sparkles, ArrowRight } from "lucide-react";
+import { Search, Users, ShieldCheck, Sparkles, ArrowRight, LayoutGrid, Map as MapIcon } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { Skeleton } from "@/components/ui/skeleton";
+import { HostelsMap } from "@/components/HostelsMap";
 
 type Hostel = Omit<Database["public"]["Tables"]["hostels"]["Row"], "whatsapp"> & { whatsapp?: string | null };
 
@@ -24,6 +25,7 @@ const Index = () => {
   const [hostels, setHostels] = useState<Hostel[]>([]);
   const [loading, setLoading] = useState(true);
   const [heroLoaded, setHeroLoaded] = useState(false);
+  const [view, setView] = useState<"grid" | "map">("grid");
 
   useEffect(() => {
     document.title = "UNISTAY — Verified hostels & roommates for Maseno University";
@@ -122,14 +124,36 @@ const Index = () => {
 
       {/* Listings */}
       <section className="container py-12">
-        <div className="mb-6 flex items-end justify-between">
+        <div className="mb-6 flex items-end justify-between gap-4">
           <div>
             <h2 className="text-2xl font-extrabold md:text-3xl">Featured hostels</h2>
             <p className="text-sm text-muted-foreground">Approved & verified listings near campus</p>
           </div>
-          <Link to="/roommates" className="hidden text-sm font-semibold text-primary hover:underline md:flex md:items-center">
-            Browse roommates <ArrowRight className="ml-1 h-4 w-4" />
-          </Link>
+          <div className="flex items-center gap-2">
+            <div className="inline-flex rounded-lg border bg-card p-1">
+              <Button
+                type="button"
+                size="sm"
+                variant={view === "grid" ? "default" : "ghost"}
+                onClick={() => setView("grid")}
+                className="h-8 gap-1.5"
+              >
+                <LayoutGrid className="h-4 w-4" /> Grid
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant={view === "map" ? "default" : "ghost"}
+                onClick={() => setView("map")}
+                className="h-8 gap-1.5"
+              >
+                <MapIcon className="h-4 w-4" /> Map
+              </Button>
+            </div>
+            <Link to="/roommates" className="hidden text-sm font-semibold text-primary hover:underline md:flex md:items-center">
+              Browse roommates <ArrowRight className="ml-1 h-4 w-4" />
+            </Link>
+          </div>
         </div>
 
         {loading ? (
@@ -143,6 +167,8 @@ const Index = () => {
             <p className="text-muted-foreground">No hostels yet for this campus. Check back soon!</p>
             <Button asChild variant="link" className="mt-2"><Link to="/auth?mode=signup&role=landlord">Are you a landlord? List a hostel →</Link></Button>
           </Card>
+        ) : view === "map" ? (
+          <HostelsMap hostels={filtered as any} campus={campus} />
         ) : (
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {filtered.map((h) => <HostelCard key={h.id} h={h as any} />)}
