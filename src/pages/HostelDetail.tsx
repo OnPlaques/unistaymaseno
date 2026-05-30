@@ -169,6 +169,8 @@ const HostelDetail = () => {
             </Card>
           </div>
         </div>
+
+        <HostelReviews hostelId={h.id} />
       </main>
     </div>
   );
