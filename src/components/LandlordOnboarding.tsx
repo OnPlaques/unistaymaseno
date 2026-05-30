@@ -255,8 +255,8 @@ export const LandlordOnboarding = ({ onDone }: { onDone: () => void }) => {
           </label>
         )}
         <div className="flex justify-between pt-2">
-          <Button variant="ghost" onClick={() => setStep("details")}>Skip</Button>
-          <Button onClick={() => setStep("details")} className="bg-gradient-primary">Continue</Button>
+          <Button variant="ghost" onClick={() => setStep("id")}>Skip</Button>
+          <Button onClick={() => setStep("id")} className="bg-gradient-primary">Continue</Button>
         </div>
       </div>
     </Frame>
