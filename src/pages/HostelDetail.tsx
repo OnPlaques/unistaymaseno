@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
 import { Header } from "@/components/Header";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -10,8 +11,9 @@ import { campusLabel, formatKES } from "@/lib/unistay";
 import type { Database } from "@/integrations/supabase/types";
 import { MapPin, ShieldCheck, ArrowLeft, Check } from "lucide-react";
 import { HostelPhoto } from "@/components/HostelPhoto";
-import { WhatsAppContact } from "@/components/WhatsAppContact";
 import { HostelReviews } from "@/components/HostelReviews";
+import { BookingRequestModal } from "@/components/BookingRequestModal";
+import { toast } from "sonner";
 
 type Hostel = Database["public"]["Tables"]["hostels"]["Row"];
 
