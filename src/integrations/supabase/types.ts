@@ -14,6 +14,36 @@ export type Database = {
   }
   public: {
     Tables: {
+      admin_notifications: {
+        Row: {
+          created_at: string
+          id: string
+          link: string | null
+          message: string
+          read: boolean
+          title: string
+          type: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          link?: string | null
+          message: string
+          read?: boolean
+          title: string
+          type?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          link?: string | null
+          message?: string
+          read?: boolean
+          title?: string
+          type?: string
+        }
+        Relationships: []
+      }
       booking_requests: {
         Row: {
           confirmed_at: string | null
@@ -355,6 +385,9 @@ export type Database = {
           full_name: string | null
           gender: string | null
           id: string
+          id_document_url: string | null
+          id_skip_reason: string | null
+          id_verified: boolean
           onboarding_complete: boolean
           onboarding_lat: number | null
           onboarding_lng: number | null
@@ -371,6 +404,9 @@ export type Database = {
           full_name?: string | null
           gender?: string | null
           id: string
+          id_document_url?: string | null
+          id_skip_reason?: string | null
+          id_verified?: boolean
           onboarding_complete?: boolean
           onboarding_lat?: number | null
           onboarding_lng?: number | null
@@ -387,6 +423,9 @@ export type Database = {
           full_name?: string | null
           gender?: string | null
           id?: string
+          id_document_url?: string | null
+          id_skip_reason?: string | null
+          id_verified?: boolean
           onboarding_complete?: boolean
           onboarding_lat?: number | null
           onboarding_lng?: number | null
