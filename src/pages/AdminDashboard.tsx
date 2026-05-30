@@ -111,7 +111,15 @@ const AdminDashboard = () => {
 
   const openEvidence = async (u: UserRow) => {
     const { data: media } = await supabase.from("hostel_media").select("*").eq("landlord_id", u.id);
-    setEvidence({ profile: u, media: media ?? [] });
+    const items = media ?? [];
+    // Sign URLs for private hostel-media bucket
+    const signed = await Promise.all(items.map(async (m: any) => {
+      const match = (m.url || "").match(/\/object\/(?:public|sign)\/hostel-media\/([^?]+)/);
+      const path = match ? decodeURIComponent(match[1]) : m.url;
+      const { data } = await supabase.storage.from("hostel-media").createSignedUrl(path, 3600);
+      return { ...m, url: data?.signedUrl ?? m.url };
+    }));
+    setEvidence({ profile: u, media: signed });
   };
 
   // Reports stats
