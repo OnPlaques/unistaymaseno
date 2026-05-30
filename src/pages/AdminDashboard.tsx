@@ -150,6 +150,13 @@ const AdminDashboard = () => {
           <ShieldAlert className="h-6 w-6 text-primary" />
           <h1 className="text-lg font-extrabold">UNISTAY Admin</h1>
           <div className="ml-auto flex items-center gap-3">
+            <AdminNotificationsBell onOpenLink={(link) => {
+              const m = link.match(/user=([^&]+)/);
+              if (m) {
+                const u = users.find(x => x.id === m[1]);
+                if (u) setUserPreview(u);
+              }
+            }} />
             <span className="hidden text-sm text-muted-foreground sm:block">{user?.email}</span>
             <Button variant="outline" size="sm" onClick={() => signOut()}>
               <LogOut className="mr-1 h-4 w-4" />Logout
