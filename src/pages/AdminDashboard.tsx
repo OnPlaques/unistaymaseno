@@ -16,7 +16,7 @@ import { Textarea } from "@/components/ui/textarea";
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip as RTooltip, ResponsiveContainer, CartesianGrid,
 } from "recharts";
-import { ShieldAlert, Check, X, Eye, Download, Ban, Trash2, LogOut, MapPin } from "lucide-react";
+import { ShieldAlert, Check, X, Eye, Download, Ban, Trash2, LogOut, MapPin, Star } from "lucide-react";
 import { campusLabel, formatKES, nearestCampus } from "@/lib/unistay";
 import { downloadCSV } from "@/lib/csv";
 import { toast } from "sonner";
