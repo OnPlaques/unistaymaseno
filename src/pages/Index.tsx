@@ -27,6 +27,8 @@ const Index = () => {
   const [loading, setLoading] = useState(true);
   const [heroLoaded, setHeroLoaded] = useState(false);
   const [view, setView] = useState<"grid" | "map">("grid");
+  const [minPrice, setMinPrice] = useState("");
+  const [maxPrice, setMaxPrice] = useState("");
 
   useEffect(() => {
     document.title = "UNISTAY — Verified hostels & roommates for Maseno University";
