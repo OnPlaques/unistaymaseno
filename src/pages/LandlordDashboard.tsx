@@ -26,6 +26,12 @@ const navItems = [
   { to: "/landlord/dashboard?new=1", label: "Add New Listing", icon: PlusSquare },
 ];
 
+type BookingRow = {
+  id: string; hostel_id: string; student_id: string; landlord_id: string;
+  student_confirmed: boolean; landlord_confirmed: boolean; status: string;
+  created_at: string; confirmed_at: string | null;
+};
+
 const LandlordDashboard = () => {
   const { user } = useAuth();
   const { search } = useLocation();
@@ -35,14 +41,17 @@ const LandlordDashboard = () => {
   const [reviewsAvg, setReviewsAvg] = useState<number | null>(null);
   const [onboardOpen, setOnboardOpen] = useState(false);
   const [newOpen, setNewOpen] = useState(new URLSearchParams(search).get("new") === "1");
+  const [bookings, setBookings] = useState<BookingRow[]>([]);
+  const [studentNames, setStudentNames] = useState<Record<string, string>>({});
 
   const load = async () => {
     if (!user) return;
-    const [{ data: hs }, { data: pr }, { data: ver }, { data: rev }] = await Promise.all([
+    const [{ data: hs }, { data: pr }, { data: ver }, { data: rev }, { data: bk }] = await Promise.all([
       supabase.from("hostels").select("*").eq("landlord_id", user.id).order("created_at", { ascending: false }),
       supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
       supabase.from("landlord_verifications").select("status").eq("user_id", user.id).maybeSingle(),
       supabase.from("hostel_reviews").select("rating, hostel_id, hostels!inner(landlord_id)").eq("hostels.landlord_id", user.id),
+      (supabase as any).from("booking_requests").select("*").eq("landlord_id", user.id).order("created_at", { ascending: false }),
     ]);
     setHostels(hs ?? []);
     setProfile(pr);
@@ -50,9 +59,54 @@ const LandlordDashboard = () => {
     if (rev && rev.length) {
       setReviewsAvg(rev.reduce((s, r: any) => s + (r.rating ?? 0), 0) / rev.length);
     } else setReviewsAvg(null);
+    const bkRows = (bk as BookingRow[]) ?? [];
+    setBookings(bkRows);
+    const ids = Array.from(new Set(bkRows.map(b => b.student_id)));
+    if (ids.length) {
+      const { data: profs } = await supabase.from("profiles").select("id, full_name").in("id", ids);
+      const map: Record<string, string> = {};
+      for (const p of profs ?? []) map[p.id] = p.full_name || "Student";
+      setStudentNames(map);
+    }
   };
   useEffect(() => { load(); }, [user]);
   useEffect(() => { setNewOpen(new URLSearchParams(search).get("new") === "1"); }, [search]);
+
+  const hostelTitle = (id: string) => hostels.find(h => h.id === id)?.title ?? "—";
+
+  const confirmBooking = async (b: BookingRow) => {
+    const { data, error } = await (supabase as any).rpc("confirm_booking", { _booking_id: b.id });
+    if (error) { toast.error(error.message); return; }
+    if (data?.ok === false && data?.error === "already_active") {
+      toast.error("You have already confirmed a student for this listing. Mark it as available first before accepting another.");
+      return;
+    }
+    toast.success("Booking confirmed");
+    load();
+  };
+
+  const declineBooking = async (b: BookingRow) => {
+    const { error } = await (supabase as any).from("booking_requests").update({ status: "declined" }).eq("id", b.id);
+    if (error) { toast.error(error.message); return; }
+    await (supabase as any).from("notifications").insert({
+      user_id: b.student_id,
+      title: "Booking declined",
+      body: `Your booking request for ${hostelTitle(b.hostel_id)} was declined. Keep browsing other hostels.`,
+      link: `/hostels/${b.hostel_id}`,
+    });
+    toast.success("Request declined");
+    load();
+  };
+
+  const endBooking = async (b: BookingRow) => {
+    const { error } = await (supabase as any).from("booking_requests").update({ status: "ended" }).eq("id", b.id);
+    if (error) { toast.error(error.message); return; }
+    await supabase.from("hostels").update({ is_full: false } as any).eq("id", b.hostel_id);
+    toast.success("Booking ended, listing reopened");
+    load();
+  };
+
+
 
   if (profile?.banned) {
     return (
