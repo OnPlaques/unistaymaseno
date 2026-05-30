@@ -8,6 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Plus, Trash2, LayoutGrid, PlusSquare, ShieldCheck, ShieldAlert } from "lucide-react";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
 import { campusLabel, formatKES } from "@/lib/unistay";
 import type { Database } from "@/integrations/supabase/types";
 import { HostelPhoto } from "@/components/HostelPhoto";
@@ -125,7 +127,9 @@ const LandlordDashboard = () => {
             <Card className="p-12 text-center text-muted-foreground">No listings yet. Create your first one!</Card>
           ) : (
             <div className="grid gap-4 md:grid-cols-2">
-              {hostels.map(h => (
+              {hostels.map(h => {
+                const isFull = !!(h as any).is_full;
+                return (
                 <Card key={h.id} className="flex gap-4 p-4 shadow-card">
                   <div className="h-24 w-24 flex-shrink-0 overflow-hidden rounded-xl bg-muted">
                     {h.photos?.[0] && <HostelPhoto src={h.photos[0]} alt="" className="h-full w-full object-cover" />}
@@ -137,13 +141,31 @@ const LandlordDashboard = () => {
                     </div>
                     <p className="text-xs text-muted-foreground">{campusLabel(h.campus)}</p>
                     <p className="text-sm font-bold text-primary">{formatKES(Number(h.rent))}/{h.billing_period}</p>
+                    <div className="flex items-center gap-2 pt-1">
+                      <span className={`inline-block h-2.5 w-2.5 rounded-full ${isFull ? "bg-destructive" : "bg-success"}`} aria-hidden />
+                      <span className="text-xs font-medium">{isFull ? "Full" : "Available"}</span>
+                    </div>
+                    <div className="flex items-center gap-2 pt-1">
+                      <Switch
+                        id={`full-${h.id}`}
+                        checked={isFull}
+                        onCheckedChange={async (checked) => {
+                          const { error } = await supabase.from("hostels").update({ is_full: checked } as any).eq("id", h.id);
+                          if (!error) {
+                            setHostels(prev => prev.map(x => x.id === h.id ? ({ ...x, is_full: checked } as any) : x));
+                          }
+                        }}
+                      />
+                      <Label htmlFor={`full-${h.id}`} className="text-xs">Mark as Full</Label>
+                    </div>
                     <Button size="sm" variant="ghost" className="text-destructive" onClick={async () => {
                       if (!confirm("Delete this listing?")) return;
                       await supabase.from("hostels").delete().eq("id", h.id); load();
                     }}><Trash2 className="mr-1 h-3 w-3" />Delete</Button>
                   </div>
                 </Card>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>

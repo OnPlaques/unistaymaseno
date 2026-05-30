@@ -42,12 +42,14 @@ const Index = () => {
 
   const priceMin = minPrice ? Number(minPrice) : 0;
   const priceMax = maxPrice ? Number(maxPrice) : Infinity;
-  const filtered = hostels.filter((h) => {
-    const matchesSearch = !q || h.title.toLowerCase().includes(q.toLowerCase()) || h.location_text?.toLowerCase().includes(q.toLowerCase());
-    const rent = Number(h.rent);
-    const matchesPrice = rent >= priceMin && rent <= priceMax;
-    return matchesSearch && matchesPrice;
-  });
+  const filtered = hostels
+    .filter((h) => {
+      const matchesSearch = !q || h.title.toLowerCase().includes(q.toLowerCase()) || h.location_text?.toLowerCase().includes(q.toLowerCase());
+      const rent = Number(h.rent);
+      const matchesPrice = rent >= priceMin && rent <= priceMax;
+      return matchesSearch && matchesPrice;
+    })
+    .sort((a, b) => Number((a as any).is_full ?? false) - Number((b as any).is_full ?? false));
 
   // Route landlords/admins to their dashboards — student landing is for students/guests only.
   if (!authLoading && role === "admin") return <Navigate to="/admin/dashboard" replace />;

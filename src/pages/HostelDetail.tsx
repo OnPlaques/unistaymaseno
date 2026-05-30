@@ -84,6 +84,12 @@ const HostelDetail = () => {
       <main className="container max-w-5xl py-6">
         <Button asChild variant="ghost" size="sm" className="mb-4"><Link to="/"><ArrowLeft className="mr-1 h-4 w-4" />Back</Link></Button>
 
+        {(h as any).is_full && (
+          <div className="mb-4 rounded-2xl bg-destructive px-4 py-3 text-center text-sm font-bold text-destructive-foreground shadow-card">
+            This hostel is currently full — check back later
+          </div>
+        )}
+
         <div className="grid gap-6 md:grid-cols-5">
           <div className="md:col-span-3">
             <div className="overflow-hidden rounded-3xl bg-muted shadow-card">
@@ -151,7 +157,9 @@ const HostelDetail = () => {
                 <div className="text-2xl font-extrabold">{formatKES(total)}</div>
               </div>
 
-              {h.status === "booked" ? (
+              {(h as any).is_full ? (
+                <Button disabled className="w-full">Currently Full</Button>
+              ) : h.status === "booked" ? (
                 <Button disabled className="w-full">Already booked</Button>
               ) : h.whatsapp ? (
                 <WhatsAppContact phone={h.whatsapp} message={msg} label="Contact on WhatsApp" />
