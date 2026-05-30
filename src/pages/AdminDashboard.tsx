@@ -650,6 +650,22 @@ const AllHostelsTab = ({
   );
 };
 
+const IdDocPreview = ({ path }: { path: string }) => {
+  const [url, setUrl] = useState<string | null>(null);
+  useEffect(() => {
+    (async () => {
+      const { data, error } = await supabase.storage.from("landlord-ids").createSignedUrl(path, 600);
+      if (!error && data) setUrl(data.signedUrl);
+    })();
+  }, [path]);
+  if (!url) return <p className="text-xs text-muted-foreground">Loading ID preview…</p>;
+  return (
+    <a href={url} target="_blank" rel="noreferrer" className="block overflow-hidden rounded-md border">
+      <img src={url} alt="Landlord ID" className="h-48 w-full object-contain bg-muted" />
+    </a>
+  );
+};
+
 const AllUsersTab = ({
   users, onSuspend, onDelete, onView,
 }: {
