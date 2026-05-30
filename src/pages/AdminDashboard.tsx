@@ -236,21 +236,41 @@ const AdminDashboard = () => {
                   {pendingHostels.length === 0 && (
                     <TableRow><TableCell colSpan={5} className="py-8 text-center text-muted-foreground">No pending hostels</TableCell></TableRow>
                   )}
-                  {pendingHostels.map(h => (
-                    <TableRow key={h.id}>
-                      <TableCell className="font-medium">{h.title}</TableCell>
-                      <TableCell>{landlordName(h.landlord_id)}</TableCell>
-                      <TableCell>{campusLabel(h.campus)}</TableCell>
-                      <TableCell>{new Date(h.created_at).toLocaleDateString()}</TableCell>
-                      <TableCell>
-                        <div className="flex justify-end gap-2">
-                          <Button size="sm" variant="outline" onClick={() => setListingPreview(h)}><Eye className="mr-1 h-4 w-4" />View</Button>
-                          <Button size="sm" className="bg-success hover:bg-success/90" onClick={() => decideHostel(h.id, "approved")}><Check className="mr-1 h-4 w-4" />Approve</Button>
-                          <Button size="sm" variant="destructive" onClick={() => { setRejectFor(h); setRejectReason(""); }}><X className="mr-1 h-4 w-4" />Reject</Button>
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  ))}
+                  {pendingHostels.map(h => {
+                    const landlord = users.find(u => u.id === h.landlord_id) as any;
+                    const idMethod = landlord?.id_upload_method;
+                    const idSkipped = !!landlord?.id_skip_reason;
+                    const idVerified = !!landlord?.id_verified;
+                    const showWarning = idSkipped || idMethod === "gallery" || (idMethod === "camera" && !idVerified);
+                    const warningLabel = idSkipped ? "ID skipped" : idMethod === "gallery" ? "ID via gallery" : "ID not verified";
+                    return (
+                      <TableRow key={h.id}>
+                        <TableCell className="font-medium">{h.title}</TableCell>
+                        <TableCell>
+                          <div className="flex flex-col gap-1">
+                            <span>{landlordName(h.landlord_id)}</span>
+                            {showWarning && (
+                              <button
+                                onClick={() => landlord && setUserPreview(landlord)}
+                                className="inline-flex w-fit items-center gap-1 rounded-full bg-warning/15 px-2 py-0.5 text-[10px] font-medium text-warning-foreground ring-1 ring-warning/40 hover:bg-warning/25"
+                              >
+                                <ShieldAlert className="h-3 w-3 text-warning" /> {warningLabel}
+                              </button>
+                            )}
+                          </div>
+                        </TableCell>
+                        <TableCell>{campusLabel(h.campus)}</TableCell>
+                        <TableCell>{new Date(h.created_at).toLocaleDateString()}</TableCell>
+                        <TableCell>
+                          <div className="flex justify-end gap-2">
+                            <Button size="sm" variant="outline" onClick={() => setListingPreview(h)}><Eye className="mr-1 h-4 w-4" />View</Button>
+                            <Button size="sm" className="bg-success hover:bg-success/90" onClick={() => decideHostel(h.id, "approved")}><Check className="mr-1 h-4 w-4" />Approve</Button>
+                            <Button size="sm" variant="destructive" onClick={() => { setRejectFor(h); setRejectReason(""); }}><X className="mr-1 h-4 w-4" />Reject</Button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
                 </TableBody>
               </Table>
             </Card>
