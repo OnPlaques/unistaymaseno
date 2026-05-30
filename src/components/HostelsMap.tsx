@@ -54,7 +54,7 @@ export const HostelsMap = ({ hostels, campus, height = 520 }: { hostels: MapHost
                 <div className="font-semibold text-sm">{h.title}</div>
                 <div className="text-xs text-muted-foreground">{formatKES(h.rent)}/mo</div>
                 <Button asChild size="sm" className="w-full">
-                  <Link to={`/hostel/${h.id}`}>View Listing</Link>
+                  <Link to={`/hostels/${h.id}`}>View Listing</Link>
                 </Button>
               </div>
             </Popup>
