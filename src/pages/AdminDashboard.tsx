@@ -302,6 +302,60 @@ const AdminDashboard = () => {
             </Card>
           </TabsContent>
 
+          {/* Bookings */}
+          <TabsContent value="bookings" className="mt-4">
+            <Card className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Student</TableHead>
+                    <TableHead>Landlord</TableHead>
+                    <TableHead>Hostel</TableHead>
+                    <TableHead>Date agreed</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead className="text-right">Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {bookings.length === 0 && (
+                    <TableRow><TableCell colSpan={6} className="py-8 text-center text-muted-foreground">No bookings yet</TableCell></TableRow>
+                  )}
+                  {bookings.map((b: any) => {
+                    const hostel = hostels.find(h => h.id === b.hostel_id);
+                    const studentName = users.find(u => u.id === b.student_id)?.full_name || "—";
+                    const landlordNm = users.find(u => u.id === b.landlord_id)?.full_name || "—";
+                    const dateAgreed = b.confirmed_at ? new Date(b.confirmed_at).toLocaleDateString() : "—";
+                    const chipCls =
+                      b.status === "active" ? "bg-success text-success-foreground" :
+                      b.status === "pending" ? "bg-warning text-warning-foreground" :
+                      b.status === "declined" ? "bg-destructive text-destructive-foreground" :
+                      "bg-muted text-muted-foreground";
+                    return (
+                      <TableRow key={b.id}>
+                        <TableCell className="font-medium">{studentName}</TableCell>
+                        <TableCell>{landlordNm}</TableCell>
+                        <TableCell>{hostel?.title ?? "—"}</TableCell>
+                        <TableCell className="text-xs">{dateAgreed}</TableCell>
+                        <TableCell><Badge className={`capitalize ${chipCls}`}>{b.status}</Badge></TableCell>
+                        <TableCell className="text-right">
+                          {b.status === "active" && (
+                            <Button size="sm" variant="outline" onClick={async () => {
+                              const { error } = await (supabase as any).from("booking_requests").update({ status: "ended" }).eq("id", b.id);
+                              if (error) { toast.error(error.message); return; }
+                              await supabase.from("hostels").update({ is_full: false } as any).eq("id", b.hostel_id);
+                              toast.success("Booking marked as ended");
+                              loadAll();
+                            }}>Mark as Ended</Button>
+                          )}
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            </Card>
+          </TabsContent>
+
           {/* Reports */}
           <TabsContent value="reports" className="mt-4 space-y-4">
             <div className="grid gap-3 md:grid-cols-5">
