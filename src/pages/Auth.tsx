@@ -78,17 +78,24 @@ const Auth = () => {
     e.preventDefault(); setBusy(true);
     const v = schema.safeParse({ email, password, full_name: name, whatsapp });
     if (!v.success) { toast.error(v.error.errors[0].message); setBusy(false); return; }
+    if (role === "landlord" && !campus) { toast.error("Please select your campus"); setBusy(false); return; }
     const { data, error } = await supabase.auth.signUp({
       email, password,
       options: {
         emailRedirectTo: window.location.origin,
-        data: { full_name: name, whatsapp, role },
+        data: { full_name: name, whatsapp, role, campus: role === "landlord" ? campus : null },
       },
     });
     if (error) { toast.error(error.message); setBusy(false); return; }
     const signedUpUser = data.user;
     if (signedUpUser) {
-      await supabase.from("profiles").upsert({ id: signedUpUser.id, full_name: name, whatsapp, phone: whatsapp } as any);
+      await supabase.from("profiles").upsert({
+        id: signedUpUser.id,
+        full_name: name,
+        whatsapp,
+        phone: whatsapp,
+        ...(role === "landlord" && campus ? { campus } : {}),
+      } as any);
       await supabase.from("user_roles").insert({ user_id: signedUpUser.id, role } as any);
     }
     toast.success(role === "landlord" ? "Landlord account created!" : "Student account created!");
