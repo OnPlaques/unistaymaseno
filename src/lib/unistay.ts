@@ -1,9 +1,9 @@
 export type Campus = "main" | "kisumu" | "yala";
 
 export const CAMPUSES: { value: Campus; label: string; short: string; lat: number; lng: number; radiusKm: number }[] = [
-  { value: "main",   label: "Maseno Main Campus",            short: "Main Campus",  lat:  0.0051, lng: 34.5984, radiusKm: 3 },
-  { value: "kisumu", label: "Kisumu Campus",                 short: "Kisumu",       lat: -0.1022, lng: 34.7617, radiusKm: 3 },
-  { value: "yala",   label: "Odera Okango Campus (Yala)",    short: "Yala",         lat: -0.3167, lng: 34.5667, radiusKm: 3 },
+  { value: "main",   label: "Maseno Main Campus",            short: "Main Campus",  lat: -0.0067, lng: 34.5985, radiusKm: 3 },
+  { value: "kisumu", label: "Kisumu Campus",                 short: "Kisumu",       lat: -0.0917, lng: 34.7680, radiusKm: 3 },
+  { value: "yala",   label: "Odera Okango Campus (Yala)",    short: "Yala",         lat:  0.0991, lng: 34.5376, radiusKm: 3 },
 ];
 
 export const campusLabel = (c: Campus) =>
