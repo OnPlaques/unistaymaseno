@@ -221,8 +221,14 @@ const Index = () => {
           </div>
         ) : filtered.length === 0 ? (
           <Card className="p-12 text-center">
-            <p className="text-muted-foreground">No hostels yet for this campus. Check back soon!</p>
-            <Button asChild variant="link" className="mt-2"><Link to="/auth?mode=signup&role=landlord">Are you a landlord? List a hostel →</Link></Button>
+            {(minPrice || maxPrice) ? (
+              <p className="text-muted-foreground">No hostels found in this price range. Try adjusting your budget.</p>
+            ) : (
+              <>
+                <p className="text-muted-foreground">No hostels yet for this campus. Check back soon!</p>
+                <Button asChild variant="link" className="mt-2"><Link to="/auth?mode=signup&role=landlord">Are you a landlord? List a hostel →</Link></Button>
+              </>
+            )}
           </Card>
         ) : view === "map" ? (
           <HostelsMap hostels={filtered as any} campus={campus} />
