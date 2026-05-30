@@ -46,6 +46,7 @@ const AdminDashboard = () => {
   const { user, signOut } = useAuth();
   const [hostels, setHostels] = useState<Hostel[]>([]);
   const [users, setUsers] = useState<UserRow[]>([]);
+  const [reviews, setReviews] = useState<any[]>([]);
   const [evidence, setEvidence] = useState<{ profile: UserRow; media: Media[] } | null>(null);
   const [listingPreview, setListingPreview] = useState<Hostel | null>(null);
   const [userPreview, setUserPreview] = useState<UserRow | null>(null);
