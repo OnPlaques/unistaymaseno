@@ -292,7 +292,7 @@ export const LandlordOnboarding = ({ onDone }: { onDone: () => void }) => {
         </div>
         <div><Label>Amenities (comma separated)</Label><Input value={f.amenities} onChange={e => setF({ ...f, amenities: e.target.value })} placeholder="WiFi, Water, Security" /></div>
         <div className="flex justify-between pt-2">
-          <Button variant="ghost" onClick={() => setStep("video")}>Back</Button>
+          <Button variant="ghost" onClick={() => setStep("id")}>Back</Button>
           <Button onClick={submit} disabled={busy} className="bg-gradient-primary">{busy ? "Submitting…" : "Submit for approval"}</Button>
         </div>
       </div>
