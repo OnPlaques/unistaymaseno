@@ -44,6 +44,16 @@ export const HostelCard = ({ h, rating }: { h: Hostel; rating?: { avg: number; c
         <p className="flex items-center gap-1 text-xs text-muted-foreground">
           <MapPin className="h-3 w-3" />{campusLabel(h.campus)}
         </p>
+        <div className="text-xs">
+          {rating && rating.count > 0 ? (
+            <span className="inline-flex items-center gap-1 font-medium">
+              <Star className="h-3.5 w-3.5 fill-warning text-warning" />
+              {rating.avg.toFixed(1)} <span className="text-muted-foreground">({rating.count} review{rating.count === 1 ? "" : "s"})</span>
+            </span>
+          ) : (
+            <span className="text-muted-foreground">No reviews yet</span>
+          )}
+        </div>
         <div className="flex items-end justify-between pt-1">
           <div>
             <div className="text-lg font-extrabold text-primary">{formatKES(Number(h.rent))}</div>
