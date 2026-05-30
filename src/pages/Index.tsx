@@ -24,6 +24,7 @@ const Index = () => {
   const [campus, setCampus] = useState<Campus | "all">("all");
   const [q, setQ] = useState("");
   const [hostels, setHostels] = useState<Hostel[]>([]);
+  const [ratings, setRatings] = useState<Record<string, { avg: number; count: number }>>({});
   const [loading, setLoading] = useState(true);
   const [heroLoaded, setHeroLoaded] = useState(false);
   const [view, setView] = useState<"grid" | "map">("grid");
@@ -37,7 +38,32 @@ const Index = () => {
   useEffect(() => {
     let qb = (supabase as any).from("hostels_public").select("*").eq("approval_status", "approved").order("created_at", { ascending: false });
     if (campus !== "all") qb = qb.eq("campus", campus);
-    qb.then(({ data }) => { setHostels(data ?? []); setLoading(false); });
+    qb.then(async ({ data }: any) => {
+      const list = data ?? [];
+      setHostels(list);
+      setLoading(false);
+      if (list.length) {
+        const ids = list.map((x: any) => x.id);
+        const { data: revs } = await (supabase as any)
+          .from("hostel_reviews")
+          .select("hostel_id, cleanliness, water, security, wifi, rating")
+          .in("hostel_id", ids);
+        const agg: Record<string, { sum: number; count: number }> = {};
+        for (const r of revs ?? []) {
+          const vals = [r.cleanliness, r.water, r.security, r.wifi].filter((v: any) => typeof v === "number");
+          const a = vals.length ? vals.reduce((s: number, v: number) => s + v, 0) / vals.length : (typeof r.rating === "number" ? r.rating : null);
+          if (a == null) continue;
+          (agg[r.hostel_id] ||= { sum: 0, count: 0 });
+          agg[r.hostel_id].sum += a;
+          agg[r.hostel_id].count += 1;
+        }
+        const out: Record<string, { avg: number; count: number }> = {};
+        for (const id of Object.keys(agg)) out[id] = { avg: agg[id].sum / agg[id].count, count: agg[id].count };
+        setRatings(out);
+      } else {
+        setRatings({});
+      }
+    });
   }, [campus]);
 
   const priceMin = minPrice ? Number(minPrice) : 0;
@@ -236,7 +262,7 @@ const Index = () => {
           <HostelsMap hostels={filtered as any} campus={campus} />
         ) : (
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {filtered.map((h) => <HostelCard key={h.id} h={h as any} />)}
+            {filtered.map((h) => <HostelCard key={h.id} h={h as any} rating={ratings[h.id]} />)}
           </div>
         )}
       </section>

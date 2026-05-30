@@ -52,28 +52,43 @@ export type Database = {
       }
       hostel_reviews: {
         Row: {
+          cleanliness: number | null
           comment: string | null
           created_at: string
           hostel_id: string
           id: string
-          rating: number
+          rating: number | null
+          reviewer_name: string | null
+          security: number | null
           user_id: string
+          water: number | null
+          wifi: number | null
         }
         Insert: {
+          cleanliness?: number | null
           comment?: string | null
           created_at?: string
           hostel_id: string
           id?: string
-          rating: number
+          rating?: number | null
+          reviewer_name?: string | null
+          security?: number | null
           user_id: string
+          water?: number | null
+          wifi?: number | null
         }
         Update: {
+          cleanliness?: number | null
           comment?: string | null
           created_at?: string
           hostel_id?: string
           id?: string
-          rating?: number
+          rating?: number | null
+          reviewer_name?: string | null
+          security?: number | null
           user_id?: string
+          water?: number | null
+          wifi?: number | null
         }
         Relationships: [
           {

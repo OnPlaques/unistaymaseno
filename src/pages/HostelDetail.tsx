@@ -11,6 +11,7 @@ import type { Database } from "@/integrations/supabase/types";
 import { MapPin, ShieldCheck, ArrowLeft, Check } from "lucide-react";
 import { HostelPhoto } from "@/components/HostelPhoto";
 import { WhatsAppContact } from "@/components/WhatsAppContact";
+import { HostelReviews } from "@/components/HostelReviews";
 
 type Hostel = Database["public"]["Tables"]["hostels"]["Row"];
 
@@ -169,6 +170,8 @@ const HostelDetail = () => {
             </Card>
           </div>
         </div>
+
+        <HostelReviews hostelId={h.id} />
       </main>
     </div>
   );

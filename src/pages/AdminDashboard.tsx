@@ -16,7 +16,7 @@ import { Textarea } from "@/components/ui/textarea";
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip as RTooltip, ResponsiveContainer, CartesianGrid,
 } from "recharts";
-import { ShieldAlert, Check, X, Eye, Download, Ban, Trash2, LogOut, MapPin } from "lucide-react";
+import { ShieldAlert, Check, X, Eye, Download, Ban, Trash2, LogOut, MapPin, Star } from "lucide-react";
 import { campusLabel, formatKES, nearestCampus } from "@/lib/unistay";
 import { downloadCSV } from "@/lib/csv";
 import { toast } from "sonner";
@@ -46,6 +46,7 @@ const AdminDashboard = () => {
   const { user, signOut } = useAuth();
   const [hostels, setHostels] = useState<Hostel[]>([]);
   const [users, setUsers] = useState<UserRow[]>([]);
+  const [reviews, setReviews] = useState<any[]>([]);
   const [evidence, setEvidence] = useState<{ profile: UserRow; media: Media[] } | null>(null);
   const [listingPreview, setListingPreview] = useState<Hostel | null>(null);
   const [userPreview, setUserPreview] = useState<UserRow | null>(null);
@@ -54,17 +55,25 @@ const AdminDashboard = () => {
   const [banConfirm, setBanConfirm] = useState<UserRow | null>(null);
 
   const loadAll = async () => {
-    const [{ data: hs }, { data: profs }, { data: roles }] = await Promise.all([
+    const [{ data: hs }, { data: profs }, { data: roles }, { data: revs }] = await Promise.all([
       supabase.from("hostels").select("*").order("created_at", { ascending: false }),
       supabase.from("profiles").select("*").order("created_at", { ascending: false }),
       supabase.from("user_roles").select("user_id, role"),
+      (supabase as any).from("hostel_reviews").select("*").order("created_at", { ascending: false }),
     ]);
     setHostels(hs ?? []);
     const roleMap: Record<string, Role[]> = {};
     for (const r of roles ?? []) (roleMap[r.user_id] ||= []).push(r.role as Role);
     setUsers((profs ?? []).map(p => ({ ...p, roles: roleMap[p.id] ?? ["student"] })));
+    setReviews(revs ?? []);
   };
   useEffect(() => { loadAll(); }, []);
+
+  const deleteReview = async (id: string) => {
+    if (!confirm("Delete this review?")) return;
+    const { error } = await supabase.from("hostel_reviews").delete().eq("id", id);
+    if (error) toast.error(error.message); else { toast.success("Review deleted"); loadAll(); }
+  };
 
   const flaggedLandlords = useMemo(() => users.filter(u => u.flagged && u.roles.includes("landlord")), [users]);
   const pendingHostels = useMemo(() => hostels.filter(h => h.approval_status === "pending"), [hostels]);
@@ -144,6 +153,7 @@ const AdminDashboard = () => {
             <TabsTrigger value="pending">Pending Hostels ({pendingHostels.length})</TabsTrigger>
             <TabsTrigger value="hostels">All Hostels</TabsTrigger>
             <TabsTrigger value="users">All Users</TabsTrigger>
+            <TabsTrigger value="reviews">Reviews ({reviews.length})</TabsTrigger>
             <TabsTrigger value="reports">Reports</TabsTrigger>
           </TabsList>
 
@@ -239,6 +249,53 @@ const AdminDashboard = () => {
               onDelete={deleteUser}
               onView={setUserPreview}
             />
+          </TabsContent>
+
+          {/* Reports */}
+          {/* Reviews */}
+          <TabsContent value="reviews" className="mt-4">
+            <Card className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Hostel</TableHead>
+                    <TableHead>Reviewer</TableHead>
+                    <TableHead>Avg</TableHead>
+                    <TableHead>Categories</TableHead>
+                    <TableHead>Comment</TableHead>
+                    <TableHead>Date</TableHead>
+                    <TableHead className="text-right">Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {reviews.length === 0 && (
+                    <TableRow><TableCell colSpan={7} className="py-8 text-center text-muted-foreground">No reviews yet</TableCell></TableRow>
+                  )}
+                  {reviews.map((r: any) => {
+                    const hostel = hostels.find(h => h.id === r.hostel_id);
+                    const vals = [r.cleanliness, r.water, r.security, r.wifi].filter((v: any) => typeof v === "number");
+                    const avg = vals.length ? (vals.reduce((s: number, v: number) => s + v, 0) / vals.length) : (typeof r.rating === "number" ? r.rating : 0);
+                    return (
+                      <TableRow key={r.id}>
+                        <TableCell className="font-medium">{hostel?.title ?? "—"}</TableCell>
+                        <TableCell>{r.reviewer_name ?? "Student"}</TableCell>
+                        <TableCell className="font-semibold"><span className="inline-flex items-center gap-1"><Star className="h-3.5 w-3.5 fill-warning text-warning" />{avg.toFixed(1)}</span></TableCell>
+                        <TableCell className="text-xs text-muted-foreground">
+                          🧹{r.cleanliness ?? "—"} 💧{r.water ?? "—"} 🔒{r.security ?? "—"} 📶{r.wifi ?? "—"}
+                        </TableCell>
+                        <TableCell className="max-w-xs truncate text-xs">{r.comment ?? "—"}</TableCell>
+                        <TableCell className="text-xs">{new Date(r.created_at).toLocaleDateString()}</TableCell>
+                        <TableCell className="text-right">
+                          <Button size="sm" variant="destructive" onClick={() => deleteReview(r.id)}>
+                            <Trash2 className="mr-1 h-3.5 w-3.5" />Delete
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            </Card>
           </TabsContent>
 
           {/* Reports */}
