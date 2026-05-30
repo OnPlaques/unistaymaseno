@@ -254,6 +254,7 @@ export type Database = {
         Row: {
           avatar_url: string | null
           banned: boolean
+          campus: Database["public"]["Enums"]["campus"] | null
           created_at: string
           flagged: boolean
           full_name: string | null
@@ -268,6 +269,7 @@ export type Database = {
         Insert: {
           avatar_url?: string | null
           banned?: boolean
+          campus?: Database["public"]["Enums"]["campus"] | null
           created_at?: string
           flagged?: boolean
           full_name?: string | null
@@ -282,6 +284,7 @@ export type Database = {
         Update: {
           avatar_url?: string | null
           banned?: boolean
+          campus?: Database["public"]["Enums"]["campus"] | null
           created_at?: string
           flagged?: boolean
           full_name?: string | null

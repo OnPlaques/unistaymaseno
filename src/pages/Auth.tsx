@@ -9,8 +9,10 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
 import { z } from "zod";
+import { CAMPUSES, Campus } from "@/lib/unistay";
 
 const schema = z.object({
   email: z.string().trim().email().max(255),
@@ -31,6 +33,7 @@ const Auth = () => {
   const [password, setPassword] = useState("");
   const [name, setName] = useState("");
   const [whatsapp, setWhatsapp] = useState("");
+  const [campus, setCampus] = useState<Campus | "">("");
   const [busy, setBusy] = useState(false);
 
   const redirect = (r: string | null) => {
@@ -75,17 +78,24 @@ const Auth = () => {
     e.preventDefault(); setBusy(true);
     const v = schema.safeParse({ email, password, full_name: name, whatsapp });
     if (!v.success) { toast.error(v.error.errors[0].message); setBusy(false); return; }
+    if (role === "landlord" && !campus) { toast.error("Please select your campus"); setBusy(false); return; }
     const { data, error } = await supabase.auth.signUp({
       email, password,
       options: {
         emailRedirectTo: window.location.origin,
-        data: { full_name: name, whatsapp, role },
+        data: { full_name: name, whatsapp, role, campus: role === "landlord" ? campus : null },
       },
     });
     if (error) { toast.error(error.message); setBusy(false); return; }
     const signedUpUser = data.user;
     if (signedUpUser) {
-      await supabase.from("profiles").upsert({ id: signedUpUser.id, full_name: name, whatsapp, phone: whatsapp } as any);
+      await supabase.from("profiles").upsert({
+        id: signedUpUser.id,
+        full_name: name,
+        whatsapp,
+        phone: whatsapp,
+        ...(role === "landlord" && campus ? { campus } : {}),
+      } as any);
       await supabase.from("user_roles").insert({ user_id: signedUpUser.id, role } as any);
     }
     toast.success(role === "landlord" ? "Landlord account created!" : "Student account created!");
@@ -146,9 +156,22 @@ const Auth = () => {
                   </RadioGroup>
                 </div>
                 {role === "landlord" && (
-                  <div className="rounded-xl border bg-secondary/60 p-3 text-sm text-muted-foreground">
-                    Landlord accounts open a dedicated listing dashboard only. Roommate matching and student browsing are disabled for this role.
-                  </div>
+                  <>
+                    <div className="rounded-xl border bg-secondary/60 p-3 text-sm text-muted-foreground">
+                      Landlord accounts open a dedicated listing dashboard only. Roommate matching and student browsing are disabled for this role.
+                    </div>
+                    <div>
+                      <Label htmlFor="signup-campus">Campus *</Label>
+                      <Select value={campus} onValueChange={(v) => setCampus(v as Campus)}>
+                        <SelectTrigger id="signup-campus"><SelectValue placeholder="Select your campus" /></SelectTrigger>
+                        <SelectContent>
+                          {CAMPUSES.map((c) => (
+                            <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </>
                 )}
                 <div><Label htmlFor="signup-name">Full name</Label><Input id="signup-name" value={name} onChange={(e) => setName(e.target.value)} required maxLength={100} /></div>
                 <div><Label htmlFor="signup-whatsapp">WhatsApp number</Label><Input id="signup-whatsapp" value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} placeholder="+254…" required maxLength={20} /></div>

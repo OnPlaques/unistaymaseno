@@ -34,6 +34,17 @@ export const LandlordOnboarding = ({ onDone }: { onDone: () => void }) => {
     amenities: "", whatsapp: "", maps_link: "", rooms: 1,
   });
 
+  const [campusLocked, setCampusLocked] = useState(false);
+
+  // Inherit campus from landlord profile
+  useEffect(() => {
+    if (!user) return;
+    supabase.from("profiles").select("campus").eq("id", user.id).maybeSingle().then(({ data }) => {
+      const c = (data as any)?.campus as Campus | null | undefined;
+      if (c) { setF(prev => ({ ...prev, campus: c })); setCampusLocked(true); }
+    });
+  }, [user]);
+
   const stepIndex = ["loc", "photos", "video", "details", "submit"].indexOf(step);
   const progress = stepIndex >= 0 ? ((stepIndex + 1) / 5) * 100 : 100;
 
@@ -254,10 +265,11 @@ export const LandlordOnboarding = ({ onDone }: { onDone: () => void }) => {
         <div className="grid grid-cols-2 gap-2">
           <div>
             <Label>Campus *</Label>
-            <Select value={f.campus} onValueChange={v => setF({ ...f, campus: v as Campus })}>
+            <Select value={f.campus} onValueChange={v => setF({ ...f, campus: v as Campus })} disabled={campusLocked}>
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>{CAMPUSES.map(c => <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>)}</SelectContent>
             </Select>
+            {campusLocked && <p className="mt-1 text-xs text-muted-foreground">Set from your landlord profile</p>}
           </div>
           <div><Label>Area / street</Label><Input value={f.location_text} onChange={e => setF({ ...f, location_text: e.target.value })} /></div>
           <div><Label>Rent (KES/month) *</Label><Input type="number" value={f.rent} onChange={e => setF({ ...f, rent: +e.target.value })} /></div>
