@@ -25,6 +25,7 @@ const Index = () => {
   const [hostels, setHostels] = useState<Hostel[]>([]);
   const [loading, setLoading] = useState(true);
   const [heroLoaded, setHeroLoaded] = useState(false);
+  const [view, setView] = useState<"grid" | "map">("grid");
 
   useEffect(() => {
     document.title = "UNISTAY — Verified hostels & roommates for Maseno University";
