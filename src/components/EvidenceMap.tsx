@@ -13,7 +13,7 @@ L.Icon.Default.mergeOptions({
 export interface MapPin { lat: number; lng: number; label?: string }
 
 export const EvidenceMap = ({ pins, height = 240 }: { pins: MapPin[]; height?: number }) => {
-  const center = pins.length ? [pins[0].lat, pins[0].lng] as [number, number] : [0.0051, 34.5984] as [number, number];
+  const center = pins.length ? [pins[0].lat, pins[0].lng] as [number, number] : [-0.0067, 34.5985] as [number, number];
   return (
     <div style={{ height }} className="overflow-hidden rounded-lg">
       <MapContainer center={center} zoom={14} style={{ height: "100%", width: "100%" }}>
