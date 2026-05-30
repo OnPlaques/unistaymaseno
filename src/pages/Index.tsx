@@ -24,6 +24,7 @@ const Index = () => {
   const [campus, setCampus] = useState<Campus | "all">("all");
   const [q, setQ] = useState("");
   const [hostels, setHostels] = useState<Hostel[]>([]);
+  const [ratings, setRatings] = useState<Record<string, { avg: number; count: number }>>({});
   const [loading, setLoading] = useState(true);
   const [heroLoaded, setHeroLoaded] = useState(false);
   const [view, setView] = useState<"grid" | "map">("grid");
