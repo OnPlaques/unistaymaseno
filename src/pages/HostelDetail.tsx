@@ -61,16 +61,13 @@ const HostelDetail = () => {
 
   const confirmAgreed = async () => {
     if (!booking) return;
-    const { error } = await (supabase as any)
-      .from("booking_requests")
-      .update({ student_confirmed: true })
-      .eq("id", booking.id);
+    const { error } = await (supabase as any).rpc("student_confirm_booking", { _booking_id: booking.id });
     if (error) { toast.error(error.message); return; }
-    await (supabase as any).from("notifications").insert({
-      user_id: booking.landlord_id,
-      title: "Student confirmed interest",
-      body: `A student has confirmed interest in your hostel ${h?.title}. Please confirm or decline in your dashboard.`,
-      link: "/landlord/dashboard",
+    await (supabase as any).rpc("notify_booking_counterparty", {
+      _booking_id: booking.id,
+      _title: "Student confirmed interest",
+      _body: `A student has confirmed interest in your hostel ${h?.title}. Please confirm or decline in your dashboard.`,
+      _link: "/landlord/dashboard",
     });
     toast.success("Landlord notified");
     loadBooking();

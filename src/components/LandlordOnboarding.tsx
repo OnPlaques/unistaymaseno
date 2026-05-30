@@ -150,12 +150,7 @@ export const LandlordOnboarding = ({ onDone }: { onDone: () => void }) => {
       id_skip_reason: null,
     } as any).eq("id", user.id);
     if (idDoc.method === "gallery") {
-      await (supabase as any).from("admin_notifications").insert({
-        type: "info",
-        title: "Landlord uploaded ID from gallery",
-        message: `${profileMeta.full_name || "Landlord"} (${profileMeta.email}) uploaded their ID from their gallery instead of a live capture. Manual verification recommended.`,
-        link: `/admin?user=${user.id}`,
-      });
+      await (supabase as any).rpc("create_landlord_id_admin_alert", { _kind: "gallery_upload", _reason: "" });
     }
     setStep("details");
   };
@@ -170,12 +165,7 @@ export const LandlordOnboarding = ({ onDone }: { onDone: () => void }) => {
       id_upload_method: null,
       id_verified: false,
     } as any).eq("id", user.id);
-    await (supabase as any).from("admin_notifications").insert({
-      type: "warning",
-      title: "Landlord skipped ID verification",
-      message: `${profileMeta.full_name || "Landlord"} (${profileMeta.email}) skipped the ID verification step. Reason given: ${reason}`,
-      link: `/admin?user=${user.id}`,
-    });
+    await (supabase as any).rpc("create_landlord_id_admin_alert", { _kind: "skipped", _reason: reason });
     setStep("details");
   };
 
