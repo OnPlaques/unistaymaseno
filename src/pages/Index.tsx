@@ -40,9 +40,14 @@ const Index = () => {
     qb.then(({ data }) => { setHostels(data ?? []); setLoading(false); });
   }, [campus]);
 
-  const filtered = hostels.filter((h) =>
-    !q || h.title.toLowerCase().includes(q.toLowerCase()) || h.location_text?.toLowerCase().includes(q.toLowerCase())
-  );
+  const priceMin = minPrice ? Number(minPrice) : 0;
+  const priceMax = maxPrice ? Number(maxPrice) : Infinity;
+  const filtered = hostels.filter((h) => {
+    const matchesSearch = !q || h.title.toLowerCase().includes(q.toLowerCase()) || h.location_text?.toLowerCase().includes(q.toLowerCase());
+    const rent = Number(h.rent);
+    const matchesPrice = rent >= priceMin && rent <= priceMax;
+    return matchesSearch && matchesPrice;
+  });
 
   // Route landlords/admins to their dashboards — student landing is for students/guests only.
   if (!authLoading && role === "admin") return <Navigate to="/admin/dashboard" replace />;
