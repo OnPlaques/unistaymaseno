@@ -95,7 +95,7 @@ const HostelDetail = () => {
   );
 
   const total = Number(h.rent) + Number(h.deposit ?? 0);
-  const msg = `Hi! I'm interested in your hostel "${h.title}" listed on UNISTAY.`;
+  
 
   return (
     <div className="min-h-screen bg-background">
