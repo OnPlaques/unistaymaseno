@@ -96,6 +96,7 @@ export type Database = {
           description: string | null
           fraud_flags: string[]
           id: string
+          is_full: boolean
           landlord_id: string
           latitude: number | null
           location_text: string | null
@@ -118,6 +119,7 @@ export type Database = {
           description?: string | null
           fraud_flags?: string[]
           id?: string
+          is_full?: boolean
           landlord_id: string
           latitude?: number | null
           location_text?: string | null
@@ -140,6 +142,7 @@ export type Database = {
           description?: string | null
           fraud_flags?: string[]
           id?: string
+          is_full?: boolean
           landlord_id?: string
           latitude?: number | null
           location_text?: string | null
@@ -164,6 +167,7 @@ export type Database = {
           deposit: number | null
           description: string | null
           id: string
+          is_full: boolean
           landlord_id: string
           latitude: number | null
           location_text: string | null
@@ -184,6 +188,7 @@ export type Database = {
           deposit?: number | null
           description?: string | null
           id: string
+          is_full?: boolean
           landlord_id: string
           latitude?: number | null
           location_text?: string | null
@@ -204,6 +209,7 @@ export type Database = {
           deposit?: number | null
           description?: string | null
           id?: string
+          is_full?: boolean
           landlord_id?: string
           latitude?: number | null
           location_text?: string | null
