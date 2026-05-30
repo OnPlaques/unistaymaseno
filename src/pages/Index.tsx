@@ -7,6 +7,7 @@ import { CampusSelect } from "@/components/CampusSelect";
 import { HostelCard } from "@/components/HostelCard";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { X } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Campus } from "@/lib/unistay";
 import type { Database } from "@/integrations/supabase/types";
