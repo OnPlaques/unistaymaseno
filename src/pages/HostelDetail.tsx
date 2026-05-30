@@ -222,6 +222,18 @@ const HostelDetail = () => {
 
         <HostelReviews hostelId={h.id} />
       </main>
+      {user && (
+        <BookingRequestModal
+          open={modalOpen}
+          onOpenChange={setModalOpen}
+          hostelId={h.id}
+          hostelTitle={h.title}
+          landlordId={h.landlord_id}
+          studentId={user.id}
+          whatsapp={h.whatsapp ?? null}
+          onCreated={loadBooking}
+        />
+      )}
     </div>
   );
 };
