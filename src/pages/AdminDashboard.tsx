@@ -252,6 +252,53 @@ const AdminDashboard = () => {
           </TabsContent>
 
           {/* Reports */}
+          {/* Reviews */}
+          <TabsContent value="reviews" className="mt-4">
+            <Card className="overflow-x-auto">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Hostel</TableHead>
+                    <TableHead>Reviewer</TableHead>
+                    <TableHead>Avg</TableHead>
+                    <TableHead>Categories</TableHead>
+                    <TableHead>Comment</TableHead>
+                    <TableHead>Date</TableHead>
+                    <TableHead className="text-right">Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {reviews.length === 0 && (
+                    <TableRow><TableCell colSpan={7} className="py-8 text-center text-muted-foreground">No reviews yet</TableCell></TableRow>
+                  )}
+                  {reviews.map((r: any) => {
+                    const hostel = hostels.find(h => h.id === r.hostel_id);
+                    const vals = [r.cleanliness, r.water, r.security, r.wifi].filter((v: any) => typeof v === "number");
+                    const avg = vals.length ? (vals.reduce((s: number, v: number) => s + v, 0) / vals.length) : (typeof r.rating === "number" ? r.rating : 0);
+                    return (
+                      <TableRow key={r.id}>
+                        <TableCell className="font-medium">{hostel?.title ?? "—"}</TableCell>
+                        <TableCell>{r.reviewer_name ?? "Student"}</TableCell>
+                        <TableCell className="font-semibold"><span className="inline-flex items-center gap-1"><Star className="h-3.5 w-3.5 fill-warning text-warning" />{avg.toFixed(1)}</span></TableCell>
+                        <TableCell className="text-xs text-muted-foreground">
+                          🧹{r.cleanliness ?? "—"} 💧{r.water ?? "—"} 🔒{r.security ?? "—"} 📶{r.wifi ?? "—"}
+                        </TableCell>
+                        <TableCell className="max-w-xs truncate text-xs">{r.comment ?? "—"}</TableCell>
+                        <TableCell className="text-xs">{new Date(r.created_at).toLocaleDateString()}</TableCell>
+                        <TableCell className="text-right">
+                          <Button size="sm" variant="destructive" onClick={() => deleteReview(r.id)}>
+                            <Trash2 className="mr-1 h-3.5 w-3.5" />Delete
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            </Card>
+          </TabsContent>
+
+          {/* Reports */}
           <TabsContent value="reports" className="mt-4 space-y-4">
             <div className="grid gap-3 md:grid-cols-5">
               <StatCard label="Approved hostels" value={stats.approved} color="text-success" />
