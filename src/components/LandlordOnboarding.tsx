@@ -171,7 +171,7 @@ export const LandlordOnboarding = ({ onDone }: { onDone: () => void }) => {
         {stepIndex >= 0 && step !== "geo-fail" && step !== "flagged" && step !== "done" && (
           <>
             <div className="flex items-center justify-between text-xs text-muted-foreground">
-              <span>Landlord verification</span><span>Step {stepIndex + 1} of 5</span>
+              <span>Landlord verification</span><span>Step {stepIndex + 1} of 6</span>
             </div>
             <Progress value={progress} />
           </>
