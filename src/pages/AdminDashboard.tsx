@@ -23,6 +23,7 @@ import { toast } from "sonner";
 import type { Database } from "@/integrations/supabase/types";
 import { HostelPhoto } from "@/components/HostelPhoto";
 import { EvidenceMap } from "@/components/EvidenceMap";
+import { AdminNotificationsBell } from "@/components/AdminNotificationsBell";
 
 type Hostel = Database["public"]["Tables"]["hostels"]["Row"];
 type Profile = Database["public"]["Tables"]["profiles"]["Row"];
@@ -83,6 +84,14 @@ const AdminDashboard = () => {
   const landlordName = (id: string) => users.find(u => u.id === id)?.full_name || "—";
 
   const decideHostel = async (id: string, status: "approved" | "rejected", reason?: string) => {
+    if (status === "approved") {
+      const h = hostels.find(x => x.id === id);
+      const landlord = h ? users.find(u => u.id === h.landlord_id) : undefined;
+      if (landlord && (landlord as any).id_upload_method === "camera" && !(landlord as any).id_verified) {
+        toast.error("Landlord uploaded an ID via camera but it has not been verified. Mark ID as verified on their profile first.");
+        return;
+      }
+    }
     const patch: any = { approval_status: status, verified: status === "approved" };
     if (status === "rejected" && reason) patch.fraud_flags = [`Rejected: ${reason}`];
     const { error } = await supabase.from("hostels").update(patch).eq("id", id);
@@ -141,6 +150,13 @@ const AdminDashboard = () => {
           <ShieldAlert className="h-6 w-6 text-primary" />
           <h1 className="text-lg font-extrabold">UNISTAY Admin</h1>
           <div className="ml-auto flex items-center gap-3">
+            <AdminNotificationsBell onOpenLink={(link) => {
+              const m = link.match(/user=([^&]+)/);
+              if (m) {
+                const u = users.find(x => x.id === m[1]);
+                if (u) setUserPreview(u);
+              }
+            }} />
             <span className="hidden text-sm text-muted-foreground sm:block">{user?.email}</span>
             <Button variant="outline" size="sm" onClick={() => signOut()}>
               <LogOut className="mr-1 h-4 w-4" />Logout
@@ -220,21 +236,41 @@ const AdminDashboard = () => {
                   {pendingHostels.length === 0 && (
                     <TableRow><TableCell colSpan={5} className="py-8 text-center text-muted-foreground">No pending hostels</TableCell></TableRow>
                   )}
-                  {pendingHostels.map(h => (
-                    <TableRow key={h.id}>
-                      <TableCell className="font-medium">{h.title}</TableCell>
-                      <TableCell>{landlordName(h.landlord_id)}</TableCell>
-                      <TableCell>{campusLabel(h.campus)}</TableCell>
-                      <TableCell>{new Date(h.created_at).toLocaleDateString()}</TableCell>
-                      <TableCell>
-                        <div className="flex justify-end gap-2">
-                          <Button size="sm" variant="outline" onClick={() => setListingPreview(h)}><Eye className="mr-1 h-4 w-4" />View</Button>
-                          <Button size="sm" className="bg-success hover:bg-success/90" onClick={() => decideHostel(h.id, "approved")}><Check className="mr-1 h-4 w-4" />Approve</Button>
-                          <Button size="sm" variant="destructive" onClick={() => { setRejectFor(h); setRejectReason(""); }}><X className="mr-1 h-4 w-4" />Reject</Button>
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  ))}
+                  {pendingHostels.map(h => {
+                    const landlord = users.find(u => u.id === h.landlord_id) as any;
+                    const idMethod = landlord?.id_upload_method;
+                    const idSkipped = !!landlord?.id_skip_reason;
+                    const idVerified = !!landlord?.id_verified;
+                    const showWarning = idSkipped || idMethod === "gallery" || (idMethod === "camera" && !idVerified);
+                    const warningLabel = idSkipped ? "ID skipped" : idMethod === "gallery" ? "ID via gallery" : "ID not verified";
+                    return (
+                      <TableRow key={h.id}>
+                        <TableCell className="font-medium">{h.title}</TableCell>
+                        <TableCell>
+                          <div className="flex flex-col gap-1">
+                            <span>{landlordName(h.landlord_id)}</span>
+                            {showWarning && (
+                              <button
+                                onClick={() => landlord && setUserPreview(landlord)}
+                                className="inline-flex w-fit items-center gap-1 rounded-full bg-warning/15 px-2 py-0.5 text-[10px] font-medium text-warning-foreground ring-1 ring-warning/40 hover:bg-warning/25"
+                              >
+                                <ShieldAlert className="h-3 w-3 text-warning" /> {warningLabel}
+                              </button>
+                            )}
+                          </div>
+                        </TableCell>
+                        <TableCell>{campusLabel(h.campus)}</TableCell>
+                        <TableCell>{new Date(h.created_at).toLocaleDateString()}</TableCell>
+                        <TableCell>
+                          <div className="flex justify-end gap-2">
+                            <Button size="sm" variant="outline" onClick={() => setListingPreview(h)}><Eye className="mr-1 h-4 w-4" />View</Button>
+                            <Button size="sm" className="bg-success hover:bg-success/90" onClick={() => decideHostel(h.id, "approved")}><Check className="mr-1 h-4 w-4" />Approve</Button>
+                            <Button size="sm" variant="destructive" onClick={() => { setRejectFor(h); setRejectReason(""); }}><X className="mr-1 h-4 w-4" />Reject</Button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
                 </TableBody>
               </Table>
             </Card>
@@ -473,6 +509,36 @@ const AdminDashboard = () => {
               {userPreview.onboarding_lat && userPreview.onboarding_lng && (
                 <Row label="Location" value={`${userPreview.onboarding_lat.toFixed(4)}, ${userPreview.onboarding_lng.toFixed(4)}`} />
               )}
+              {userPreview.roles.includes("landlord") && (
+                <div className="space-y-2 rounded-md border bg-muted/30 p-3">
+                  <div className="text-xs font-semibold uppercase text-muted-foreground">ID verification</div>
+                  {(userPreview as any).id_document_url ? (
+                    <>
+                      <Row label="Method" value={(userPreview as any).id_upload_method || "—"} />
+                      <Row label="Verified" value={(userPreview as any).id_verified ? "Yes" : "No"} />
+                      <IdDocPreview path={(userPreview as any).id_document_url} />
+                      {!(userPreview as any).id_verified && (
+                        <Button
+                          size="sm"
+                          className="w-full bg-success hover:bg-success/90"
+                          onClick={async () => {
+                            const { error } = await supabase.from("profiles").update({ id_verified: true } as any).eq("id", userPreview.id);
+                            if (error) toast.error(error.message);
+                            else { toast.success("ID marked as verified"); setUserPreview(null); loadAll(); }
+                          }}
+                        ><Check className="mr-1 h-4 w-4" />Mark ID as verified</Button>
+                      )}
+                    </>
+                  ) : (userPreview as any).id_skip_reason ? (
+                    <>
+                      <Row label="Status" value="Skipped" />
+                      <div className="rounded bg-warning/10 p-2 text-xs text-warning-foreground"><strong>Reason: </strong>{(userPreview as any).id_skip_reason}</div>
+                    </>
+                  ) : (
+                    <p className="text-xs text-muted-foreground">No ID document submitted yet.</p>
+                  )}
+                </div>
+              )}
             </div>
           )}
         </DialogContent>
@@ -581,6 +647,22 @@ const AllHostelsTab = ({
         </AlertDialogContent>
       </AlertDialog>
     </div>
+  );
+};
+
+const IdDocPreview = ({ path }: { path: string }) => {
+  const [url, setUrl] = useState<string | null>(null);
+  useEffect(() => {
+    (async () => {
+      const { data, error } = await supabase.storage.from("landlord-ids").createSignedUrl(path, 600);
+      if (!error && data) setUrl(data.signedUrl);
+    })();
+  }, [path]);
+  if (!url) return <p className="text-xs text-muted-foreground">Loading ID preview…</p>;
+  return (
+    <a href={url} target="_blank" rel="noreferrer" className="block overflow-hidden rounded-md border">
+      <img src={url} alt="Landlord ID" className="h-48 w-full object-contain bg-muted" />
+    </a>
   );
 };
 

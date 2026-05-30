@@ -9,11 +9,11 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Progress } from "@/components/ui/progress";
 import { CAMPUSES, Campus, haversineKm, isNearAnyCampus, nearestCampus } from "@/lib/unistay";
-import { Camera, MapPin, Check, X, AlertTriangle, ShieldAlert, Video, Loader2 } from "lucide-react";
+import { Camera, MapPin, Check, X, AlertTriangle, ShieldAlert, Video, Loader2, ImageIcon, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import exifr from "exifr";
 
-type Step = "loc" | "geo-fail" | "photos" | "video" | "details" | "submit" | "done" | "flagged";
+type Step = "loc" | "geo-fail" | "photos" | "video" | "id" | "id-skip" | "details" | "submit" | "done" | "flagged";
 
 interface Coords { lat: number; lng: number }
 interface PhotoMeta { path: string; url: string; lat: number; lng: number }
@@ -27,6 +27,9 @@ export const LandlordOnboarding = ({ onDone }: { onDone: () => void }) => {
   const [coords, setCoords] = useState<Coords | null>(null);
   const [photos, setPhotos] = useState<PhotoMeta[]>([]);
   const [video, setVideo] = useState<{ path: string; url: string } | null>(null);
+  const [idDoc, setIdDoc] = useState<{ path: string; method: "camera" | "gallery" } | null>(null);
+  const [idUploading, setIdUploading] = useState(false);
+  const [skipReason, setSkipReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [f, setF] = useState({
     title: "", description: "", campus: "main" as Campus, location_text: "",
@@ -35,18 +38,21 @@ export const LandlordOnboarding = ({ onDone }: { onDone: () => void }) => {
   });
 
   const [campusLocked, setCampusLocked] = useState(false);
+  const [profileMeta, setProfileMeta] = useState<{ full_name: string; email: string }>({ full_name: "", email: "" });
 
-  // Inherit campus from landlord profile
+  // Inherit campus + identity from landlord profile
   useEffect(() => {
     if (!user) return;
-    supabase.from("profiles").select("campus").eq("id", user.id).maybeSingle().then(({ data }) => {
+    supabase.from("profiles").select("campus, full_name").eq("id", user.id).maybeSingle().then(({ data }) => {
       const c = (data as any)?.campus as Campus | null | undefined;
       if (c) { setF(prev => ({ ...prev, campus: c })); setCampusLocked(true); }
+      setProfileMeta({ full_name: (data as any)?.full_name || "", email: user.email || "" });
     });
   }, [user]);
 
-  const stepIndex = ["loc", "photos", "video", "details", "submit"].indexOf(step);
-  const progress = stepIndex >= 0 ? ((stepIndex + 1) / 5) * 100 : 100;
+  const stepIndex = ["loc", "photos", "video", "id", "details", "submit"].indexOf(step);
+  const progress = stepIndex >= 0 ? ((stepIndex + 1) / 6) * 100 : 100;
+
 
   // Step 1 — request geolocation immediately
   useEffect(() => {
@@ -120,6 +126,60 @@ export const LandlordOnboarding = ({ onDone }: { onDone: () => void }) => {
     toast.success("Video uploaded");
   };
 
+  // ------ Step 5 — ID upload ------
+  const onIdPick = async (file: File, method: "camera" | "gallery") => {
+    if (!user) return;
+    if (!file.type.startsWith("image/")) { toast.error("Please upload an image file"); return; }
+    if (file.size > 10 * 1024 * 1024) { toast.error("ID image must be under 10 MB"); return; }
+    setIdUploading(true);
+    const ext = file.name.split(".").pop() || "jpg";
+    const path = `${user.id}/id-${Date.now()}.${ext}`;
+    const { error } = await supabase.storage.from("landlord-ids").upload(path, file, { contentType: file.type, upsert: true });
+    if (error) { setIdUploading(false); toast.error(error.message); return; }
+    setIdDoc({ path, method });
+    setIdUploading(false);
+    toast.success("ID uploaded securely");
+  };
+
+  const submitId = async () => {
+    if (!user || !idDoc) return;
+    await supabase.from("profiles").update({
+      id_document_url: idDoc.path,
+      id_upload_method: idDoc.method,
+      id_verified: false,
+      id_skip_reason: null,
+    } as any).eq("id", user.id);
+    if (idDoc.method === "gallery") {
+      await (supabase as any).from("admin_notifications").insert({
+        type: "info",
+        title: "Landlord uploaded ID from gallery",
+        message: `${profileMeta.full_name || "Landlord"} (${profileMeta.email}) uploaded their ID from their gallery instead of a live capture. Manual verification recommended.`,
+        link: `/admin?user=${user.id}`,
+      });
+    }
+    setStep("details");
+  };
+
+  const submitSkip = async () => {
+    if (!user) return;
+    const reason = skipReason.trim();
+    if (reason.length < 20) { toast.error("Please provide at least 20 characters"); return; }
+    await supabase.from("profiles").update({
+      id_skip_reason: reason,
+      id_document_url: null,
+      id_upload_method: null,
+      id_verified: false,
+    } as any).eq("id", user.id);
+    await (supabase as any).from("admin_notifications").insert({
+      type: "warning",
+      title: "Landlord skipped ID verification",
+      message: `${profileMeta.full_name || "Landlord"} (${profileMeta.email}) skipped the ID verification step. Reason given: ${reason}`,
+      link: `/admin?user=${user.id}`,
+    });
+    setStep("details");
+  };
+
+
   // ------ Step 6 — submit ------
   const submit = async () => {
     if (!user || !coords) return;
@@ -165,7 +225,7 @@ export const LandlordOnboarding = ({ onDone }: { onDone: () => void }) => {
         {stepIndex >= 0 && step !== "geo-fail" && step !== "flagged" && step !== "done" && (
           <>
             <div className="flex items-center justify-between text-xs text-muted-foreground">
-              <span>Landlord verification</span><span>Step {stepIndex + 1} of 5</span>
+              <span>Landlord verification</span><span>Step {stepIndex + 1} of 6</span>
             </div>
             <Progress value={progress} />
           </>
@@ -249,8 +309,88 @@ export const LandlordOnboarding = ({ onDone }: { onDone: () => void }) => {
           </label>
         )}
         <div className="flex justify-between pt-2">
-          <Button variant="ghost" onClick={() => setStep("details")}>Skip</Button>
-          <Button onClick={() => setStep("details")} className="bg-gradient-primary">Continue</Button>
+          <Button variant="ghost" onClick={() => setStep("id")}>Skip</Button>
+          <Button onClick={() => setStep("id")} className="bg-gradient-primary">Continue</Button>
+        </div>
+      </div>
+    </Frame>
+  );
+
+  if (step === "id") return (
+    <Frame>
+      <div className="space-y-4">
+        <div className="flex items-center gap-2">
+          <ShieldCheck className="h-6 w-6 text-primary" />
+          <h2 className="text-xl font-bold">Identity Verification</h2>
+        </div>
+        <p className="text-sm text-muted-foreground">
+          Uploading your ID helps us protect students on UNISTAY and builds trust in your listing. This is optional but strongly recommended.
+        </p>
+
+        {idDoc ? (
+          <div className="rounded-lg border border-success/40 bg-success/10 p-4 text-sm">
+            <div className="flex items-center gap-2 font-medium text-success-foreground">
+              <Check className="h-4 w-4" /> ID uploaded ({idDoc.method === "camera" ? "live photo" : "from gallery"})
+            </div>
+            <button className="mt-2 text-xs text-muted-foreground underline" onClick={() => setIdDoc(null)}>Replace</button>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <label className="flex cursor-pointer flex-col items-center gap-2 rounded-lg border-2 border-dashed border-primary/40 bg-secondary/30 p-4 text-center hover:bg-secondary">
+              <Camera className="h-8 w-8 text-primary" />
+              <span className="font-medium">Take a Photo Now</span>
+              <span className="text-xs text-muted-foreground">Recommended — takes a live photo instantly.</span>
+              <input type="file" accept="image/*" capture="environment" className="hidden"
+                onChange={e => { const fl = e.target.files?.[0]; if (fl) onIdPick(fl, "camera"); e.target.value = ""; }} />
+            </label>
+            <label className="flex cursor-pointer flex-col items-center gap-2 rounded-lg border-2 border-dashed border-muted-foreground/40 bg-muted/30 p-4 text-center hover:bg-muted">
+              <ImageIcon className="h-8 w-8 text-muted-foreground" />
+              <span className="font-medium">Upload from Gallery</span>
+              <span className="text-xs text-orange-600">Note: Uploading from gallery may delay your verification as admin cannot confirm it is a live capture.</span>
+              <input type="file" accept="image/*" className="hidden"
+                onChange={e => { const fl = e.target.files?.[0]; if (fl) onIdPick(fl, "gallery"); e.target.value = ""; }} />
+            </label>
+          </div>
+        )}
+
+        {idUploading && <p className="text-xs text-muted-foreground"><Loader2 className="mr-1 inline h-3 w-3 animate-spin" />Uploading securely…</p>}
+
+        <p className="text-xs text-muted-foreground">Only front of ID required. Your document is stored privately and visible to admins only.</p>
+
+        <div className="flex items-center justify-between border-t pt-3">
+          <button onClick={() => setStep("id-skip")} className="text-xs text-muted-foreground underline hover:text-foreground">
+            Skip this step
+          </button>
+          <div className="flex gap-2">
+            <Button variant="ghost" onClick={() => setStep("video")}>Back</Button>
+            <Button disabled={!idDoc || idUploading} onClick={submitId} className="bg-gradient-primary">Continue</Button>
+          </div>
+        </div>
+      </div>
+    </Frame>
+  );
+
+  if (step === "id-skip") return (
+    <Frame>
+      <div className="space-y-3">
+        <div className="flex items-center gap-2">
+          <AlertTriangle className="h-6 w-6 text-warning" />
+          <h2 className="text-xl font-bold">Why are you skipping?</h2>
+        </div>
+        <p className="text-sm text-muted-foreground">
+          Please tell us why you are skipping ID verification. This reason will be reviewed by our admin team.
+        </p>
+        <Textarea
+          value={skipReason}
+          onChange={e => setSkipReason(e.target.value)}
+          rows={4}
+          placeholder="Minimum 20 characters…"
+          maxLength={500}
+        />
+        <p className="text-xs text-muted-foreground">{skipReason.trim().length}/20 minimum</p>
+        <div className="flex justify-between pt-2">
+          <Button variant="ghost" onClick={() => setStep("id")}>Back</Button>
+          <Button disabled={skipReason.trim().length < 20} onClick={submitSkip} className="bg-warning text-warning-foreground hover:bg-warning/90">Submit and continue</Button>
         </div>
       </div>
     </Frame>
@@ -286,7 +426,7 @@ export const LandlordOnboarding = ({ onDone }: { onDone: () => void }) => {
         </div>
         <div><Label>Amenities (comma separated)</Label><Input value={f.amenities} onChange={e => setF({ ...f, amenities: e.target.value })} placeholder="WiFi, Water, Security" /></div>
         <div className="flex justify-between pt-2">
-          <Button variant="ghost" onClick={() => setStep("video")}>Back</Button>
+          <Button variant="ghost" onClick={() => setStep("id")}>Back</Button>
           <Button onClick={submit} disabled={busy} className="bg-gradient-primary">{busy ? "Submitting…" : "Submit for approval"}</Button>
         </div>
       </div>
