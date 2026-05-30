@@ -4,7 +4,6 @@ import { Helmet } from "react-helmet-async";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { Header } from "@/components/Header";
-import { CampusSelect } from "@/components/CampusSelect";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -15,9 +14,8 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { Campus, campusLabel } from "@/lib/unistay";
-import { CAMPUSES, telLink, waLink, maskPhone } from "@/lib/unistay";
-import { Lock, Phone, MessageCircle, Sparkles, Users } from "lucide-react";
+import { Campus, campusLabel, CAMPUSES, telLink, waLink, maskPhone } from "@/lib/unistay";
+import { Lock, Phone, MessageCircle, Sparkles, Users, MapPin, User as UserIcon, AlertCircle } from "lucide-react";
 import { toast } from "sonner";
 import type { Database } from "@/integrations/supabase/types";
 
@@ -28,16 +26,35 @@ type Card = Database["public"]["Tables"]["roommate_profile_cards"]["Row"];
 
 const Roommates = () => {
   const { user, role, loading: authLoading } = useAuth();
-  const [campus, setCampus] = useState<Campus | "all">("all");
+  const [profileLoading, setProfileLoading] = useState(true);
+  const [myCampus, setMyCampus] = useState<Campus | null>(null);
+  const [myGender, setMyGender] = useState<string | null>(null);
   const [profiles, setProfiles] = useState<Card[]>([]);
   const [mine, setMine] = useState<RP | null>(null);
   const [scores, setScores] = useState<Record<string, number>>({});
   const [open, setOpen] = useState(false);
 
+  // Load student profile (campus + gender) — gate access
+  useEffect(() => {
+    if (!user) { setProfileLoading(false); return; }
+    setProfileLoading(true);
+    supabase.from("profiles").select("campus,gender").eq("id", user.id).maybeSingle()
+      .then(({ data }) => {
+        setMyCampus((data?.campus as Campus) ?? null);
+        setMyGender(data?.gender ?? null);
+        setProfileLoading(false);
+      });
+  }, [user]);
+
   const load = async () => {
-    let qb = (supabase as any).from("roommate_profile_cards").select("*").eq("active", true);
-    if (campus !== "all") qb = qb.eq("campus", campus);
-    const { data } = await qb;
+    if (!myCampus || !myGender) { setProfiles([]); return; }
+    // Strict filter at query level (RLS also enforces this server-side).
+    const { data } = await (supabase as any)
+      .from("roommate_profile_cards")
+      .select("*")
+      .eq("active", true)
+      .eq("campus", myCampus)
+      .eq("gender", myGender);
     setProfiles((data ?? []) as Card[]);
   };
 
@@ -52,7 +69,7 @@ const Roommates = () => {
     setScores(map);
   };
 
-  useEffect(() => { load(); }, [campus]);
+  useEffect(() => { load(); }, [myCampus, myGender]);
   useEffect(() => {
     if (!user) { setMine(null); return; }
     supabase.from("roommate_profiles").select("*").eq("user_id", user.id).maybeSingle().then(({ data }) => setMine(data));
@@ -67,19 +84,48 @@ const Roommates = () => {
       .sort((a, b) => b.s - a.s);
   }, [profiles, mine, user, scores]);
 
-  if (authLoading) return <div className="flex min-h-screen items-center justify-center text-muted-foreground">Loading…</div>;
+  if (authLoading || profileLoading) return <div className="flex min-h-screen items-center justify-center text-muted-foreground">Loading…</div>;
   if (role === "landlord") return <Navigate to="/landlord/dashboard" replace />;
   if (role === "admin") return <Navigate to="/admin/dashboard" replace />;
+
+  // Gate: must be signed in AND have campus + gender set
+  if (!user) {
+    return (
+      <div className="min-h-screen bg-background">
+        <Header />
+        <div className="container py-16">
+          <Card className="mx-auto max-w-lg p-8 text-center">
+            <AlertCircle className="mx-auto mb-3 h-10 w-10 text-warning" />
+            <p className="mb-4 text-muted-foreground">Sign in to use the roommate finder.</p>
+            <Button asChild className="bg-gradient-primary"><Link to="/auth?mode=signup">Sign in</Link></Button>
+          </Card>
+        </div>
+      </div>
+    );
+  }
+
+  if (!myCampus || !myGender) {
+    return (
+      <div className="min-h-screen bg-background">
+        <Header />
+        <div className="container py-16">
+          <Card className="mx-auto max-w-lg p-8 text-center">
+            <AlertCircle className="mx-auto mb-3 h-10 w-10 text-warning" />
+            <h1 className="mb-2 text-xl font-bold">Profile incomplete</h1>
+            <p className="mb-5 text-muted-foreground">You must set your campus and gender in your profile before finding roommates.</p>
+            <Button asChild className="bg-gradient-primary"><Link to="/student/dashboard#profile">Go to my profile</Link></Button>
+          </Card>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background">
       <Helmet>
         <title>Find a Roommate — UNISTAY</title>
-        <meta name="description" content="Smart roommate matching for Maseno University students. Match by campus, budget, lifestyle, sleep schedule, and study habits." />
+        <meta name="description" content="Smart roommate matching for Maseno University students at your campus." />
         <link rel="canonical" href="https://staymaseno.lovable.app/roommates" />
-        <meta property="og:title" content="Find a Roommate — UNISTAY" />
-        <meta property="og:description" content="Smart roommate matching for Maseno University students." />
-        <meta property="og:url" content="https://staymaseno.lovable.app/roommates" />
       </Helmet>
       <Header />
       <main>
@@ -88,28 +134,25 @@ const Roommates = () => {
             <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
               <div>
                 <h1 className="text-3xl font-extrabold md:text-4xl">Find your roommate</h1>
-                <p className="text-muted-foreground">Smart matching across all Maseno campuses · Contact unlocks at {MATCH_THRESHOLD}%+</p>
+                <p className="text-muted-foreground">Matched to your campus and gender · Contact unlocks at {MATCH_THRESHOLD}%+</p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  <Badge variant="secondary"><MapPin className="mr-1 h-3 w-3" />{campusLabel(myCampus)}</Badge>
+                  <Badge variant="secondary" className="capitalize"><UserIcon className="mr-1 h-3 w-3" />{myGender}</Badge>
+                </div>
               </div>
-              <div className="flex gap-2">
-                <CampusSelect value={campus} onChange={setCampus} className="w-56" />
-                {user ? (
-                  <Dialog open={open} onOpenChange={setOpen}>
-                    <DialogTrigger asChild>
-                      <Button className="bg-gradient-primary"><Sparkles className="mr-2 h-4 w-4" />{mine ? "Update profile" : "Create profile"}</Button>
-                    </DialogTrigger>
-                    <RoommateForm existing={mine} onSaved={async (p) => { setMine(p); setOpen(false); await load(); await loadScores(); }} />
-                  </Dialog>
-                ) : (
-                  <Button asChild className="bg-gradient-primary"><Link to="/auth?mode=signup">Sign in to match</Link></Button>
-                )}
-              </div>
+              <Dialog open={open} onOpenChange={setOpen}>
+                <DialogTrigger asChild>
+                  <Button className="bg-gradient-primary"><Sparkles className="mr-2 h-4 w-4" />{mine ? "Update profile" : "Create profile"}</Button>
+                </DialogTrigger>
+                <RoommateForm existing={mine} lockedCampus={myCampus} lockedGender={myGender} onSaved={async (p) => { setMine(p); setOpen(false); await load(); await loadScores(); }} />
+              </Dialog>
             </div>
           </div>
         </section>
 
         <section className="container py-8">
           {ranked.length === 0 ? (
-            <Card className="p-12 text-center"><Users className="mx-auto mb-2 h-10 w-10 text-muted-foreground" /><p className="text-muted-foreground">No roommates found yet for this campus.</p></Card>
+            <Card className="p-12 text-center"><Users className="mx-auto mb-2 h-10 w-10 text-muted-foreground" /><p className="text-muted-foreground">No roommates available at your campus yet. Check back soon.</p></Card>
           ) : (
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {ranked.map(({ p, s }) => <MatchCard key={p.id} p={p} score={s} hasMine={!!mine} />)}
@@ -149,9 +192,9 @@ const MatchCard = ({ p, score, hasMine }: { p: Card; score: number; hasMine: boo
   return (
     <Card className="space-y-3 p-5 shadow-card transition-base hover:-translate-y-1 hover:shadow-glow">
       <div className="flex items-start justify-between gap-2">
-        <div>
-          <div className="text-sm font-medium text-muted-foreground">{campusLabel(p.campus)}</div>
-          {p.gender && <div className="text-xs capitalize text-muted-foreground">{p.gender}</div>}
+        <div className="flex flex-wrap gap-1.5">
+          <Badge variant="secondary" className="text-xs"><MapPin className="mr-1 h-3 w-3" />{campusLabel(p.campus)}</Badge>
+          {p.gender && <Badge variant="outline" className="text-xs capitalize"><UserIcon className="mr-1 h-3 w-3" />{p.gender}</Badge>}
         </div>
         {hasMine && <Badge className={tier.color}>{score}% · {tier.label}</Badge>}
       </div>
@@ -212,11 +255,11 @@ const Pill = ({ label, value }: { label: string; value: string }) => (
   </div>
 );
 
-const RoommateForm = ({ existing, onSaved }: { existing: RP | null; onSaved: (p: RP) => void }) => {
+const RoommateForm = ({ existing, lockedCampus, lockedGender, onSaved }: { existing: RP | null; lockedCampus: Campus; lockedGender: string; onSaved: (p: RP) => void }) => {
   const { user } = useAuth();
   const [f, setF] = useState({
-    campus: (existing?.campus ?? "main") as Campus,
-    gender: existing?.gender ?? "",
+    campus: lockedCampus,
+    gender: lockedGender,
     budget_min: existing?.budget_min ?? 3000,
     budget_max: existing?.budget_max ?? 8000,
     cleanliness: existing?.cleanliness ?? "medium",
@@ -231,7 +274,7 @@ const RoommateForm = ({ existing, onSaved }: { existing: RP | null; onSaved: (p:
   });
   const [busy, setBusy] = useState(false);
   const ids = {
-    campus: useId(), gender: useId(), bmin: useId(), bmax: useId(),
+    bmin: useId(), bmax: useId(),
     smoking: useId(), drinking: useId(), wa: useId(), phone: useId(), bio: useId(),
   };
 
@@ -240,13 +283,12 @@ const RoommateForm = ({ existing, onSaved }: { existing: RP | null; onSaved: (p:
     if (!f.whatsapp || f.whatsapp.length < 7) { toast.error("WhatsApp number required"); return; }
     if (!f.phone || f.phone.length < 7) { toast.error("Phone number required"); return; }
     setBusy(true);
-    const payload = { ...f, user_id: user.id, active: true };
+    const payload = { ...f, campus: lockedCampus, gender: lockedGender, user_id: user.id, active: true };
     const { data, error } = await supabase
       .from("roommate_profiles")
       .upsert(payload, { onConflict: "user_id" })
       .select().single();
     if (error) { setBusy(false); toast.error(error.message); return; }
-    // Recompute persisted compatibility scores so the contact gate works.
     const { error: matchErr } = await (supabase as any).rpc("upsert_roommate_matches", { _user_id: user.id });
     setBusy(false);
     if (matchErr) toast.warning("Profile saved, but match scores didn't refresh: " + matchErr.message);
@@ -258,23 +300,10 @@ const RoommateForm = ({ existing, onSaved }: { existing: RP | null; onSaved: (p:
     <DialogContent className="max-h-[90vh] max-w-lg overflow-y-auto">
       <DialogHeader><DialogTitle>Your roommate profile</DialogTitle></DialogHeader>
       <div className="space-y-3">
-        <div>
-          <Label htmlFor={ids.campus}>Campus *</Label>
-          <Select value={f.campus} onValueChange={(v) => setF({ ...f, campus: v as Campus })}>
-            <SelectTrigger id={ids.campus}><SelectValue /></SelectTrigger>
-            <SelectContent>{CAMPUSES.map(c => <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>)}</SelectContent>
-          </Select>
-        </div>
-        <div>
-          <Label htmlFor={ids.gender}>Gender (optional)</Label>
-          <Select value={f.gender || "any"} onValueChange={(v) => setF({ ...f, gender: v === "any" ? "" : v })}>
-            <SelectTrigger id={ids.gender}><SelectValue placeholder="Any" /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="any">Prefer not to say</SelectItem>
-              <SelectItem value="male">Male</SelectItem>
-              <SelectItem value="female">Female</SelectItem>
-            </SelectContent>
-          </Select>
+        <div className="rounded-xl border bg-muted/30 p-3 text-sm">
+          <div className="flex items-center gap-2"><MapPin className="h-4 w-4 text-primary" /><span className="font-medium">{campusLabel(lockedCampus)}</span></div>
+          <div className="mt-1 flex items-center gap-2"><UserIcon className="h-4 w-4 text-primary" /><span className="font-medium capitalize">{lockedGender}</span></div>
+          <p className="mt-2 text-xs text-muted-foreground">Campus and gender are set from your profile.</p>
         </div>
         <div className="grid grid-cols-2 gap-2">
           <div><Label htmlFor={ids.bmin}>Min budget (KES)</Label><Input id={ids.bmin} type="number" value={f.budget_min} onChange={e => setF({ ...f, budget_min: +e.target.value })} /></div>
