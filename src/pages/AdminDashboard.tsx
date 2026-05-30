@@ -23,6 +23,7 @@ import { toast } from "sonner";
 import type { Database } from "@/integrations/supabase/types";
 import { HostelPhoto } from "@/components/HostelPhoto";
 import { EvidenceMap } from "@/components/EvidenceMap";
+import { AdminNotificationsBell } from "@/components/AdminNotificationsBell";
 
 type Hostel = Database["public"]["Tables"]["hostels"]["Row"];
 type Profile = Database["public"]["Tables"]["profiles"]["Row"];
