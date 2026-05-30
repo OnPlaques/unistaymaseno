@@ -157,7 +157,9 @@ const HostelDetail = () => {
                 <div className="text-2xl font-extrabold">{formatKES(total)}</div>
               </div>
 
-              {h.status === "booked" ? (
+              {(h as any).is_full ? (
+                <Button disabled className="w-full">Currently Full</Button>
+              ) : h.status === "booked" ? (
                 <Button disabled className="w-full">Already booked</Button>
               ) : h.whatsapp ? (
                 <WhatsAppContact phone={h.whatsapp} message={msg} label="Contact on WhatsApp" />
