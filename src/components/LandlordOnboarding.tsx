@@ -13,7 +13,7 @@ import { Camera, MapPin, Check, X, AlertTriangle, ShieldAlert, Video, Loader2, I
 import { toast } from "sonner";
 import exifr from "exifr";
 
-type Step = "loc" | "geo-fail" | "photos" | "video" | "details" | "submit" | "done" | "flagged";
+type Step = "loc" | "geo-fail" | "photos" | "video" | "id" | "id-skip" | "details" | "submit" | "done" | "flagged";
 
 interface Coords { lat: number; lng: number }
 interface PhotoMeta { path: string; url: string; lat: number; lng: number }
