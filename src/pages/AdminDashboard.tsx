@@ -55,17 +55,25 @@ const AdminDashboard = () => {
   const [banConfirm, setBanConfirm] = useState<UserRow | null>(null);
 
   const loadAll = async () => {
-    const [{ data: hs }, { data: profs }, { data: roles }] = await Promise.all([
+    const [{ data: hs }, { data: profs }, { data: roles }, { data: revs }] = await Promise.all([
       supabase.from("hostels").select("*").order("created_at", { ascending: false }),
       supabase.from("profiles").select("*").order("created_at", { ascending: false }),
       supabase.from("user_roles").select("user_id, role"),
+      (supabase as any).from("hostel_reviews").select("*").order("created_at", { ascending: false }),
     ]);
     setHostels(hs ?? []);
     const roleMap: Record<string, Role[]> = {};
     for (const r of roles ?? []) (roleMap[r.user_id] ||= []).push(r.role as Role);
     setUsers((profs ?? []).map(p => ({ ...p, roles: roleMap[p.id] ?? ["student"] })));
+    setReviews(revs ?? []);
   };
   useEffect(() => { loadAll(); }, []);
+
+  const deleteReview = async (id: string) => {
+    if (!confirm("Delete this review?")) return;
+    const { error } = await supabase.from("hostel_reviews").delete().eq("id", id);
+    if (error) toast.error(error.message); else { toast.success("Review deleted"); loadAll(); }
+  };
 
   const flaggedLandlords = useMemo(() => users.filter(u => u.flagged && u.roles.includes("landlord")), [users]);
   const pendingHostels = useMemo(() => hostels.filter(h => h.approval_status === "pending"), [hostels]);
