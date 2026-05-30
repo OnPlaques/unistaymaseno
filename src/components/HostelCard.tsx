@@ -15,7 +15,7 @@ const statusStyles: Record<string, string> = {
   booked: "bg-destructive text-destructive-foreground",
 };
 
-export const HostelCard = ({ h }: { h: Hostel }) => {
+export const HostelCard = ({ h, rating }: { h: Hostel; rating?: { avg: number; count: number } }) => {
   const total = Number(h.rent) + Number(h.deposit ?? 0);
   const isFull = !!h.is_full;
 
