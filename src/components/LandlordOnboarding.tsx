@@ -9,7 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Progress } from "@/components/ui/progress";
 import { CAMPUSES, Campus, haversineKm, isNearAnyCampus, nearestCampus } from "@/lib/unistay";
-import { Camera, MapPin, Check, X, AlertTriangle, ShieldAlert, Video, Loader2 } from "lucide-react";
+import { Camera, MapPin, Check, X, AlertTriangle, ShieldAlert, Video, Loader2, ImageIcon, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import exifr from "exifr";
 
