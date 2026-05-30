@@ -27,6 +27,9 @@ export const LandlordOnboarding = ({ onDone }: { onDone: () => void }) => {
   const [coords, setCoords] = useState<Coords | null>(null);
   const [photos, setPhotos] = useState<PhotoMeta[]>([]);
   const [video, setVideo] = useState<{ path: string; url: string } | null>(null);
+  const [idDoc, setIdDoc] = useState<{ path: string; method: "camera" | "gallery" } | null>(null);
+  const [idUploading, setIdUploading] = useState(false);
+  const [skipReason, setSkipReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [f, setF] = useState({
     title: "", description: "", campus: "main" as Campus, location_text: "",
@@ -35,18 +38,21 @@ export const LandlordOnboarding = ({ onDone }: { onDone: () => void }) => {
   });
 
   const [campusLocked, setCampusLocked] = useState(false);
+  const [profileMeta, setProfileMeta] = useState<{ full_name: string; email: string }>({ full_name: "", email: "" });
 
-  // Inherit campus from landlord profile
+  // Inherit campus + identity from landlord profile
   useEffect(() => {
     if (!user) return;
-    supabase.from("profiles").select("campus").eq("id", user.id).maybeSingle().then(({ data }) => {
+    supabase.from("profiles").select("campus, full_name").eq("id", user.id).maybeSingle().then(({ data }) => {
       const c = (data as any)?.campus as Campus | null | undefined;
       if (c) { setF(prev => ({ ...prev, campus: c })); setCampusLocked(true); }
+      setProfileMeta({ full_name: (data as any)?.full_name || "", email: user.email || "" });
     });
   }, [user]);
 
-  const stepIndex = ["loc", "photos", "video", "details", "submit"].indexOf(step);
-  const progress = stepIndex >= 0 ? ((stepIndex + 1) / 5) * 100 : 100;
+  const stepIndex = ["loc", "photos", "video", "id", "details", "submit"].indexOf(step);
+  const progress = stepIndex >= 0 ? ((stepIndex + 1) / 6) * 100 : 100;
+
 
   // Step 1 — request geolocation immediately
   useEffect(() => {
