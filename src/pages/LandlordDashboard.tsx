@@ -86,22 +86,21 @@ const LandlordDashboard = () => {
   };
 
   const declineBooking = async (b: BookingRow) => {
-    const { error } = await (supabase as any).from("booking_requests").update({ status: "declined" }).eq("id", b.id);
+    const { error } = await (supabase as any).rpc("landlord_decline_booking", { _booking_id: b.id });
     if (error) { toast.error(error.message); return; }
-    await (supabase as any).from("notifications").insert({
-      user_id: b.student_id,
-      title: "Booking declined",
-      body: `Your booking request for ${hostelTitle(b.hostel_id)} was declined. Keep browsing other hostels.`,
-      link: `/hostels/${b.hostel_id}`,
+    await (supabase as any).rpc("notify_booking_counterparty", {
+      _booking_id: b.id,
+      _title: "Booking declined",
+      _body: `Your booking request for ${hostelTitle(b.hostel_id)} was declined. Keep browsing other hostels.`,
+      _link: `/hostels/${b.hostel_id}`,
     });
     toast.success("Request declined");
     load();
   };
 
   const endBooking = async (b: BookingRow) => {
-    const { error } = await (supabase as any).from("booking_requests").update({ status: "ended" }).eq("id", b.id);
+    const { error } = await (supabase as any).rpc("landlord_end_booking", { _booking_id: b.id });
     if (error) { toast.error(error.message); return; }
-    await supabase.from("hostels").update({ is_full: false } as any).eq("id", b.hostel_id);
     toast.success("Booking ended, listing reopened");
     load();
   };
