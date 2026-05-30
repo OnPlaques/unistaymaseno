@@ -197,10 +197,24 @@ const HostelDetail = () => {
                 <Button disabled className="w-full">Currently Full</Button>
               ) : h.status === "booked" ? (
                 <Button disabled className="w-full">Already booked</Button>
-              ) : h.whatsapp ? (
-                <WhatsAppContact phone={h.whatsapp} message={msg} label="Contact on WhatsApp" />
+              ) : !user || role !== "student" ? (
+                <Button asChild className="w-full bg-gradient-primary">
+                  <Link to="/auth">Sign in to book</Link>
+                </Button>
+              ) : booking?.status === "active" ? (
+                <Button disabled className="w-full bg-success">Booking confirmed 🎉</Button>
+              ) : booking?.status === "declined" ? (
+                <Button disabled variant="outline" className="w-full">Request declined</Button>
+              ) : booking?.student_confirmed ? (
+                <Button disabled className="w-full">Waiting for landlord confirmation…</Button>
+              ) : booking ? (
+                <Button onClick={confirmAgreed} className="w-full bg-gradient-primary">
+                  I have agreed with this landlord
+                </Button>
               ) : (
-                <Button disabled className="w-full">Contact unavailable</Button>
+                <Button onClick={() => setModalOpen(true)} className="w-full bg-gradient-primary">
+                  Request to Book
+                </Button>
               )}
             </Card>
           </div>
