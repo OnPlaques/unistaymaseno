@@ -56,17 +56,19 @@ const AdminDashboard = () => {
   const [banConfirm, setBanConfirm] = useState<UserRow | null>(null);
 
   const loadAll = async () => {
-    const [{ data: hs }, { data: profs }, { data: roles }, { data: revs }] = await Promise.all([
+    const [{ data: hs }, { data: profs }, { data: roles }, { data: revs }, { data: bks }] = await Promise.all([
       supabase.from("hostels").select("*").order("created_at", { ascending: false }),
       supabase.from("profiles").select("*").order("created_at", { ascending: false }),
       supabase.from("user_roles").select("user_id, role"),
       (supabase as any).from("hostel_reviews").select("*").order("created_at", { ascending: false }),
+      (supabase as any).from("booking_requests").select("*").order("created_at", { ascending: false }),
     ]);
     setHostels(hs ?? []);
     const roleMap: Record<string, Role[]> = {};
     for (const r of roles ?? []) (roleMap[r.user_id] ||= []).push(r.role as Role);
     setUsers((profs ?? []).map(p => ({ ...p, roles: roleMap[p.id] ?? ["student"] })));
     setReviews(revs ?? []);
+    setBookings(bks ?? []);
   };
   useEffect(() => { loadAll(); }, []);
 
