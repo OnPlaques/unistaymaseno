@@ -88,6 +88,33 @@ export type Database = {
           },
         ]
       }
+      fraud_alerts: {
+        Row: {
+          created_at: string
+          id: string
+          landlord_id: string
+          matched_with: string | null
+          reason: string
+          resolved: boolean
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          landlord_id: string
+          matched_with?: string | null
+          reason: string
+          resolved?: boolean
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          landlord_id?: string
+          matched_with?: string | null
+          reason?: string
+          resolved?: boolean
+        }
+        Relationships: []
+      }
       hostel_media: {
         Row: {
           created_at: string
