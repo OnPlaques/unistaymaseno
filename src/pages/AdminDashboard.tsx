@@ -595,10 +595,11 @@ const AllHostelsTab = ({
   };
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         {(["all","approved","pending","rejected","flagged"] as const).map(s => (
           <Badge key={s} onClick={() => setFilter(s)} className={`cursor-pointer capitalize ${filter === s ? "bg-primary" : "bg-muted text-muted-foreground hover:bg-muted/80"}`}>{s}</Badge>
         ))}
+        <Button size="sm" className="ml-auto" onClick={onAdd}><Plus className="mr-1 h-4 w-4" />Add hostel</Button>
       </div>
       <Card className="overflow-x-auto">
         <Table>
