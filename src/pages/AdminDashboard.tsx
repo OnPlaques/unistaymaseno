@@ -576,6 +576,13 @@ const AdminDashboard = () => {
           <Button onClick={() => { if (rejectFor) { decideHostel(rejectFor.id, "rejected", rejectReason); setRejectFor(null); } }} className="w-full bg-destructive hover:bg-destructive/90">Reject listing</Button>
         </DialogContent>
       </Dialog>
+
+      <AdminHostelForm
+        open={hostelFormOpen}
+        onOpenChange={setHostelFormOpen}
+        hostel={hostelFormTarget}
+        onSaved={loadAll}
+      />
     </div>
   );
 };
