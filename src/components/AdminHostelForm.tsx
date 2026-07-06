@@ -63,6 +63,8 @@ export const AdminHostelForm = ({ open, onOpenChange, hostel, onSaved }: Props) 
       setRent(Number(hostel.rent) || 0);
       setDeposit(Number(hostel.deposit) || 0);
       setLocation(hostel.location_text ?? "");
+      setLatitude(hostel.latitude != null ? String(hostel.latitude) : "");
+      setLongitude(hostel.longitude != null ? String(hostel.longitude) : "");
       setWhatsapp(hostel.whatsapp ?? "");
       setDescription(hostel.description ?? "");
       setServicesText(((hostel as any).services ?? []).join(", "));
@@ -70,7 +72,8 @@ export const AdminHostelForm = ({ open, onOpenChange, hostel, onSaved }: Props) 
     } else {
       setTitle(""); setCampus("main"); setRoomType("single_room");
       setAvailableRooms(1); setPeoplePerRoom(1); setRent(0); setDeposit(0);
-      setLocation(""); setWhatsapp(""); setDescription(""); setServicesText(""); setPhotos([]);
+      setLocation(""); setLatitude(""); setLongitude(""); setWhatsapp("");
+      setDescription(""); setServicesText(""); setPhotos([]);
     }
   }, [open, hostel]);
 
