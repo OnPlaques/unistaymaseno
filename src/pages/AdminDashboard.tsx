@@ -496,6 +496,18 @@ const AdminDashboard = () => {
               </div>
               <p className="text-sm"><MapPin className="mr-1 inline h-3 w-3" />{campusLabel(listingPreview.campus)} · {listingPreview.location_text}</p>
               <p className="text-sm font-bold text-primary">{formatKES(Number(listingPreview.rent))}/{listingPreview.billing_period}</p>
+              <div className="flex flex-wrap gap-2 text-xs">
+                <Badge variant="secondary">{roomTypeLabel((listingPreview as any).room_type)}</Badge>
+                <Badge variant="secondary">{(listingPreview as any).available_rooms ?? 0} rooms available</Badge>
+                <Badge variant="secondary">{(listingPreview as any).people_per_room ?? 1} per room</Badge>
+              </div>
+              {((listingPreview as any).services ?? []).length > 0 && (
+                <div className="flex flex-wrap gap-1">
+                  {((listingPreview as any).services as string[]).map((s, i) => (
+                    <Badge key={i} className="bg-muted text-muted-foreground">{s}</Badge>
+                  ))}
+                </div>
+              )}
               <p className="whitespace-pre-line text-sm text-muted-foreground">{listingPreview.description}</p>
               {listingPreview.latitude && listingPreview.longitude && (
                 <EvidenceMap pins={[{ lat: listingPreview.latitude, lng: listingPreview.longitude, label: listingPreview.title }]} />
