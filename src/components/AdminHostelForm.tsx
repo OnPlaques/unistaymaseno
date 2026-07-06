@@ -205,7 +205,17 @@ export const AdminHostelForm = ({ open, onOpenChange, hostel, onSaved }: Props) 
 
           <div className="md:col-span-2">
             <Label>Location</Label>
-            <Input value={location} onChange={(e) => setLocation(e.target.value)} placeholder="e.g. 200m from Maseno gate" />
+            <Input value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Any address, town or landmark — no distance restriction" />
+          </div>
+
+          <div>
+            <Label>Latitude (optional)</Label>
+            <Input value={latitude} onChange={(e) => setLatitude(e.target.value)} placeholder="-0.0067" />
+          </div>
+
+          <div>
+            <Label>Longitude (optional)</Label>
+            <Input value={longitude} onChange={(e) => setLongitude(e.target.value)} placeholder="34.5985" />
           </div>
 
           <div className="md:col-span-2">
