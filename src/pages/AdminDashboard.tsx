@@ -16,7 +16,7 @@ import { Textarea } from "@/components/ui/textarea";
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip as RTooltip, ResponsiveContainer, CartesianGrid,
 } from "recharts";
-import { ShieldAlert, Check, X, Eye, Download, Ban, Trash2, LogOut, MapPin, Star } from "lucide-react";
+import { ShieldAlert, Check, X, Eye, Download, Ban, Trash2, LogOut, MapPin, Star, Plus, Pencil } from "lucide-react";
 import { campusLabel, formatKES, nearestCampus } from "@/lib/unistay";
 import { downloadCSV } from "@/lib/csv";
 import { toast } from "sonner";
@@ -24,6 +24,7 @@ import type { Database } from "@/integrations/supabase/types";
 import { HostelPhoto } from "@/components/HostelPhoto";
 import { EvidenceMap } from "@/components/EvidenceMap";
 import { AdminNotificationsBell } from "@/components/AdminNotificationsBell";
+import { AdminHostelForm, roomTypeLabel } from "@/components/AdminHostelForm";
 
 type Hostel = Database["public"]["Tables"]["hostels"]["Row"];
 type Profile = Database["public"]["Tables"]["profiles"]["Row"];
@@ -55,6 +56,9 @@ const AdminDashboard = () => {
   const [rejectFor, setRejectFor] = useState<Hostel | null>(null);
   const [rejectReason, setRejectReason] = useState("");
   const [banConfirm, setBanConfirm] = useState<UserRow | null>(null);
+  const [hostelFormOpen, setHostelFormOpen] = useState(false);
+  const [hostelFormTarget, setHostelFormTarget] = useState<Hostel | null>(null);
+  const openHostelForm = (h: Hostel | null) => { setHostelFormTarget(h); setHostelFormOpen(true); };
 
   const loadAll = async () => {
     const [{ data: hs }, { data: profs }, { data: roles }, { data: revs }, { data: bks }] = await Promise.all([
@@ -286,7 +290,7 @@ const AdminDashboard = () => {
 
           {/* All Hostels */}
           <TabsContent value="hostels" className="mt-4">
-            <AllHostelsTab hostels={hostels} onChange={loadAll} onPreview={setListingPreview} landlordName={landlordName} />
+            <AllHostelsTab hostels={hostels} onChange={loadAll} onPreview={setListingPreview} onEdit={openHostelForm} onAdd={() => openHostelForm(null)} landlordName={landlordName} />
           </TabsContent>
 
           {/* All Users */}
@@ -492,6 +496,18 @@ const AdminDashboard = () => {
               </div>
               <p className="text-sm"><MapPin className="mr-1 inline h-3 w-3" />{campusLabel(listingPreview.campus)} · {listingPreview.location_text}</p>
               <p className="text-sm font-bold text-primary">{formatKES(Number(listingPreview.rent))}/{listingPreview.billing_period}</p>
+              <div className="flex flex-wrap gap-2 text-xs">
+                <Badge variant="secondary">{roomTypeLabel((listingPreview as any).room_type)}</Badge>
+                <Badge variant="secondary">{(listingPreview as any).available_rooms ?? 0} rooms available</Badge>
+                <Badge variant="secondary">{(listingPreview as any).people_per_room ?? 1} per room</Badge>
+              </div>
+              {((listingPreview as any).services ?? []).length > 0 && (
+                <div className="flex flex-wrap gap-1">
+                  {((listingPreview as any).services as string[]).map((s, i) => (
+                    <Badge key={i} className="bg-muted text-muted-foreground">{s}</Badge>
+                  ))}
+                </div>
+              )}
               <p className="whitespace-pre-line text-sm text-muted-foreground">{listingPreview.description}</p>
               {listingPreview.latitude && listingPreview.longitude && (
                 <EvidenceMap pins={[{ lat: listingPreview.latitude, lng: listingPreview.longitude, label: listingPreview.title }]} />
@@ -560,6 +576,13 @@ const AdminDashboard = () => {
           <Button onClick={() => { if (rejectFor) { decideHostel(rejectFor.id, "rejected", rejectReason); setRejectFor(null); } }} className="w-full bg-destructive hover:bg-destructive/90">Reject listing</Button>
         </DialogContent>
       </Dialog>
+
+      <AdminHostelForm
+        open={hostelFormOpen}
+        onOpenChange={setHostelFormOpen}
+        hostel={hostelFormTarget}
+        onSaved={loadAll}
+      />
     </div>
   );
 };
@@ -572,9 +595,10 @@ const Row = ({ label, value }: { label: string; value: string }) => (
 );
 
 const AllHostelsTab = ({
-  hostels, onChange, onPreview, landlordName,
+  hostels, onChange, onPreview, onEdit, onAdd, landlordName,
 }: {
-  hostels: Hostel[]; onChange: () => void; onPreview: (h: Hostel) => void; landlordName: (id: string) => string;
+  hostels: Hostel[]; onChange: () => void; onPreview: (h: Hostel) => void;
+  onEdit: (h: Hostel) => void; onAdd: () => void; landlordName: (id: string) => string;
 }) => {
   const [filter, setFilter] = useState<"all" | "approved" | "pending" | "rejected" | "flagged">("all");
   const [deleteTarget, setDeleteTarget] = useState<Hostel | null>(null);
@@ -590,10 +614,11 @@ const AllHostelsTab = ({
   };
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         {(["all","approved","pending","rejected","flagged"] as const).map(s => (
           <Badge key={s} onClick={() => setFilter(s)} className={`cursor-pointer capitalize ${filter === s ? "bg-primary" : "bg-muted text-muted-foreground hover:bg-muted/80"}`}>{s}</Badge>
         ))}
+        <Button size="sm" className="ml-auto" onClick={onAdd}><Plus className="mr-1 h-4 w-4" />Add hostel</Button>
       </div>
       <Card className="overflow-x-auto">
         <Table>
@@ -627,6 +652,7 @@ const AllHostelsTab = ({
                 <TableCell>
                   <div className="flex justify-end gap-2">
                     <Button size="sm" variant="outline" onClick={() => onPreview(h)}><Eye className="h-4 w-4" /></Button>
+                    <Button size="sm" variant="outline" onClick={() => onEdit(h)}><Pencil className="mr-1 h-4 w-4" />Edit</Button>
                     <Button size="sm" variant="destructive" onClick={() => setDeleteTarget(h)}><Trash2 className="mr-1 h-4 w-4" />Delete</Button>
                   </div>
                 </TableCell>

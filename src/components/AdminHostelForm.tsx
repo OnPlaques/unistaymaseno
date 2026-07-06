@@ -1,0 +1,248 @@
+import { useEffect, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { X, Upload, Loader2 } from "lucide-react";
+import { toast } from "sonner";
+import { CAMPUSES, type Campus } from "@/lib/unistay";
+import type { Database } from "@/integrations/supabase/types";
+import { HostelPhoto } from "@/components/HostelPhoto";
+
+type Hostel = Database["public"]["Tables"]["hostels"]["Row"];
+
+export const ROOM_TYPES: { value: string; label: string }[] = [
+  { value: "single_room", label: "Single Room" },
+  { value: "bedsitter", label: "Bedsitter" },
+  { value: "one_bedroom", label: "One Bedroom" },
+  { value: "two_bedroom", label: "Two Bedroom" },
+];
+
+export const roomTypeLabel = (v?: string | null) =>
+  ROOM_TYPES.find((r) => r.value === v)?.label ?? "—";
+
+interface Props {
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+  hostel?: Hostel | null;
+  onSaved: () => void;
+}
+
+export const AdminHostelForm = ({ open, onOpenChange, hostel, onSaved }: Props) => {
+  const { user } = useAuth();
+  const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
+
+  const [title, setTitle] = useState("");
+  const [campus, setCampus] = useState<Campus>("main");
+  const [roomType, setRoomType] = useState<string>("single_room");
+  const [availableRooms, setAvailableRooms] = useState<number>(1);
+  const [peoplePerRoom, setPeoplePerRoom] = useState<number>(1);
+  const [rent, setRent] = useState<number>(0);
+  const [deposit, setDeposit] = useState<number>(0);
+  const [location, setLocation] = useState("");
+  const [whatsapp, setWhatsapp] = useState("");
+  const [description, setDescription] = useState("");
+  const [servicesText, setServicesText] = useState("");
+  const [photos, setPhotos] = useState<string[]>([]);
+
+  useEffect(() => {
+    if (!open) return;
+    if (hostel) {
+      setTitle(hostel.title ?? "");
+      setCampus((hostel.campus as Campus) ?? "main");
+      setRoomType((hostel as any).room_type ?? "single_room");
+      setAvailableRooms((hostel as any).available_rooms ?? 1);
+      setPeoplePerRoom((hostel as any).people_per_room ?? 1);
+      setRent(Number(hostel.rent) || 0);
+      setDeposit(Number(hostel.deposit) || 0);
+      setLocation(hostel.location_text ?? "");
+      setWhatsapp(hostel.whatsapp ?? "");
+      setDescription(hostel.description ?? "");
+      setServicesText(((hostel as any).services ?? []).join(", "));
+      setPhotos(hostel.photos ?? []);
+    } else {
+      setTitle(""); setCampus("main"); setRoomType("single_room");
+      setAvailableRooms(1); setPeoplePerRoom(1); setRent(0); setDeposit(0);
+      setLocation(""); setWhatsapp(""); setDescription(""); setServicesText(""); setPhotos([]);
+    }
+  }, [open, hostel]);
+
+  const handleUpload = async (files: FileList | null) => {
+    if (!files || files.length === 0 || !user) return;
+    setUploading(true);
+    try {
+      const uploaded: string[] = [];
+      for (const file of Array.from(files)) {
+        const path = `${user.id}/${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]/g, "_")}`;
+        const { error } = await supabase.storage.from("hostel-photos").upload(path, file, {
+          cacheControl: "3600", upsert: false,
+        });
+        if (error) { toast.error(error.message); continue; }
+        const { data } = supabase.storage.from("hostel-photos").getPublicUrl(path);
+        uploaded.push(data.publicUrl);
+      }
+      setPhotos((p) => [...p, ...uploaded]);
+      if (uploaded.length) toast.success(`${uploaded.length} photo(s) uploaded`);
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const removePhoto = (i: number) => setPhotos((p) => p.filter((_, idx) => idx !== i));
+
+  const save = async () => {
+    if (!user) return;
+    if (!title.trim()) { toast.error("Title required"); return; }
+    if (rent <= 0) { toast.error("Rent must be greater than 0"); return; }
+    if (availableRooms < 0 || peoplePerRoom < 1) { toast.error("Check rooms/occupancy"); return; }
+
+    setSaving(true);
+    const services = servicesText.split(",").map((s) => s.trim()).filter(Boolean);
+    const payload: any = {
+      title: title.trim(),
+      campus,
+      room_type: roomType,
+      available_rooms: availableRooms,
+      people_per_room: peoplePerRoom,
+      rent, deposit,
+      location_text: location.trim() || null,
+      whatsapp: whatsapp.trim() || null,
+      description: description.trim() || null,
+      services,
+      photos,
+    };
+
+    let error;
+    if (hostel) {
+      ({ error } = await supabase.from("hostels").update(payload).eq("id", hostel.id));
+    } else {
+      // Admin-created listing: use admin as landlord, auto-approve.
+      payload.landlord_id = user.id;
+      payload.approval_status = "approved";
+      payload.verified = true;
+      ({ error } = await supabase.from("hostels").insert(payload));
+    }
+    setSaving(false);
+    if (error) { toast.error(error.message); return; }
+    toast.success(hostel ? "Hostel updated" : "Hostel created");
+    onOpenChange(false);
+    onSaved();
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>{hostel ? "Edit hostel" : "Add hostel"}</DialogTitle>
+        </DialogHeader>
+
+        <div className="grid gap-4 md:grid-cols-2">
+          <div className="md:col-span-2">
+            <Label>Title</Label>
+            <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Sunrise Hostel" />
+          </div>
+
+          <div>
+            <Label>Campus</Label>
+            <Select value={campus} onValueChange={(v) => setCampus(v as Campus)}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {CAMPUSES.map((c) => <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div>
+            <Label>Room type</Label>
+            <Select value={roomType} onValueChange={setRoomType}>
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {ROOM_TYPES.map((r) => <SelectItem key={r.value} value={r.value}>{r.label}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div>
+            <Label>Available rooms</Label>
+            <Input type="number" min={0} value={availableRooms}
+              onChange={(e) => setAvailableRooms(parseInt(e.target.value) || 0)} />
+          </div>
+
+          <div>
+            <Label>People per room</Label>
+            <Input type="number" min={1} value={peoplePerRoom}
+              onChange={(e) => setPeoplePerRoom(parseInt(e.target.value) || 1)} />
+          </div>
+
+          <div>
+            <Label>Rent (KES)</Label>
+            <Input type="number" min={0} value={rent}
+              onChange={(e) => setRent(parseFloat(e.target.value) || 0)} />
+          </div>
+
+          <div>
+            <Label>Deposit (KES)</Label>
+            <Input type="number" min={0} value={deposit}
+              onChange={(e) => setDeposit(parseFloat(e.target.value) || 0)} />
+          </div>
+
+          <div className="md:col-span-2">
+            <Label>Location</Label>
+            <Input value={location} onChange={(e) => setLocation(e.target.value)} placeholder="e.g. 200m from Maseno gate" />
+          </div>
+
+          <div className="md:col-span-2">
+            <Label>WhatsApp (with country code, digits only)</Label>
+            <Input value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} placeholder="2547XXXXXXXX" />
+          </div>
+
+          <div className="md:col-span-2">
+            <Label>Services (comma separated)</Label>
+            <Input value={servicesText} onChange={(e) => setServicesText(e.target.value)}
+              placeholder="WiFi, Water 24/7, Security, Laundry" />
+          </div>
+
+          <div className="md:col-span-2">
+            <Label>Description</Label>
+            <Textarea rows={5} value={description} onChange={(e) => setDescription(e.target.value)}
+              placeholder="House description — room details, rules, features…" />
+          </div>
+
+          <div className="md:col-span-2">
+            <Label>Photos</Label>
+            <div className="mt-2 grid grid-cols-3 gap-2 md:grid-cols-4">
+              {photos.map((p, i) => (
+                <div key={i} className="group relative overflow-hidden rounded-lg border">
+                  <HostelPhoto src={p} alt="" className="h-24 w-full object-cover" />
+                  <button
+                    onClick={() => removePhoto(i)}
+                    className="absolute right-1 top-1 rounded-full bg-destructive p-1 text-destructive-foreground opacity-0 transition-opacity group-hover:opacity-100"
+                    aria-label="Remove photo"
+                  ><X className="h-3 w-3" /></button>
+                </div>
+              ))}
+              <label className="flex h-24 cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed text-xs text-muted-foreground hover:bg-muted/50">
+                {uploading ? <Loader2 className="h-5 w-5 animate-spin" /> : <><Upload className="mb-1 h-5 w-5" />Upload</>}
+                <input type="file" accept="image/*" multiple className="hidden"
+                  onChange={(e) => handleUpload(e.target.files)} />
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div className="flex justify-end gap-2 pt-2">
+          <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+          <Button onClick={save} disabled={saving}>
+            {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            {hostel ? "Save changes" : "Create hostel"}
+          </Button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+};

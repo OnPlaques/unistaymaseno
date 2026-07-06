@@ -205,6 +205,7 @@ export type Database = {
         Row: {
           amenities: string[]
           approval_status: Database["public"]["Enums"]["approval_status"]
+          available_rooms: number
           billing_period: Database["public"]["Enums"]["billing_period"]
           campus: Database["public"]["Enums"]["campus"]
           created_at: string
@@ -217,8 +218,11 @@ export type Database = {
           latitude: number | null
           location_text: string | null
           longitude: number | null
+          people_per_room: number
           photos: string[]
           rent: number
+          room_type: string | null
+          services: string[]
           status: Database["public"]["Enums"]["hostel_status"]
           title: string
           updated_at: string
@@ -228,6 +232,7 @@ export type Database = {
         Insert: {
           amenities?: string[]
           approval_status?: Database["public"]["Enums"]["approval_status"]
+          available_rooms?: number
           billing_period?: Database["public"]["Enums"]["billing_period"]
           campus: Database["public"]["Enums"]["campus"]
           created_at?: string
@@ -240,8 +245,11 @@ export type Database = {
           latitude?: number | null
           location_text?: string | null
           longitude?: number | null
+          people_per_room?: number
           photos?: string[]
           rent: number
+          room_type?: string | null
+          services?: string[]
           status?: Database["public"]["Enums"]["hostel_status"]
           title: string
           updated_at?: string
@@ -251,6 +259,7 @@ export type Database = {
         Update: {
           amenities?: string[]
           approval_status?: Database["public"]["Enums"]["approval_status"]
+          available_rooms?: number
           billing_period?: Database["public"]["Enums"]["billing_period"]
           campus?: Database["public"]["Enums"]["campus"]
           created_at?: string
@@ -263,8 +272,11 @@ export type Database = {
           latitude?: number | null
           location_text?: string | null
           longitude?: number | null
+          people_per_room?: number
           photos?: string[]
           rent?: number
+          room_type?: string | null
+          services?: string[]
           status?: Database["public"]["Enums"]["hostel_status"]
           title?: string
           updated_at?: string
@@ -277,6 +289,7 @@ export type Database = {
         Row: {
           amenities: string[]
           approval_status: Database["public"]["Enums"]["approval_status"]
+          available_rooms: number
           billing_period: Database["public"]["Enums"]["billing_period"]
           campus: Database["public"]["Enums"]["campus"]
           created_at: string
@@ -288,8 +301,11 @@ export type Database = {
           latitude: number | null
           location_text: string | null
           longitude: number | null
+          people_per_room: number
           photos: string[]
           rent: number
+          room_type: string | null
+          services: string[]
           status: Database["public"]["Enums"]["hostel_status"]
           title: string
           updated_at: string
@@ -298,6 +314,7 @@ export type Database = {
         Insert: {
           amenities?: string[]
           approval_status: Database["public"]["Enums"]["approval_status"]
+          available_rooms?: number
           billing_period: Database["public"]["Enums"]["billing_period"]
           campus: Database["public"]["Enums"]["campus"]
           created_at: string
@@ -309,8 +326,11 @@ export type Database = {
           latitude?: number | null
           location_text?: string | null
           longitude?: number | null
+          people_per_room?: number
           photos?: string[]
           rent: number
+          room_type?: string | null
+          services?: string[]
           status: Database["public"]["Enums"]["hostel_status"]
           title: string
           updated_at: string
@@ -319,6 +339,7 @@ export type Database = {
         Update: {
           amenities?: string[]
           approval_status?: Database["public"]["Enums"]["approval_status"]
+          available_rooms?: number
           billing_period?: Database["public"]["Enums"]["billing_period"]
           campus?: Database["public"]["Enums"]["campus"]
           created_at?: string
@@ -330,8 +351,11 @@ export type Database = {
           latitude?: number | null
           location_text?: string | null
           longitude?: number | null
+          people_per_room?: number
           photos?: string[]
           rent?: number
+          room_type?: string | null
+          services?: string[]
           status?: Database["public"]["Enums"]["hostel_status"]
           title?: string
           updated_at?: string
