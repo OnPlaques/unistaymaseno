@@ -54,10 +54,17 @@ export const BookingRequestModal = ({ open, onOpenChange, hostelId, hostelTitle,
               <Phone className="mr-2 h-4 w-4" />Call Landlord
             </a>
           </Button>
-          <Button asChild variant="outline" disabled={!waNumber}>
-            <a href={waNumber ? `https://wa.me/${waNumber}?text=${msg}` : "#"} target="_blank" rel="noopener noreferrer">
-              <MessageCircle className="mr-2 h-4 w-4" />WhatsApp Landlord
-            </a>
+          <Button
+            variant="outline"
+            disabled={!waNumber}
+            onClick={() => {
+              if (!waNumber) return;
+              const url = `https://wa.me/${waNumber}?text=${msg}`;
+              const w = window.open(url, "_blank", "noopener,noreferrer");
+              if (!w) { try { window.top!.location.href = url; } catch { window.location.href = url; } }
+            }}
+          >
+            <MessageCircle className="mr-2 h-4 w-4" />WhatsApp Landlord
           </Button>
         </div>
         {!phone && !waNumber && (
