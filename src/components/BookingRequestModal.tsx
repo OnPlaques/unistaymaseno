@@ -60,8 +60,8 @@ export const BookingRequestModal = ({ open, onOpenChange, hostelId, hostelTitle,
             onClick={() => {
               if (!waNumber) return;
               const url = `https://wa.me/${waNumber}?text=${msg}`;
-              const w = window.open(url, "_blank", "noopener,noreferrer");
-              if (!w) { try { window.top!.location.href = url; } catch { window.location.href = url; } }
+              try { (window.top ?? window).location.href = url; }
+              catch { window.location.href = url; }
             }}
           >
             <MessageCircle className="mr-2 h-4 w-4" />WhatsApp Landlord
