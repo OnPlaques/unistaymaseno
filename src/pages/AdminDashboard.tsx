@@ -576,9 +576,10 @@ const Row = ({ label, value }: { label: string; value: string }) => (
 );
 
 const AllHostelsTab = ({
-  hostels, onChange, onPreview, landlordName,
+  hostels, onChange, onPreview, onEdit, onAdd, landlordName,
 }: {
-  hostels: Hostel[]; onChange: () => void; onPreview: (h: Hostel) => void; landlordName: (id: string) => string;
+  hostels: Hostel[]; onChange: () => void; onPreview: (h: Hostel) => void;
+  onEdit: (h: Hostel) => void; onAdd: () => void; landlordName: (id: string) => string;
 }) => {
   const [filter, setFilter] = useState<"all" | "approved" | "pending" | "rejected" | "flagged">("all");
   const [deleteTarget, setDeleteTarget] = useState<Hostel | null>(null);
