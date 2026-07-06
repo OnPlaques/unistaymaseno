@@ -633,6 +633,7 @@ const AllHostelsTab = ({
                 <TableCell>
                   <div className="flex justify-end gap-2">
                     <Button size="sm" variant="outline" onClick={() => onPreview(h)}><Eye className="h-4 w-4" /></Button>
+                    <Button size="sm" variant="outline" onClick={() => onEdit(h)}><Pencil className="mr-1 h-4 w-4" />Edit</Button>
                     <Button size="sm" variant="destructive" onClick={() => setDeleteTarget(h)}><Trash2 className="mr-1 h-4 w-4" />Delete</Button>
                   </div>
                 </TableCell>
