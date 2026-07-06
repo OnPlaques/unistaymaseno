@@ -16,7 +16,7 @@ import { Textarea } from "@/components/ui/textarea";
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip as RTooltip, ResponsiveContainer, CartesianGrid,
 } from "recharts";
-import { ShieldAlert, Check, X, Eye, Download, Ban, Trash2, LogOut, MapPin, Star } from "lucide-react";
+import { ShieldAlert, Check, X, Eye, Download, Ban, Trash2, LogOut, MapPin, Star, Plus, Pencil } from "lucide-react";
 import { campusLabel, formatKES, nearestCampus } from "@/lib/unistay";
 import { downloadCSV } from "@/lib/csv";
 import { toast } from "sonner";
@@ -24,6 +24,7 @@ import type { Database } from "@/integrations/supabase/types";
 import { HostelPhoto } from "@/components/HostelPhoto";
 import { EvidenceMap } from "@/components/EvidenceMap";
 import { AdminNotificationsBell } from "@/components/AdminNotificationsBell";
+import { AdminHostelForm, roomTypeLabel } from "@/components/AdminHostelForm";
 
 type Hostel = Database["public"]["Tables"]["hostels"]["Row"];
 type Profile = Database["public"]["Tables"]["profiles"]["Row"];
