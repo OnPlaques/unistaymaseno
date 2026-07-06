@@ -108,6 +108,11 @@ export const AdminHostelForm = ({ open, onOpenChange, hostel, onSaved }: Props) 
 
     setSaving(true);
     const services = servicesText.split(",").map((s) => s.trim()).filter(Boolean);
+    const lat = latitude.trim() === "" ? null : parseFloat(latitude);
+    const lng = longitude.trim() === "" ? null : parseFloat(longitude);
+    if ((lat !== null && Number.isNaN(lat)) || (lng !== null && Number.isNaN(lng))) {
+      toast.error("Latitude and longitude must be numbers"); setSaving(false); return;
+    }
     const payload: any = {
       title: title.trim(),
       campus,
@@ -116,6 +121,8 @@ export const AdminHostelForm = ({ open, onOpenChange, hostel, onSaved }: Props) 
       people_per_room: peoplePerRoom,
       rent, deposit,
       location_text: location.trim() || null,
+      latitude: lat,
+      longitude: lng,
       whatsapp: whatsapp.trim() || null,
       description: description.trim() || null,
       services,
