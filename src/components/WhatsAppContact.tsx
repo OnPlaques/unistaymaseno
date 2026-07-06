@@ -38,8 +38,8 @@ export const WhatsAppContact = ({ phone, message, className, label = "Chat on Wh
         className="w-full bg-success text-success-foreground hover:opacity-90"
         onClick={() => {
           const url = waLink(phone, message);
-          const w = window.open(url, "_blank", "noopener,noreferrer");
-          if (!w) { try { window.top!.location.href = url; } catch { window.location.href = url; } }
+          try { (window.top ?? window).location.href = url; }
+          catch { window.location.href = url; }
         }}
       >
         <MessageCircle className="mr-2 h-4 w-4" />{label}
