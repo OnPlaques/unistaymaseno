@@ -290,7 +290,7 @@ const AdminDashboard = () => {
 
           {/* All Hostels */}
           <TabsContent value="hostels" className="mt-4">
-            <AllHostelsTab hostels={hostels} onChange={loadAll} onPreview={setListingPreview} landlordName={landlordName} />
+            <AllHostelsTab hostels={hostels} onChange={loadAll} onPreview={setListingPreview} onEdit={openHostelForm} onAdd={() => openHostelForm(null)} landlordName={landlordName} />
           </TabsContent>
 
           {/* All Users */}
