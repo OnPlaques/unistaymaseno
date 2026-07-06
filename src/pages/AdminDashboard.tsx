@@ -56,6 +56,9 @@ const AdminDashboard = () => {
   const [rejectFor, setRejectFor] = useState<Hostel | null>(null);
   const [rejectReason, setRejectReason] = useState("");
   const [banConfirm, setBanConfirm] = useState<UserRow | null>(null);
+  const [hostelFormOpen, setHostelFormOpen] = useState(false);
+  const [hostelFormTarget, setHostelFormTarget] = useState<Hostel | null>(null);
+  const openHostelForm = (h: Hostel | null) => { setHostelFormTarget(h); setHostelFormOpen(true); };
 
   const loadAll = async () => {
     const [{ data: hs }, { data: profs }, { data: roles }, { data: revs }, { data: bks }] = await Promise.all([
