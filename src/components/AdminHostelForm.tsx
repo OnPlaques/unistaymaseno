@@ -45,6 +45,8 @@ export const AdminHostelForm = ({ open, onOpenChange, hostel, onSaved }: Props) 
   const [rent, setRent] = useState<number>(0);
   const [deposit, setDeposit] = useState<number>(0);
   const [location, setLocation] = useState("");
+  const [latitude, setLatitude] = useState<string>("");
+  const [longitude, setLongitude] = useState<string>("");
   const [whatsapp, setWhatsapp] = useState("");
   const [description, setDescription] = useState("");
   const [servicesText, setServicesText] = useState("");
@@ -61,6 +63,8 @@ export const AdminHostelForm = ({ open, onOpenChange, hostel, onSaved }: Props) 
       setRent(Number(hostel.rent) || 0);
       setDeposit(Number(hostel.deposit) || 0);
       setLocation(hostel.location_text ?? "");
+      setLatitude(hostel.latitude != null ? String(hostel.latitude) : "");
+      setLongitude(hostel.longitude != null ? String(hostel.longitude) : "");
       setWhatsapp(hostel.whatsapp ?? "");
       setDescription(hostel.description ?? "");
       setServicesText(((hostel as any).services ?? []).join(", "));
@@ -68,7 +72,8 @@ export const AdminHostelForm = ({ open, onOpenChange, hostel, onSaved }: Props) 
     } else {
       setTitle(""); setCampus("main"); setRoomType("single_room");
       setAvailableRooms(1); setPeoplePerRoom(1); setRent(0); setDeposit(0);
-      setLocation(""); setWhatsapp(""); setDescription(""); setServicesText(""); setPhotos([]);
+      setLocation(""); setLatitude(""); setLongitude(""); setWhatsapp("");
+      setDescription(""); setServicesText(""); setPhotos([]);
     }
   }, [open, hostel]);
 
@@ -103,6 +108,11 @@ export const AdminHostelForm = ({ open, onOpenChange, hostel, onSaved }: Props) 
 
     setSaving(true);
     const services = servicesText.split(",").map((s) => s.trim()).filter(Boolean);
+    const lat = latitude.trim() === "" ? null : parseFloat(latitude);
+    const lng = longitude.trim() === "" ? null : parseFloat(longitude);
+    if ((lat !== null && Number.isNaN(lat)) || (lng !== null && Number.isNaN(lng))) {
+      toast.error("Latitude and longitude must be numbers"); setSaving(false); return;
+    }
     const payload: any = {
       title: title.trim(),
       campus,
@@ -111,6 +121,8 @@ export const AdminHostelForm = ({ open, onOpenChange, hostel, onSaved }: Props) 
       people_per_room: peoplePerRoom,
       rent, deposit,
       location_text: location.trim() || null,
+      latitude: lat,
+      longitude: lng,
       whatsapp: whatsapp.trim() || null,
       description: description.trim() || null,
       services,
@@ -193,7 +205,17 @@ export const AdminHostelForm = ({ open, onOpenChange, hostel, onSaved }: Props) 
 
           <div className="md:col-span-2">
             <Label>Location</Label>
-            <Input value={location} onChange={(e) => setLocation(e.target.value)} placeholder="e.g. 200m from Maseno gate" />
+            <Input value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Any address, town or landmark — no distance restriction" />
+          </div>
+
+          <div>
+            <Label>Latitude (optional)</Label>
+            <Input value={latitude} onChange={(e) => setLatitude(e.target.value)} placeholder="-0.0067" />
+          </div>
+
+          <div>
+            <Label>Longitude (optional)</Label>
+            <Input value={longitude} onChange={(e) => setLongitude(e.target.value)} placeholder="34.5985" />
           </div>
 
           <div className="md:col-span-2">
