@@ -7,6 +7,9 @@ import { campusLabel, formatKES } from "@/lib/unistay";
 import type { Database } from "@/integrations/supabase/types";
 import { HostelPhoto } from "@/components/HostelPhoto";
 import { FavoriteButton } from "@/components/FavoriteButton";
+import { LockedField } from "@/components/LockedField";
+import { useAuth } from "@/contexts/AuthContext";
+import { usePremium } from "@/hooks/usePremium";
 
 type Hostel = Database["public"]["Tables"]["hostels"]["Row"] & { is_full?: boolean | null };
 
