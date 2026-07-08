@@ -189,6 +189,7 @@ const AdminDashboard = () => {
             <TabsTrigger value="users">All Users</TabsTrigger>
             <TabsTrigger value="reviews">Reviews ({reviews.length})</TabsTrigger>
             <TabsTrigger value="bookings">Bookings ({bookings.length})</TabsTrigger>
+            <TabsTrigger value="payments"><DollarSign className="mr-1 h-3.5 w-3.5" />Payments</TabsTrigger>
             <TabsTrigger value="analytics"><BarChart3 className="mr-1 h-3.5 w-3.5" />Analytics</TabsTrigger>
             <TabsTrigger value="reports">Reports</TabsTrigger>
           </TabsList>
