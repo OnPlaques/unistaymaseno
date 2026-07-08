@@ -23,6 +23,7 @@ type Hostel = Omit<Database["public"]["Tables"]["hostels"]["Row"], "whatsapp"> &
 const Index = () => {
   const { role, loading: authLoading } = useAuth();
   const [campus, setCampus] = useState<Campus | "all">("all");
+  const [billingPeriod, setBillingPeriod] = useState<"monthly" | "semester">("monthly");
   const [q, setQ] = useState("");
   const [hostels, setHostels] = useState<Hostel[]>([]);
   const [ratings, setRatings] = useState<Record<string, { avg: number; count: number }>>({});
@@ -36,9 +37,24 @@ const Index = () => {
     document.title = "UNISTAY — Verified hostels & roommates for Maseno University";
   }, []);
 
+  // Reset price bounds when switching billing period so semester presets don't collide with monthly inputs.
   useEffect(() => {
-    let qb = (supabase as any).from("hostels_public").select("*").eq("approval_status", "approved").order("created_at", { ascending: false });
+    setMinPrice("");
+    setMaxPrice("");
+  }, [billingPeriod]);
+
+  useEffect(() => {
+    let qb = (supabase as any)
+      .from("hostels_public")
+      .select("*")
+      .eq("approval_status", "approved")
+      .eq("billing_period", billingPeriod)
+      .order("created_at", { ascending: false });
     if (campus !== "all") qb = qb.eq("campus", campus);
+    const minN = minPrice ? Number(minPrice) : NaN;
+    const maxN = maxPrice ? Number(maxPrice) : NaN;
+    if (!Number.isNaN(minN)) qb = qb.gte("rent", minN);
+    if (!Number.isNaN(maxN)) qb = qb.lte("rent", maxN);
     qb.then(async ({ data }: any) => {
       const list = data ?? [];
       setHostels(list);
@@ -65,7 +81,7 @@ const Index = () => {
         setRatings({});
       }
     });
-  }, [campus]);
+  }, [campus, billingPeriod, minPrice, maxPrice]);
 
   const priceMin = minPrice ? Number(minPrice) : 0;
   const priceMax = maxPrice ? Number(maxPrice) : Infinity;
