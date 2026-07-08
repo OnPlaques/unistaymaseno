@@ -83,14 +83,10 @@ const Index = () => {
     });
   }, [campus, billingPeriod, minPrice, maxPrice]);
 
-  const priceMin = minPrice ? Number(minPrice) : 0;
-  const priceMax = maxPrice ? Number(maxPrice) : Infinity;
+  // Rent filtering is applied server-side (see the effect above). Only search + full-sort here.
   const filtered = hostels
     .filter((h) => {
-      const matchesSearch = !q || h.title.toLowerCase().includes(q.toLowerCase()) || h.location_text?.toLowerCase().includes(q.toLowerCase());
-      const rent = Number(h.rent);
-      const matchesPrice = rent >= priceMin && rent <= priceMax;
-      return matchesSearch && matchesPrice;
+      return !q || h.title.toLowerCase().includes(q.toLowerCase()) || h.location_text?.toLowerCase().includes(q.toLowerCase());
     })
     .sort((a, b) => Number((a as any).is_full ?? false) - Number((b as any).is_full ?? false));
 
