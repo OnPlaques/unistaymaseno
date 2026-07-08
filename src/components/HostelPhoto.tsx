@@ -1,17 +1,39 @@
+import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 
-// Extracts the storage object path from either a stored public URL or a raw path
-function toObjectPath(input: string): string {
-  if (!input) return input;
-  const m = input.match(/\/object\/(?:public|sign)\/hostel-photos\/([^?]+)/);
-  if (m) return decodeURIComponent(m[1]);
-  return input.replace(/^hostel-photos\//, "");
+type ResolvedSource = { bucket: "hostel-photos" | "hostel-media"; path: string };
+
+function resolveSource(input: string): ResolvedSource {
+  // Admin uploads: full public URL for hostel-photos
+  const pub = input.match(/\/object\/(?:public|sign)\/hostel-photos\/([^?]+)/);
+  if (pub) return { bucket: "hostel-photos", path: decodeURIComponent(pub[1]) };
+
+  // Landlord uploads (or explicit hostel-media URL)
+  const media = input.match(/\/object\/(?:public|sign)\/hostel-media\/([^?]+)/);
+  if (media) return { bucket: "hostel-media", path: decodeURIComponent(media[1]) };
+
+  // Raw storage key. Prefix hints:
+  if (input.startsWith("hostel-media/")) {
+    return { bucket: "hostel-media", path: input.slice("hostel-media/".length) };
+  }
+  if (input.startsWith("hostel-photos/")) {
+    return { bucket: "hostel-photos", path: input.slice("hostel-photos/".length) };
+  }
+  // Landlord onboarding stores keys like `<uid>/photos/<ts>.ext` in the (private) hostel-media bucket.
+  if (/\/(photos|videos)\//.test(input)) {
+    return { bucket: "hostel-media", path: input };
+  }
+  // Fallback: assume legacy hostel-photos
+  return { bucket: "hostel-photos", path: input };
 }
 
+// Sync resolver — only returns a URL when the underlying bucket is public.
+// For private buckets (hostel-media) callers must use <HostelPhoto/> which signs the URL.
 export function getHostelPhotoUrl(src?: string | null): string | null {
   if (!src) return null;
-  const path = toObjectPath(src);
-  const { data } = supabase.storage.from("hostel-photos").getPublicUrl(path);
+  const { bucket, path } = resolveSource(src);
+  if (bucket === "hostel-media") return null;
+  const { data } = supabase.storage.from(bucket).getPublicUrl(path);
   return data.publicUrl;
 }
 
@@ -20,7 +42,28 @@ interface Props extends React.ImgHTMLAttributes<HTMLImageElement> {
 }
 
 export function HostelPhoto({ src, alt = "", ...rest }: Props) {
-  const url = getHostelPhotoUrl(src);
+  const [url, setUrl] = useState<string | null>(() => {
+    if (!src) return null;
+    const { bucket, path } = resolveSource(src);
+    if (bucket === "hostel-media") return null;
+    return supabase.storage.from(bucket).getPublicUrl(path).data.publicUrl;
+  });
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!src) { setUrl(null); return; }
+    const { bucket, path } = resolveSource(src);
+    if (bucket === "hostel-photos") {
+      setUrl(supabase.storage.from(bucket).getPublicUrl(path).data.publicUrl);
+      return;
+    }
+    // Private bucket — sign for 1 hour
+    supabase.storage.from(bucket).createSignedUrl(path, 60 * 60).then(({ data }) => {
+      if (!cancelled) setUrl(data?.signedUrl ?? null);
+    });
+    return () => { cancelled = true; };
+  }, [src]);
+
   if (!url) return <div className="h-full w-full bg-muted" aria-label={alt} />;
   return <img src={url} alt={alt} {...rest} />;
 }
