@@ -17,12 +17,12 @@ export const formatKES = (n: number) =>
  * form (no leading `+`) that wa.me and tel: links understand. Keeps the shape
  * consistent everywhere we render a call/WhatsApp anchor.
  */
-export function formatKenyanPhone(phone: string | null | undefined): string {
-  if (!phone) return "";
-  const digits = phone.replace(/\D/g, "");
-  if (digits.startsWith("254")) return digits;
-  if (digits.startsWith("0")) return "254" + digits.slice(1);
-  if (digits.startsWith("7") || digits.startsWith("1")) return "254" + digits;
+export function formatKenyanPhone(phone: string): string {
+  if (!phone) return '';
+  const digits = phone.replace(/\D/g, '');
+  if (digits.startsWith('254')) return digits;
+  if (digits.startsWith('0')) return '254' + digits.slice(1);
+  if (digits.startsWith('7') || digits.startsWith('1')) return '254' + digits;
   return digits;
 }
 
@@ -34,8 +34,12 @@ export function displayKenyanPhone(phone: string | null | undefined): string {
   return `+254 ${rest.slice(0, 3)} ${rest.slice(3, 6)} ${rest.slice(6)}`.trim();
 }
 
-export const waLink = (phone: string, message: string) =>
-  `https://wa.me/${formatKenyanPhone(phone)}?text=${encodeURIComponent(message)}`;
+export function waLink(phone: string, message?: string): string {
+  const digits = formatKenyanPhone(phone);
+  if (!digits) return '#';
+  const encoded = message ? encodeURIComponent(message) : '';
+  return `https://wa.me/${digits}${encoded ? `?text=${encoded}` : ''}`;
+}
 
 export const telLink = (phone: string) => `tel:+${formatKenyanPhone(phone)}`;
 
