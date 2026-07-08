@@ -112,6 +112,18 @@ const HostelDetail = () => {
   );
 
   const total = Number(h.rent) + Number(h.deposit ?? 0);
+
+  // Free students see a friendly full-page paywall instead of the details.
+  if (locked && user) {
+    return (
+      <div className="min-h-screen bg-background">
+        <Header />
+        <PremiumGate />
+      </div>
+    );
+  }
+
+
   
 
   return (
