@@ -18,6 +18,7 @@ import { Search, Users, ShieldCheck, Sparkles, ArrowRight, LayoutGrid, Map as Ma
 import { useAuth } from "@/contexts/AuthContext";
 import { Skeleton } from "@/components/ui/skeleton";
 import { HostelsMap } from "@/components/HostelsMap";
+import { PremiumBanner } from "@/components/PremiumBanner";
 
 type Hostel = Omit<Database["public"]["Tables"]["hostels"]["Row"], "whatsapp"> & { whatsapp?: string | null };
 
