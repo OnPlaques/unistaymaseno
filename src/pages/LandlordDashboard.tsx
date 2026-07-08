@@ -317,6 +317,15 @@ const LandlordDashboard = () => {
           </Tabs>
         </div>
       </div>
+      {payFor && (
+        <ListingFeeModal
+          open={!!payFor}
+          onOpenChange={(o) => !o && setPayFor(null)}
+          hostelId={payFor.id}
+          hostelTitle={payFor.title}
+          onSubmitted={() => { setPayFor(null); load(); }}
+        />
+      )}
     </div>
   );
 };
