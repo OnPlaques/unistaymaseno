@@ -18,6 +18,10 @@ import { Campus, campusLabel, CAMPUSES, telLink, waLink, maskPhone } from "@/lib
 import { Lock, Phone, MessageCircle, Sparkles, Users, MapPin, User as UserIcon, AlertCircle } from "lucide-react";
 import { toast } from "sonner";
 import type { Database } from "@/integrations/supabase/types";
+import { PremiumBanner } from "@/components/PremiumBanner";
+import { PremiumUpgradeModal } from "@/components/PremiumUpgradeModal";
+import { usePremium } from "@/hooks/usePremium";
+import { STUDENT_PREMIUM_PRICE } from "@/lib/payments";
 
 const MATCH_THRESHOLD = 75;
 
