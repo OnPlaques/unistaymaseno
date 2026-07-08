@@ -69,12 +69,13 @@ const StudentDashboard = () => {
     toast.success("Profile updated");
   };
 
-  // Stub subscription state until billing is wired up.
-  const subscription = useMemo(() => ({
-    plan: "Free" as "Free" | "Premium",
-    daysLeft: 0,
-    active: false,
-  }), []);
+  const { isPremium, daysLeft, refresh: refreshPremium } = usePremium();
+  const [upgradeOpen, setUpgradeOpen] = useState(false);
+  const subscription = {
+    plan: isPremium ? ("Premium" as const) : ("Free" as const),
+    daysLeft,
+    active: isPremium,
+  };
 
   const complete = !!campus && !!gender;
 
