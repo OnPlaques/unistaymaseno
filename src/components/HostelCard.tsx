@@ -56,8 +56,15 @@ export const HostelCard = ({ h, rating }: { h: Hostel; rating?: { avg: number; c
         </div>
         <div className="flex items-end justify-between pt-1">
           <div>
-            <div className="text-lg font-extrabold text-primary">{formatKES(Number(h.rent))}</div>
-            <div className="text-[11px] text-muted-foreground">/{h.billing_period}</div>
+            <div className="text-lg font-extrabold text-primary">
+              {formatKES(Number(h.rent))}
+              <span className="ml-1 text-xs font-semibold text-muted-foreground">
+                /{h.billing_period === "semester" ? "semester" : "month"}
+              </span>
+            </div>
+            <div className="text-[11px] uppercase tracking-wider text-muted-foreground">
+              {h.billing_period === "semester" ? "Billed per semester" : "Billed monthly"}
+            </div>
           </div>
           <div className="rounded-lg bg-secondary px-2.5 py-1 text-right">
             <div className="text-[10px] uppercase tracking-wider text-muted-foreground">Move-in</div>
