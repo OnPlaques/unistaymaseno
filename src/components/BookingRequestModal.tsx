@@ -14,9 +14,10 @@ type Props = {
   studentId: string;
   whatsapp: string | null;
   onCreated?: () => void;
+  onContact?: () => void;
 };
 
-export const BookingRequestModal = ({ open, onOpenChange, hostelId, hostelTitle, landlordId, studentId, whatsapp, onCreated }: Props) => {
+export const BookingRequestModal = ({ open, onOpenChange, hostelId, hostelTitle, landlordId, studentId, whatsapp, onCreated, onContact }: Props) => {
   const [phone, setPhone] = useState<string | null>(null);
 
   useEffect(() => {
@@ -50,7 +51,7 @@ export const BookingRequestModal = ({ open, onOpenChange, hostelId, hostelTitle,
         </p>
         <div className="grid gap-2">
           <Button asChild className="bg-gradient-primary" disabled={!phone}>
-            <a href={phone ? `tel:${phone}` : "#"}>
+            <a href={phone ? `tel:${phone}` : "#"} onClick={() => onContact?.()}>
               <Phone className="mr-2 h-4 w-4" />Call Landlord
             </a>
           </Button>
@@ -59,6 +60,7 @@ export const BookingRequestModal = ({ open, onOpenChange, hostelId, hostelTitle,
             disabled={!waNumber}
             onClick={() => {
               if (!waNumber) return;
+              onContact?.();
               const url = `https://wa.me/${waNumber}?text=${msg}`;
               try { (window.top ?? window).location.href = url; }
               catch { window.location.href = url; }
