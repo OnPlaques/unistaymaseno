@@ -260,19 +260,31 @@ const MatchCard = ({ p, score, hasMine }: { p: Card; score: number; hasMine: boo
           </Button>
         </div>
       ) : phone || whatsapp ? (
-        <div className="grid grid-cols-2 gap-2">
-          {phone && (
-            <Button asChild variant="outline" className="w-full">
-              <a href={telLink(phone)}><Phone className="mr-2 h-4 w-4" />Call</a>
-            </Button>
-          )}
-          {whatsapp && (
-            <Button asChild className="w-full bg-success hover:bg-success/90">
-              <a href={waLink(whatsapp, "Hi! We matched on UniStay roommate finder.")} target="_blank" rel="noopener noreferrer">
-                <MessageCircle className="mr-2 h-4 w-4" />WhatsApp
+        <div className="space-y-2">
+          <div className="grid grid-cols-2 gap-2">
+            {phone && (
+              <a
+                href={telLink(phone)}
+                target="_self"
+                className="flex min-h-[48px] items-center justify-center gap-2 rounded-md border border-input bg-background px-3 text-sm font-medium hover:bg-accent"
+              >
+                <Phone className="h-4 w-4" />Call
               </a>
-            </Button>
-          )}
+            )}
+            {whatsapp && (
+              <a
+                href={waLink(whatsapp, "Hi! We matched on UniStay roommate finder.")}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex min-h-[48px] items-center justify-center gap-2 rounded-md bg-success px-3 text-sm font-medium text-success-foreground hover:bg-success/90"
+              >
+                <MessageCircle className="h-4 w-4" />WhatsApp
+              </a>
+            )}
+          </div>
+          <p className="text-center text-xs text-muted-foreground select-all">
+            {displayKenyanPhone(phone || whatsapp)}
+          </p>
         </div>
       ) : (
         <Button onClick={reveal} disabled={loading} className="w-full bg-gradient-primary">
