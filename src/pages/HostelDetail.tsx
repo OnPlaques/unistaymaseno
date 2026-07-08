@@ -13,6 +13,8 @@ import { MapPin, ShieldCheck, ArrowLeft, Check } from "lucide-react";
 import { HostelPhoto } from "@/components/HostelPhoto";
 import { HostelReviews } from "@/components/HostelReviews";
 import { BookingRequestModal } from "@/components/BookingRequestModal";
+import { FavoriteButton } from "@/components/FavoriteButton";
+import { pushRecentlyViewed, pushContactedLandlord } from "@/lib/localTracking";
 import { toast } from "sonner";
 
 type Hostel = Database["public"]["Tables"]["hostels"]["Row"];
@@ -58,6 +60,19 @@ const HostelDetail = () => {
       loadBooking();
     })();
   }, [id, loadBooking]);
+
+  // Track recently viewed on the device once the hostel loads.
+  useEffect(() => {
+    if (!h) return;
+    pushRecentlyViewed({
+      id: h.id,
+      title: h.title,
+      photo: h.photos?.[0] ?? null,
+      campus: h.campus,
+      rent: Number(h.rent),
+      billing_period: h.billing_period,
+    });
+  }, [h?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const confirmAgreed = async () => {
     if (!booking) return;
@@ -151,7 +166,10 @@ const HostelDetail = () => {
                 }>{h.status}</Badge>
                 {h.verified && <Badge className="gap-1 bg-primary"><ShieldCheck className="h-3 w-3" />Verified</Badge>}
               </div>
-              <h1 className="text-3xl font-extrabold">{h.title}</h1>
+              <div className="flex items-start justify-between gap-3">
+                <h1 className="text-3xl font-extrabold">{h.title}</h1>
+                <FavoriteButton hostelId={h.id} />
+              </div>
               <p className="flex items-center gap-1 text-muted-foreground"><MapPin className="h-4 w-4" />{campusLabel(h.campus)}{h.location_text ? ` · ${h.location_text}` : ""}</p>
               {h.description && <p className="leading-relaxed text-foreground/80">{h.description}</p>}
 
@@ -229,6 +247,7 @@ const HostelDetail = () => {
           studentId={user.id}
           whatsapp={h.whatsapp ?? null}
           onCreated={loadBooking}
+          onContact={() => pushContactedLandlord({ hostelId: h.id, hostelTitle: h.title, landlordId: h.landlord_id })}
         />
       )}
     </div>
