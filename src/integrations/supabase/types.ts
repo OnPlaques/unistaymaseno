@@ -46,34 +46,43 @@ export type Database = {
       }
       booking_requests: {
         Row: {
+          cancellation_reason: string | null
+          cancelled_at: string | null
           confirmed_at: string | null
           created_at: string
           hostel_id: string
           id: string
           landlord_confirmed: boolean
           landlord_id: string
+          reservation_expires_at: string | null
           status: string
           student_confirmed: boolean
           student_id: string
         }
         Insert: {
+          cancellation_reason?: string | null
+          cancelled_at?: string | null
           confirmed_at?: string | null
           created_at?: string
           hostel_id: string
           id?: string
           landlord_confirmed?: boolean
           landlord_id: string
+          reservation_expires_at?: string | null
           status?: string
           student_confirmed?: boolean
           student_id: string
         }
         Update: {
+          cancellation_reason?: string | null
+          cancelled_at?: string | null
           confirmed_at?: string | null
           created_at?: string
           hostel_id?: string
           id?: string
           landlord_confirmed?: boolean
           landlord_id?: string
+          reservation_expires_at?: string | null
           status?: string
           student_confirmed?: boolean
           student_id?: string
@@ -751,6 +760,38 @@ export type Database = {
         }
         Relationships: []
       }
+      waiting_list: {
+        Row: {
+          created_at: string
+          hostel_id: string
+          id: string
+          notified: boolean
+          student_id: string
+        }
+        Insert: {
+          created_at?: string
+          hostel_id: string
+          id?: string
+          notified?: boolean
+          student_id: string
+        }
+        Update: {
+          created_at?: string
+          hostel_id?: string
+          id?: string
+          notified?: boolean
+          student_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "waiting_list_hostel_id_fkey"
+            columns: ["hostel_id"]
+            isOneToOne: false
+            referencedRelation: "hostels"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       hostel_reviews_ratings: {
@@ -796,6 +837,10 @@ export type Database = {
       }
     }
     Functions: {
+      admin_cancel_reservation: {
+        Args: { _booking_id: string; _reason: string }
+        Returns: undefined
+      }
       approve_payment_request: {
         Args: { _request_id: string }
         Returns: undefined
@@ -805,6 +850,7 @@ export type Database = {
         Args: { _kind: string; _reason: string }
         Returns: undefined
       }
+      expire_pending_reservations: { Args: never; Returns: number }
       get_hostel_landlord_phone: {
         Args: { _hostel_id: string }
         Returns: string
@@ -823,7 +869,16 @@ export type Database = {
         Returns: boolean
       }
       is_premium_student: { Args: { _user_id: string }; Returns: boolean }
+      join_waiting_list: { Args: { _hostel_id: string }; Returns: undefined }
+      landlord_confirm_reservation: {
+        Args: { _booking_id: string }
+        Returns: undefined
+      }
       landlord_decline_booking: {
+        Args: { _booking_id: string }
+        Returns: undefined
+      }
+      landlord_decline_reservation: {
         Args: { _booking_id: string }
         Returns: undefined
       }
@@ -831,6 +886,11 @@ export type Database = {
         Args: { _booking_id: string }
         Returns: undefined
       }
+      landlord_mark_moved_in: {
+        Args: { _booking_id: string }
+        Returns: undefined
+      }
+      leave_waiting_list: { Args: { _hostel_id: string }; Returns: undefined }
       notify_booking_counterparty: {
         Args: {
           _body: string
@@ -840,12 +900,17 @@ export type Database = {
         }
         Returns: undefined
       }
+      notify_waiting_list_on_release: {
+        Args: { _hostel_id: string }
+        Returns: undefined
+      }
       reject_payment_request: {
         Args: { _reason: string; _request_id: string }
         Returns: undefined
       }
-      student_confirm_booking: {
-        Args: { _booking_id: string }
+      request_reservation: { Args: { _hostel_id: string }; Returns: string }
+      student_cancel_reservation: {
+        Args: { _booking_id: string; _reason: string }
         Returns: undefined
       }
       submit_listing_fee_payment: {

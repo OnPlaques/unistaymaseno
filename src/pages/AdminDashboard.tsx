@@ -188,7 +188,7 @@ const AdminDashboard = () => {
             <TabsTrigger value="hostels">All Hostels</TabsTrigger>
             <TabsTrigger value="users">All Users</TabsTrigger>
             <TabsTrigger value="reviews">Reviews ({reviews.length})</TabsTrigger>
-            <TabsTrigger value="bookings">Bookings ({bookings.length})</TabsTrigger>
+            <TabsTrigger value="bookings">Reservations ({bookings.length})</TabsTrigger>
             <TabsTrigger value="payments"><DollarSign className="mr-1 h-3.5 w-3.5" />Payments</TabsTrigger>
             <TabsTrigger value="analytics"><BarChart3 className="mr-1 h-3.5 w-3.5" />Analytics</TabsTrigger>
             <TabsTrigger value="reports">Reports</TabsTrigger>
@@ -355,8 +355,14 @@ const AdminDashboard = () => {
             </Card>
           </TabsContent>
 
-          {/* Bookings */}
-          <TabsContent value="bookings" className="mt-4">
+          {/* Reservations */}
+          <TabsContent value="bookings" className="mt-4 space-y-4">
+            <div className="grid gap-3 md:grid-cols-4">
+              <StatCard label="Active reservations" value={bookings.filter((b: any) => b.status === "active").length} color="text-success" />
+              <StatCard label="Expired reservations" value={bookings.filter((b: any) => b.status === "expired").length} color="text-warning" />
+              <StatCard label="Cancelled reservations" value={bookings.filter((b: any) => b.status === "cancelled").length} color="text-muted-foreground" />
+              <StatCard label="Confirmed move-ins" value={hostels.filter((h: any) => h.status === "booked").length} color="text-primary" />
+            </div>
             <Card className="overflow-x-auto">
               <Table>
                 <TableHeader>
@@ -364,41 +370,46 @@ const AdminDashboard = () => {
                     <TableHead>Student</TableHead>
                     <TableHead>Landlord</TableHead>
                     <TableHead>Hostel</TableHead>
-                    <TableHead>Date agreed</TableHead>
                     <TableHead>Status</TableHead>
+                    <TableHead>Created</TableHead>
+                    <TableHead>Expires</TableHead>
                     <TableHead className="text-right">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {bookings.length === 0 && (
-                    <TableRow><TableCell colSpan={6} className="py-8 text-center text-muted-foreground">No bookings yet</TableCell></TableRow>
+                    <TableRow><TableCell colSpan={7} className="py-8 text-center text-muted-foreground">No reservations yet</TableCell></TableRow>
                   )}
                   {bookings.map((b: any) => {
                     const hostel = hostels.find(h => h.id === b.hostel_id);
                     const studentName = users.find(u => u.id === b.student_id)?.full_name || "—";
                     const landlordNm = users.find(u => u.id === b.landlord_id)?.full_name || "—";
-                    const dateAgreed = b.confirmed_at ? new Date(b.confirmed_at).toLocaleDateString() : "—";
+                    const created = new Date(b.created_at).toLocaleDateString();
+                    const expires = b.reservation_expires_at ? new Date(b.reservation_expires_at).toLocaleString() : "—";
                     const chipCls =
                       b.status === "active" ? "bg-success text-success-foreground" :
                       b.status === "pending" ? "bg-warning text-warning-foreground" :
                       b.status === "declined" ? "bg-destructive text-destructive-foreground" :
                       "bg-muted text-muted-foreground";
+                    const canCancel = b.status === "pending" || b.status === "active";
                     return (
                       <TableRow key={b.id}>
                         <TableCell className="font-medium">{studentName}</TableCell>
                         <TableCell>{landlordNm}</TableCell>
                         <TableCell>{hostel?.title ?? "—"}</TableCell>
-                        <TableCell className="text-xs">{dateAgreed}</TableCell>
                         <TableCell><Badge className={`capitalize ${chipCls}`}>{b.status}</Badge></TableCell>
+                        <TableCell className="text-xs">{created}</TableCell>
+                        <TableCell className="text-xs">{expires}</TableCell>
                         <TableCell className="text-right">
-                          {b.status === "active" && (
-                            <Button size="sm" variant="outline" onClick={async () => {
-                              const { error } = await (supabase as any).from("booking_requests").update({ status: "ended" }).eq("id", b.id);
+                          {canCancel && (
+                            <Button size="sm" variant="destructive" onClick={async () => {
+                              const reason = window.prompt("Reason for cancelling this reservation?") ?? "";
+                              if (!reason.trim()) return;
+                              const { error } = await (supabase as any).rpc("admin_cancel_reservation", { _booking_id: b.id, _reason: reason });
                               if (error) { toast.error(error.message); return; }
-                              await supabase.from("hostels").update({ is_full: false } as any).eq("id", b.hostel_id);
-                              toast.success("Booking marked as ended");
+                              toast.success("Reservation cancelled");
                               loadAll();
-                            }}>Mark as Ended</Button>
+                            }}>Cancel</Button>
                           )}
                         </TableCell>
                       </TableRow>
@@ -408,6 +419,7 @@ const AdminDashboard = () => {
               </Table>
             </Card>
           </TabsContent>
+
 
           {/* Analytics */}
           {/* Payments */}

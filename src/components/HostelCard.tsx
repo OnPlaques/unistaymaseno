@@ -2,11 +2,12 @@ import { Link } from "react-router-dom";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { MapPin, ShieldCheck, Star } from "lucide-react";
-import { campusLabel, formatKES } from "@/lib/unistay";
+import { MapPin, ShieldCheck, Star, Phone } from "lucide-react";
+import { campusLabel } from "@/lib/unistay";
 import type { Database } from "@/integrations/supabase/types";
 import { HostelPhoto } from "@/components/HostelPhoto";
 import { FavoriteButton } from "@/components/FavoriteButton";
+import { WaitingListButton } from "@/components/WaitingListButton";
 
 type Hostel = Database["public"]["Tables"]["hostels"]["Row"] & { is_full?: boolean | null };
 
@@ -16,9 +17,16 @@ const statusStyles: Record<string, string> = {
   booked: "bg-destructive text-destructive-foreground",
 };
 
+const statusLabel: Record<string, string> = {
+  available: "Available",
+  reserved: "Reserved",
+  booked: "Fully Booked",
+};
+
 export const HostelCard = ({ h, rating }: { h: Hostel; rating?: { avg: number; count: number } }) => {
-  const total = Number(h.rent) + Number(h.deposit ?? 0);
-  const isFull = !!h.is_full;
+  const isFull = !!h.is_full || h.status === "booked";
+  const isReserved = h.status === "reserved" && !isFull;
+  const isAvailable = h.status === "available" && !isFull;
 
   const body = (
     <Card className={`group overflow-hidden border-0 shadow-card transition-base ${isFull ? "opacity-60" : "hover:-translate-y-1 hover:shadow-glow"}`}>
@@ -33,7 +41,11 @@ export const HostelCard = ({ h, rating }: { h: Hostel; rating?: { avg: number; c
         ) : (
           <div className="flex h-full items-center justify-center bg-gradient-soft text-muted-foreground">No photo</div>
         )}
-        {!isFull && <Badge className={`absolute left-3 top-3 capitalize ${statusStyles[h.status]}`}>{h.status}</Badge>}
+        {!isFull && (
+          <Badge className={`absolute left-3 top-3 ${statusStyles[h.status]}`}>
+            {statusLabel[h.status] ?? h.status}
+          </Badge>
+        )}
         {h.verified && (
           <Badge className="absolute right-14 top-3 gap-1 bg-primary text-primary-foreground">
             <ShieldCheck className="h-3 w-3" />Verified
@@ -71,15 +83,28 @@ export const HostelCard = ({ h, rating }: { h: Hostel; rating?: { avg: number; c
         <div className="pt-1 text-[11px] uppercase tracking-wider text-muted-foreground">
           {h.billing_period === "semester" ? "Billed per semester" : "Billed monthly"}
         </div>
-        {isFull ? (
+
+        {isFull && (
           <Button disabled className="mt-2 w-full" variant="secondary">Not Available</Button>
-        ) : (
-          <Button className="mt-2 w-full bg-gradient-primary">View Details</Button>
+        )}
+        {isReserved && (
+          <div className="mt-2 space-y-2">
+            <p className="rounded-md bg-warning/10 px-2 py-1.5 text-[11px] text-warning-foreground">
+              This house has a pending reservation. Join the waiting list in case it becomes available.
+            </p>
+            <WaitingListButton hostelId={h.id} className="w-full" />
+          </div>
+        )}
+        {isAvailable && (
+          <Button className="mt-2 w-full bg-gradient-primary">
+            <Phone className="mr-1.5 h-3.5 w-3.5" />Contact Landlord
+          </Button>
         )}
       </div>
     </Card>
   );
 
+  // Fully-booked cards aren't clickable. Reserved & available link to detail.
   if (isFull) return body;
   return <Link to={`/hostels/${h.id}`}>{body}</Link>;
 };

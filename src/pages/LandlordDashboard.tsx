@@ -9,7 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Plus, Trash2, LayoutGrid, PlusSquare, ShieldCheck, ShieldAlert, Inbox, Check, X, StopCircle } from "lucide-react";
+import { Plus, Trash2, LayoutGrid, PlusSquare, ShieldCheck, ShieldAlert, Inbox, Check, X, Home, Clock } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { campusLabel, formatKES } from "@/lib/unistay";
@@ -18,6 +18,10 @@ import { HostelPhoto } from "@/components/HostelPhoto";
 import { LandlordOnboarding } from "@/components/LandlordOnboarding";
 import { ListingFeeModal } from "@/components/ListingFeeModal";
 import { LISTING_FEE_PRICE } from "@/lib/payments";
+import {
+  landlordConfirmReservation, landlordDeclineReservation, landlordMarkMovedIn,
+  formatCountdown,
+} from "@/lib/reservations";
 import { toast } from "sonner";
 
 type Hostel = Database["public"]["Tables"]["hostels"]["Row"];
@@ -32,6 +36,8 @@ type BookingRow = {
   id: string; hostel_id: string; student_id: string; landlord_id: string;
   student_confirmed: boolean; landlord_confirmed: boolean; status: string;
   created_at: string; confirmed_at: string | null;
+  reservation_expires_at: string | null;
+  cancelled_at: string | null; cancellation_reason: string | null;
 };
 
 const LandlordDashboard = () => {
@@ -77,36 +83,27 @@ const LandlordDashboard = () => {
 
   const hostelTitle = (id: string) => hostels.find(h => h.id === id)?.title ?? "—";
 
-  const confirmBooking = async (b: BookingRow) => {
-    const { data, error } = await (supabase as any).rpc("confirm_booking", { _booking_id: b.id });
+  const confirmReservation = async (b: BookingRow) => {
+    const { error } = await landlordConfirmReservation(b.id);
     if (error) { toast.error(error.message); return; }
-    if (data?.ok === false && data?.error === "already_active") {
-      toast.error("You have already confirmed a student for this listing. Mark it as available first before accepting another.");
-      return;
-    }
-    toast.success("Booking confirmed");
+    toast.success("Reservation confirmed");
     load();
   };
 
-  const declineBooking = async (b: BookingRow) => {
-    const { error } = await (supabase as any).rpc("landlord_decline_booking", { _booking_id: b.id });
+  const declineReservation = async (b: BookingRow) => {
+    const { error } = await landlordDeclineReservation(b.id);
     if (error) { toast.error(error.message); return; }
-    await (supabase as any).rpc("notify_booking_counterparty", {
-      _booking_id: b.id,
-      _title: "Booking declined",
-      _body: `Your booking request for ${hostelTitle(b.hostel_id)} was declined. Keep browsing other hostels.`,
-      _link: `/hostels/${b.hostel_id}`,
-    });
-    toast.success("Request declined");
+    toast.success("Reservation declined");
     load();
   };
 
-  const endBooking = async (b: BookingRow) => {
-    const { error } = await (supabase as any).rpc("landlord_end_booking", { _booking_id: b.id });
+  const markMovedIn = async (b: BookingRow) => {
+    const { error } = await landlordMarkMovedIn(b.id);
     if (error) { toast.error(error.message); return; }
-    toast.success("Booking ended, listing reopened");
+    toast.success("Marked as moved in");
     load();
   };
+
 
 
 
@@ -184,7 +181,7 @@ const LandlordDashboard = () => {
           <Tabs defaultValue="listings">
             <TabsList>
               <TabsTrigger value="listings"><LayoutGrid className="mr-1.5 h-4 w-4" />My Listings</TabsTrigger>
-              <TabsTrigger value="bookings"><Inbox className="mr-1.5 h-4 w-4" />Booking Requests ({bookings.length})</TabsTrigger>
+              <TabsTrigger value="bookings"><Inbox className="mr-1.5 h-4 w-4" />Reservation Requests ({bookings.length})</TabsTrigger>
             </TabsList>
 
             <TabsContent value="listings" className="mt-4">
@@ -273,43 +270,56 @@ const LandlordDashboard = () => {
                       <TableHead>Hostel</TableHead>
                       <TableHead>Requested</TableHead>
                       <TableHead>Status</TableHead>
+                      <TableHead>Expires in</TableHead>
                       <TableHead className="text-right">Actions</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {bookings.length === 0 && (
-                      <TableRow><TableCell colSpan={5} className="py-8 text-center text-muted-foreground">No booking requests yet</TableCell></TableRow>
+                      <TableRow><TableCell colSpan={6} className="py-8 text-center text-muted-foreground">No reservation requests yet</TableCell></TableRow>
                     )}
-                    {bookings.map(b => (
+                    {bookings.map(b => {
+                      const countdown = b.status === "pending" ? formatCountdown(b.reservation_expires_at) : null;
+                      return (
                       <TableRow key={b.id}>
                         <TableCell className="font-medium">{studentNames[b.student_id] ?? "Student"}</TableCell>
                         <TableCell>{hostelTitle(b.hostel_id)}</TableCell>
                         <TableCell className="text-xs">{new Date(b.created_at).toLocaleDateString()}</TableCell>
                         <TableCell><BookingStatusChip status={b.status} /></TableCell>
+                        <TableCell className="text-xs">
+                          {countdown ? (
+                            <span className="inline-flex items-center gap-1 text-warning-foreground">
+                              <Clock className="h-3 w-3" />{countdown}
+                            </span>
+                          ) : "—"}
+                        </TableCell>
                         <TableCell>
-                          <div className="flex justify-end gap-2">
-                            {b.status === "pending" && b.student_confirmed && (
+                          <div className="flex flex-wrap justify-end gap-2">
+                            {b.status === "pending" && (
                               <>
-                                <Button size="sm" className="bg-success hover:bg-success/90" onClick={() => confirmBooking(b)}>
-                                  <Check className="mr-1 h-3.5 w-3.5" />Confirm Booking
+                                <Button size="sm" className="bg-success hover:bg-success/90" onClick={() => confirmReservation(b)}>
+                                  <Check className="mr-1 h-3.5 w-3.5" />Confirm Reservation
                                 </Button>
-                                <Button size="sm" variant="destructive" onClick={() => declineBooking(b)}>
+                                <Button size="sm" variant="destructive" onClick={() => declineReservation(b)}>
                                   <X className="mr-1 h-3.5 w-3.5" />Decline
                                 </Button>
                               </>
                             )}
-                            {b.status === "pending" && !b.student_confirmed && (
-                              <span className="text-xs text-muted-foreground">Waiting for student…</span>
-                            )}
                             {b.status === "active" && (
-                              <Button size="sm" variant="outline" onClick={() => endBooking(b)}>
-                                <StopCircle className="mr-1 h-3.5 w-3.5" />Mark as Ended
-                              </Button>
+                              <>
+                                <Button size="sm" className="bg-gradient-primary" onClick={() => markMovedIn(b)}>
+                                  <Home className="mr-1 h-3.5 w-3.5" />Mark as Moved In
+                                </Button>
+                                <Button size="sm" variant="destructive" onClick={() => declineReservation(b)}>
+                                  <X className="mr-1 h-3.5 w-3.5" />Cancel
+                                </Button>
+                              </>
                             )}
                           </div>
                         </TableCell>
                       </TableRow>
-                    ))}
+                      );
+                    })}
                   </TableBody>
                 </Table>
               </Card>
@@ -317,6 +327,7 @@ const LandlordDashboard = () => {
           </Tabs>
         </div>
       </div>
+
       {payFor && (
         <ListingFeeModal
           open={!!payFor}
@@ -352,6 +363,8 @@ const BookingStatusChip = ({ status }: { status: string }) => {
     pending: "bg-warning text-warning-foreground",
     active: "bg-success text-success-foreground",
     declined: "bg-destructive text-destructive-foreground",
+    cancelled: "bg-muted text-muted-foreground",
+    expired: "bg-muted text-muted-foreground",
     ended: "bg-muted text-muted-foreground",
   };
   return <Badge className={`${map[status] ?? "bg-muted"} capitalize`}>{status}</Badge>;
