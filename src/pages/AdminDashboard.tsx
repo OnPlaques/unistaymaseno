@@ -26,7 +26,8 @@ import { EvidenceMap } from "@/components/EvidenceMap";
 import { AdminNotificationsBell } from "@/components/AdminNotificationsBell";
 import { AdminHostelForm, roomTypeLabel } from "@/components/AdminHostelForm";
 import { AdminAnalytics } from "@/components/AdminAnalytics";
-import { BarChart3 } from "lucide-react";
+import { AdminPayments } from "@/components/AdminPayments";
+import { BarChart3, DollarSign } from "lucide-react";
 
 type Hostel = Database["public"]["Tables"]["hostels"]["Row"];
 type Profile = Database["public"]["Tables"]["profiles"]["Row"];
