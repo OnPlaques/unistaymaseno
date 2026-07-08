@@ -25,6 +25,8 @@ import { HostelPhoto } from "@/components/HostelPhoto";
 import { EvidenceMap } from "@/components/EvidenceMap";
 import { AdminNotificationsBell } from "@/components/AdminNotificationsBell";
 import { AdminHostelForm, roomTypeLabel } from "@/components/AdminHostelForm";
+import { AdminAnalytics } from "@/components/AdminAnalytics";
+import { BarChart3 } from "lucide-react";
 
 type Hostel = Database["public"]["Tables"]["hostels"]["Row"];
 type Profile = Database["public"]["Tables"]["profiles"]["Row"];
@@ -186,6 +188,7 @@ const AdminDashboard = () => {
             <TabsTrigger value="users">All Users</TabsTrigger>
             <TabsTrigger value="reviews">Reviews ({reviews.length})</TabsTrigger>
             <TabsTrigger value="bookings">Bookings ({bookings.length})</TabsTrigger>
+            <TabsTrigger value="analytics"><BarChart3 className="mr-1 h-3.5 w-3.5" />Analytics</TabsTrigger>
             <TabsTrigger value="reports">Reports</TabsTrigger>
           </TabsList>
 
@@ -402,6 +405,15 @@ const AdminDashboard = () => {
                 </TableBody>
               </Table>
             </Card>
+          </TabsContent>
+
+          {/* Analytics */}
+          <TabsContent value="analytics" className="mt-4">
+            <AdminAnalytics
+              hostels={hostels as any}
+              profiles={users as any}
+              userRoles={users.reduce((acc, u) => { acc[u.id] = u.roles; return acc; }, {} as Record<string, any>)}
+            />
           </TabsContent>
 
           {/* Reports */}
