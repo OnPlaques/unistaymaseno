@@ -175,8 +175,20 @@ const HostelDetail = () => {
                 <h1 className="text-3xl font-extrabold">{h.title}</h1>
                 <FavoriteButton hostelId={h.id} />
               </div>
-              <p className="flex items-center gap-1 text-muted-foreground"><MapPin className="h-4 w-4" />{campusLabel(h.campus)}{h.location_text ? ` · ${h.location_text}` : ""}</p>
-              {h.description && <p className="leading-relaxed text-foreground/80">{h.description}</p>}
+              {locked ? (
+                <LockedField label="Unlock exact location" block>
+                  <span className="flex items-center gap-1 text-muted-foreground"><MapPin className="h-4 w-4" />{campusLabel(h.campus)}{h.location_text ? ` · ${h.location_text}` : ""}</span>
+                </LockedField>
+              ) : (
+                <p className="flex items-center gap-1 text-muted-foreground"><MapPin className="h-4 w-4" />{campusLabel(h.campus)}{h.location_text ? ` · ${h.location_text}` : ""}</p>
+              )}
+              {h.description && (locked ? (
+                <LockedField label="Unlock full description" block>
+                  <span className="line-clamp-2 text-foreground/80">{h.description}</span>
+                </LockedField>
+              ) : (
+                <p className="leading-relaxed text-foreground/80">{h.description}</p>
+              ))}
 
               {h.amenities?.length > 0 && (
                 <div>
