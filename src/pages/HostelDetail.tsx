@@ -7,17 +7,26 @@ import { Header } from "@/components/Header";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
+import { Textarea } from "@/components/ui/textarea";
 import { campusLabel, formatKES } from "@/lib/unistay";
 import type { Database } from "@/integrations/supabase/types";
-import { MapPin, ShieldCheck, ArrowLeft, Check } from "lucide-react";
+import { MapPin, ShieldCheck, ArrowLeft, Check, Phone, Clock, Users, XCircle } from "lucide-react";
 import { HostelPhoto } from "@/components/HostelPhoto";
 import { HostelReviews } from "@/components/HostelReviews";
 import { BookingRequestModal } from "@/components/BookingRequestModal";
 import { FavoriteButton } from "@/components/FavoriteButton";
+import { WaitingListButton } from "@/components/WaitingListButton";
 import { pushRecentlyViewed, pushContactedLandlord } from "@/lib/localTracking";
 import { PremiumBanner } from "@/components/PremiumBanner";
 import { usePremium } from "@/hooks/usePremium";
 import { PremiumGate } from "@/components/PremiumGate";
+import {
+  requestReservation,
+  cancelReservation,
+  hasContacted,
+  formatCountdown,
+} from "@/lib/reservations";
 import { toast } from "sonner";
 
 type Hostel = Database["public"]["Tables"]["hostels"]["Row"];
@@ -29,9 +38,25 @@ const HostelDetail = () => {
   const locked = role === "student" && !isPremium && !premiumLoading;
   const [h, setH] = useState<Hostel | null>(null);
   const [booking, setBooking] = useState<any | null>(null);
+  const [waitingCount, setWaitingCount] = useState(0);
   const [modalOpen, setModalOpen] = useState(false);
+  const [contacted, setContacted] = useState(false);
   const [active, setActive] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [cancelOpen, setCancelOpen] = useState(false);
+  const [cancelReason, setCancelReason] = useState("");
+  const [, forceTick] = useState(0);
+
+  // Re-render every minute so the countdown stays fresh.
+  useEffect(() => {
+    const t = setInterval(() => forceTick((n) => n + 1), 60_000);
+    return () => clearInterval(t);
+  }, []);
+
+  useEffect(() => {
+    if (id) setContacted(hasContacted(id));
+  }, [id]);
 
   const loadBooking = useCallback(async () => {
     if (!user || !id) return;
@@ -40,9 +65,20 @@ const HostelDetail = () => {
       .select("*")
       .eq("hostel_id", id)
       .eq("student_id", user.id)
+      .order("created_at", { ascending: false })
+      .limit(1)
       .maybeSingle();
     setBooking(data);
   }, [id, user]);
+
+  const loadWaitingCount = useCallback(async () => {
+    if (!id) return;
+    const { count } = await (supabase as any)
+      .from("waiting_list")
+      .select("id", { count: "exact", head: true })
+      .eq("hostel_id", id);
+    setWaitingCount(count ?? 0);
+  }, [id]);
 
   useEffect(() => {
     if (!id) return;
@@ -63,36 +99,49 @@ const HostelDetail = () => {
       }
       setLoading(false);
       loadBooking();
+      loadWaitingCount();
     })();
-  }, [id, loadBooking]);
+  }, [id, loadBooking, loadWaitingCount]);
 
-  // Track recently viewed on the device once the hostel loads.
   useEffect(() => {
     if (!h) return;
     pushRecentlyViewed({
-      id: h.id,
-      title: h.title,
-      photo: h.photos?.[0] ?? null,
-      campus: h.campus,
-      rent: Number(h.rent),
-      billing_period: h.billing_period,
+      id: h.id, title: h.title, photo: h.photos?.[0] ?? null,
+      campus: h.campus, rent: Number(h.rent), billing_period: h.billing_period,
     });
   }, [h?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const confirmAgreed = async () => {
-    if (!booking) return;
-    const { error } = await (supabase as any).rpc("student_confirm_booking", { _booking_id: booking.id });
+  const onContacted = () => {
+    setContacted(true);
+    if (h) pushContactedLandlord({ hostelId: h.id, hostelTitle: h.title, landlordId: h.landlord_id });
+  };
+
+  const doRequestReservation = async () => {
+    if (!h) return;
+    setBusy(true);
+    const { error } = await requestReservation(h.id);
+    setBusy(false);
     if (error) { toast.error(error.message); return; }
-    await (supabase as any).rpc("notify_booking_counterparty", {
-      _booking_id: booking.id,
-      _title: "Student confirmed interest",
-      _body: `A student has confirmed interest in your hostel ${h?.title}. Please confirm or decline in your dashboard.`,
-      _link: "/landlord/dashboard",
-    });
-    toast.success("Landlord notified");
+    toast.success("Reservation requested. The landlord has 48 hours to respond.");
+    // Refresh hostel to reflect status=reserved, plus booking.
+    const { data } = await supabase.from("hostels").select("*").eq("id", h.id).maybeSingle();
+    setH(data as Hostel | null);
     loadBooking();
   };
 
+  const doCancelReservation = async () => {
+    if (!booking) return;
+    setBusy(true);
+    const { error } = await cancelReservation(booking.id, cancelReason);
+    setBusy(false);
+    if (error) { toast.error(error.message); return; }
+    toast.success("Reservation cancelled");
+    setCancelOpen(false);
+    setCancelReason("");
+    const { data } = await supabase.from("hostels").select("*").eq("id", h!.id).maybeSingle();
+    setH(data as Hostel | null);
+    loadBooking();
+  };
 
   if (loading) return (
     <div className="min-h-screen bg-background">
@@ -113,7 +162,6 @@ const HostelDetail = () => {
 
   const total = Number(h.rent) + Number(h.deposit ?? 0);
 
-  // Free students see a friendly full-page paywall instead of the details.
   if (locked && user) {
     return (
       <div className="min-h-screen bg-background">
@@ -123,8 +171,81 @@ const HostelDetail = () => {
     );
   }
 
+  const isFull = !!(h as any).is_full || h.status === "booked";
+  const isReserved = h.status === "reserved";
+  const myBookingIsMine = booking && ["pending", "active"].includes(booking.status);
+  const someoneElseReserved = isReserved && !myBookingIsMine;
 
-  
+  // Reservation action block for premium students.
+  const renderReservationBlock = () => {
+    if (isFull) return <Button disabled className="w-full">Not Available</Button>;
+
+    // Someone else has the pending / active reservation on this hostel.
+    if (someoneElseReserved) {
+      return (
+        <div className="space-y-2">
+          <p className="rounded-md bg-warning/10 px-3 py-2 text-xs text-warning-foreground">
+            This house has a pending reservation. Join the waiting list to be notified if it becomes available.
+          </p>
+          <WaitingListButton hostelId={h.id} className="w-full" size="default" />
+        </div>
+      );
+    }
+
+    // Guest or landlord/admin viewing → prompt to sign in as student.
+    if (!user || role !== "student") {
+      return (
+        <Button asChild className="w-full bg-gradient-primary">
+          <Link to="/auth">Sign in as a student to reserve</Link>
+        </Button>
+      );
+    }
+
+    if (booking?.status === "pending") {
+      const expires = formatCountdown(booking.reservation_expires_at);
+      return (
+        <div className="space-y-2">
+          <Button disabled className="w-full">Reservation Pending — Waiting for Landlord</Button>
+          {expires && <p className="text-center text-xs text-muted-foreground"><Clock className="mr-1 inline h-3 w-3" />{expires}</p>}
+          <Button variant="outline" className="w-full text-destructive" onClick={() => setCancelOpen(true)}>
+            <XCircle className="mr-1 h-4 w-4" />Cancel Reservation
+          </Button>
+        </div>
+      );
+    }
+
+    if (booking?.status === "active") {
+      return (
+        <div className="space-y-2">
+          <Button disabled className="w-full bg-success">Reservation Confirmed 🎉</Button>
+          <p className="text-center text-xs text-muted-foreground">
+            The landlord will mark you as moved in once you arrive.
+          </p>
+          <Button variant="outline" className="w-full text-destructive" onClick={() => setCancelOpen(true)}>
+            <XCircle className="mr-1 h-4 w-4" />Cancel Reservation
+          </Button>
+        </div>
+      );
+    }
+
+    // No active/pending booking of mine — show contact then reserve flow.
+    return (
+      <div className="space-y-2">
+        <Button className="w-full bg-gradient-primary" onClick={() => setModalOpen(true)}>
+          <Phone className="mr-1 h-4 w-4" />Contact Landlord
+        </Button>
+        {contacted && (
+          <Button
+            className="w-full bg-gradient-primary"
+            disabled={busy}
+            onClick={doRequestReservation}
+          >
+            {busy ? "Requesting…" : "Request to Reserve This House"}
+          </Button>
+        )}
+      </div>
+    );
+  };
 
   return (
     <div className="min-h-screen bg-background">
@@ -136,22 +257,13 @@ const HostelDetail = () => {
         <meta property="og:description" content={(h.description?.slice(0, 155) || `Verified hostel near Maseno University on UNISTAY.`)} />
         <meta property="og:url" content={`https://staymaseno.lovable.app/hostels/${h.id}`} />
         {h.photos?.[0] && <meta property="og:image" content={h.photos[0]} />}
-        <script type="application/ld+json">{JSON.stringify({
-          "@context": "https://schema.org",
-          "@type": "Product",
-          name: h.title,
-          description: h.description ?? undefined,
-          image: h.photos ?? undefined,
-          offers: { "@type": "Offer", priceCurrency: "KES", price: Number(h.rent), availability: h.status === "booked" ? "https://schema.org/SoldOut" : "https://schema.org/InStock" },
-        })}</script>
       </Helmet>
       <Header />
       <main className="container max-w-5xl py-6">
         <Button asChild variant="ghost" size="sm" className="mb-4"><Link to="/"><ArrowLeft className="mr-1 h-4 w-4" />Back</Link></Button>
         <PremiumBanner />
 
-
-        {(h as any).is_full && (
+        {isFull && (
           <div className="mb-4 rounded-2xl bg-destructive px-4 py-3 text-center text-sm font-bold text-destructive-foreground shadow-card">
             This hostel is currently full — check back later
           </div>
@@ -179,20 +291,22 @@ const HostelDetail = () => {
             <div className="mt-6 space-y-4">
               <div className="flex flex-wrap items-center gap-2">
                 <Badge className={
-                  h.status === "available" ? "bg-success text-success-foreground" :
+                  isFull ? "bg-destructive text-destructive-foreground" :
                   h.status === "reserved" ? "bg-warning text-warning-foreground" :
-                  "bg-destructive text-destructive-foreground"
-                }>{h.status}</Badge>
+                  "bg-success text-success-foreground"
+                }>
+                  {isFull ? "Fully Booked" : h.status === "reserved" ? "Reserved" : "Available"}
+                </Badge>
                 {h.verified && <Badge className="gap-1 bg-primary"><ShieldCheck className="h-3 w-3" />Verified</Badge>}
               </div>
               <div className="flex items-start justify-between gap-3">
                 <h1 className="text-3xl font-extrabold">{h.title}</h1>
                 <FavoriteButton hostelId={h.id} />
               </div>
-              <p className="flex items-center gap-1 text-muted-foreground"><MapPin className="h-4 w-4" />{campusLabel(h.campus)}{h.location_text ? ` · ${h.location_text}` : ""}</p>
-              {h.description && (
-                <p className="leading-relaxed text-foreground/80">{h.description}</p>
-              )}
+              <p className="flex items-center gap-1 text-muted-foreground">
+                <MapPin className="h-4 w-4" />{campusLabel(h.campus)}{h.location_text ? ` · ${h.location_text}` : ""}
+              </p>
+              {h.description && <p className="leading-relaxed text-foreground/80">{h.description}</p>}
 
               {h.amenities?.length > 0 && (
                 <div>
@@ -205,6 +319,13 @@ const HostelDetail = () => {
                     ))}
                   </div>
                 </div>
+              )}
+
+              {waitingCount > 0 && (
+                <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+                  <Users className="h-3.5 w-3.5" />
+                  {waitingCount} student{waitingCount === 1 ? "" : "s"} are waiting for this house
+                </p>
               )}
             </div>
           </div>
@@ -229,48 +350,47 @@ const HostelDetail = () => {
                 <div className="text-2xl font-extrabold">{formatKES(total)}</div>
               </div>
 
-              {(h as any).is_full ? (
-                <Button disabled className="w-full">Currently Full</Button>
-              ) : h.status === "booked" ? (
-                <Button disabled className="w-full">Already booked</Button>
-              ) : !user || role !== "student" ? (
-                <Button asChild className="w-full bg-gradient-primary">
-                  <Link to="/auth">Sign in to book</Link>
-                </Button>
-              ) : booking?.status === "active" ? (
-                <Button disabled className="w-full bg-success">Booking confirmed 🎉</Button>
-              ) : booking?.status === "declined" ? (
-                <Button disabled variant="outline" className="w-full">Request declined</Button>
-              ) : booking?.student_confirmed ? (
-                <Button disabled className="w-full">Waiting for landlord confirmation…</Button>
-              ) : booking ? (
-                <Button onClick={confirmAgreed} className="w-full bg-gradient-primary">
-                  I have agreed with this landlord
-                </Button>
-              ) : (
-                <Button onClick={() => setModalOpen(true)} className="w-full bg-gradient-primary">
-                  Request to Book
-                </Button>
-              )}
+              {renderReservationBlock()}
             </Card>
           </div>
         </div>
 
         <HostelReviews hostelId={h.id} />
       </main>
+
       {user && (
         <BookingRequestModal
           open={modalOpen}
           onOpenChange={setModalOpen}
           hostelId={h.id}
           hostelTitle={h.title}
-          landlordId={h.landlord_id}
-          studentId={user.id}
           whatsapp={h.whatsapp ?? null}
-          onCreated={loadBooking}
-          onContact={() => pushContactedLandlord({ hostelId: h.id, hostelTitle: h.title, landlordId: h.landlord_id })}
+          onContacted={onContacted}
         />
       )}
+
+      <Dialog open={cancelOpen} onOpenChange={setCancelOpen}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Cancel reservation</DialogTitle>
+            <DialogDescription>
+              Please share a short reason so we can improve the experience.
+            </DialogDescription>
+          </DialogHeader>
+          <Textarea
+            value={cancelReason}
+            onChange={(e) => setCancelReason(e.target.value)}
+            placeholder="e.g. Found a different house, changed universities…"
+            rows={3}
+          />
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setCancelOpen(false)}>Keep reservation</Button>
+            <Button variant="destructive" disabled={busy || !cancelReason.trim()} onClick={doCancelReservation}>
+              {busy ? "Cancelling…" : "Cancel reservation"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
