@@ -350,12 +350,57 @@ const Index = () => {
         ) : view === "map" ? (
           <HostelsMap hostels={filtered as any} campus={campus} />
         ) : (
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {filtered.map((h) => <HostelCard key={h.id} h={h as any} rating={ratings[h.id]} />)}
-          </div>
+          <>
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {filtered.map((h) => <HostelCard key={h.id} h={h as any} rating={ratings[h.id]} />)}
+            </div>
+
+            {totalPages > 1 && (
+              <nav className="mt-8 flex flex-wrap items-center justify-center gap-2" aria-label="Pagination">
+                <Button
+                  variant="outline" size="sm"
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  disabled={page === 1}
+                >
+                  <ChevronLeft className="h-4 w-4" /> Prev
+                </Button>
+                {Array.from({ length: totalPages }).map((_, i) => {
+                  const n = i + 1;
+                  // Compact window: first, last, current +/-1
+                  const show = n === 1 || n === totalPages || Math.abs(n - page) <= 1;
+                  const showEllipsis = !show && (n === 2 || n === totalPages - 1);
+                  if (showEllipsis) return <span key={n} className="px-1 text-muted-foreground">…</span>;
+                  if (!show) return null;
+                  return (
+                    <Button
+                      key={n}
+                      size="sm"
+                      variant={n === page ? "default" : "outline"}
+                      onClick={() => setPage(n)}
+                      aria-current={n === page ? "page" : undefined}
+                      className="min-w-9"
+                    >
+                      {n}
+                    </Button>
+                  );
+                })}
+                <Button
+                  variant="outline" size="sm"
+                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                  disabled={page === totalPages}
+                >
+                  Next <ChevronRight className="h-4 w-4" />
+                </Button>
+                <span className="ml-2 text-xs text-muted-foreground">
+                  Page {page} of {totalPages} · {totalCount} listings
+                </span>
+              </nav>
+            )}
+          </>
         )}
       </section>
       </main>
+
 
       <footer className="border-t bg-muted/30 py-8 text-center text-sm text-muted-foreground">
         © {new Date().getFullYear()} UNISTAY · Built for Maseno University students
