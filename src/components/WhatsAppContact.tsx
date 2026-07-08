@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { MessageCircle, Copy, Check } from "lucide-react";
+import { Copy, Check } from "lucide-react";
 import { waLink, formatKenyanPhone, displayKenyanPhone } from "@/lib/unistay";
 import { toast } from "sonner";
 
@@ -18,7 +18,7 @@ interface Props {
  * - Always shows the number with a copy button as a fallback for users on
  *   networks that block wa.me.
  */
-export const WhatsAppContact = ({ phone, message, className, label = "Chat on WhatsApp" }: Props) => {
+export const WhatsAppContact = ({ phone, message, className }: Props) => {
   const [copied, setCopied] = useState(false);
   const pretty = displayKenyanPhone(phone);
   const raw = formatKenyanPhone(phone);
@@ -42,7 +42,7 @@ export const WhatsAppContact = ({ phone, message, className, label = "Chat on Wh
         rel="noopener noreferrer"
         className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-md bg-success px-4 text-sm font-medium text-success-foreground hover:opacity-90"
       >
-        <MessageCircle className="h-4 w-4" />{label}
+        Chat on WhatsApp
       </a>
       <div className="flex items-center justify-between rounded-lg border bg-muted/40 px-3 py-2 text-sm">
         <span className="font-mono">{pretty}</span>
