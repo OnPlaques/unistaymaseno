@@ -61,6 +61,7 @@ const Index = () => {
         .select("*", { count: "exact" })
         .eq("approval_status", "approved")
         .eq("billing_period", billingPeriod)
+        .or(`listing_expires_at.is.null,listing_expires_at.gt.${new Date().toISOString()}`)
         .order("created_at", { ascending: false })
         .range(from, to);
       if (campus !== "all") qb = qb.eq("campus", campus);
