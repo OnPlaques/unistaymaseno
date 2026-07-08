@@ -107,17 +107,18 @@ const StudentDashboard = () => {
                 </div>
                 <p className="text-xs opacity-90">
                   {subscription.plan === "Premium"
-                    ? "Enjoy unlimited contacts and reviews."
-                    : "Upgrade to unlock landlord reviews and priority contact."}
+                    ? "Full listings, unlimited roommate matches unlocked."
+                    : `Upgrade for KES ${STUDENT_PREMIUM_PRICE}/month to unlock rent, contacts, and all roommate matches.`}
                 </p>
               </div>
             </div>
-            <Button size="sm" variant="secondary" onClick={() => toast.info("Subscription billing coming soon")}>
+            <Button size="sm" variant="secondary" onClick={() => setUpgradeOpen(true)}>
               <RefreshCw className="mr-1.5 h-4 w-4" />
               {subscription.active ? "Renew subscription" : "Upgrade to Premium"}
             </Button>
           </div>
         </Card>
+        <PremiumUpgradeModal open={upgradeOpen} onOpenChange={setUpgradeOpen} onSubmitted={refreshPremium} />
 
         {/* Quick stats */}
         <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
