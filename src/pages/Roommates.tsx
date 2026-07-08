@@ -155,12 +155,11 @@ const Roommates = () => {
         </section>
 
         <section className="container py-8">
+          <PremiumBanner />
           {ranked.length === 0 ? (
             <Card className="p-12 text-center"><Users className="mx-auto mb-2 h-10 w-10 text-muted-foreground" /><p className="text-muted-foreground">No roommates available at your campus yet. Check back soon.</p></Card>
           ) : (
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {ranked.map(({ p, s }) => <MatchCard key={p.id} p={p} score={s} hasMine={!!mine} />)}
-            </div>
+            <RankedGrid ranked={ranked} hasMine={!!mine} />
           )}
         </section>
       </main>
