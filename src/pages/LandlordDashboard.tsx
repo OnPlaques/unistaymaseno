@@ -342,6 +342,7 @@ const StatusChip = ({ status }: { status: string }) => {
     approved: "bg-success text-success-foreground",
     pending: "bg-warning text-warning-foreground",
     rejected: "bg-destructive text-destructive-foreground",
+    expired: "bg-destructive text-destructive-foreground",
   };
   return <Badge className={`${map[status] ?? "bg-muted"} capitalize`}>{status}</Badge>;
 };
