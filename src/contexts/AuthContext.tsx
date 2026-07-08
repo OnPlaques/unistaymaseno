@@ -58,7 +58,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       setRole(null);
       const requestId = ++roleRequest;
       setTimeout(() => {
-        fetchRoleFor(sess.user.id, sess.user.user_metadata?.role).then((r) => {
+        fetchRoleFor(sess.user.id).then((r) => {
           if (!mounted || requestId !== roleRequest) return;
           setRole(r);
           setLoading(false);
@@ -76,7 +76,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         return;
       }
       const requestId = ++roleRequest;
-      const r = await fetchRoleFor(sess.user.id, sess.user.user_metadata?.role);
+      const r = await fetchRoleFor(sess.user.id);
       if (!mounted || requestId !== roleRequest) return;
       setRole(r);
       setLoading(false);
@@ -86,7 +86,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   }, []);
 
   const refreshRole = async () => {
-    if (user) setRole(await fetchRoleFor(user.id, user.user_metadata?.role));
+    if (user) setRole(await fetchRoleFor(user.id));
   };
 
   const signOut = async () => {
