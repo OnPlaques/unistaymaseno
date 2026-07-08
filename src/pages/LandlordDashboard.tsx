@@ -16,6 +16,8 @@ import { campusLabel, formatKES } from "@/lib/unistay";
 import type { Database } from "@/integrations/supabase/types";
 import { HostelPhoto } from "@/components/HostelPhoto";
 import { LandlordOnboarding } from "@/components/LandlordOnboarding";
+import { ListingFeeModal } from "@/components/ListingFeeModal";
+import { LISTING_FEE_PRICE } from "@/lib/payments";
 import { toast } from "sonner";
 
 type Hostel = Database["public"]["Tables"]["hostels"]["Row"];
