@@ -15,6 +15,9 @@ import { HostelReviews } from "@/components/HostelReviews";
 import { BookingRequestModal } from "@/components/BookingRequestModal";
 import { FavoriteButton } from "@/components/FavoriteButton";
 import { pushRecentlyViewed, pushContactedLandlord } from "@/lib/localTracking";
+import { LockedField } from "@/components/LockedField";
+import { PremiumBanner } from "@/components/PremiumBanner";
+import { usePremium } from "@/hooks/usePremium";
 import { toast } from "sonner";
 
 type Hostel = Database["public"]["Tables"]["hostels"]["Row"];
