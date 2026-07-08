@@ -135,7 +135,7 @@ const HostelDetail = () => {
       </Helmet>
       <Header />
       <main className="container max-w-5xl py-6">
-        <Button asChild variant="ghost" size="sm" className="mb-4"><Link to="/"><ArrowLeft className="mr-1 h-4 w-4" />Back</Link></Button>
+        <PremiumBanner />
 
         {(h as any).is_full && (
           <div className="mb-4 rounded-2xl bg-destructive px-4 py-3 text-center text-sm font-bold text-destructive-foreground shadow-card">
