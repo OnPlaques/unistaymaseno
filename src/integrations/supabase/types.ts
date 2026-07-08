@@ -659,7 +659,47 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      hostel_reviews_ratings: {
+        Row: {
+          cleanliness: number | null
+          created_at: string | null
+          hostel_id: string | null
+          id: string | null
+          rating: number | null
+          security: number | null
+          water: number | null
+          wifi: number | null
+        }
+        Insert: {
+          cleanliness?: number | null
+          created_at?: string | null
+          hostel_id?: string | null
+          id?: string | null
+          rating?: number | null
+          security?: number | null
+          water?: number | null
+          wifi?: number | null
+        }
+        Update: {
+          cleanliness?: number | null
+          created_at?: string | null
+          hostel_id?: string | null
+          id?: string | null
+          rating?: number | null
+          security?: number | null
+          water?: number | null
+          wifi?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hostel_reviews_hostel_id_fkey"
+            columns: ["hostel_id"]
+            isOneToOne: false
+            referencedRelation: "hostels"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Functions: {
       confirm_booking: { Args: { _booking_id: string }; Returns: Json }
