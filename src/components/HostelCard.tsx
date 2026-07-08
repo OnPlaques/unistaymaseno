@@ -65,9 +65,6 @@ export const HostelCard = ({ h, rating }: { h: Hostel; rating?: { avg: number; c
         </div>
         <div className="flex items-end justify-between pt-1">
           <div>
-            <div className="text-lg font-extrabold text-primary">
-        <div className="flex items-end justify-between pt-1">
-          <div>
             {lockRent ? (
               <LockedField label="Unlock rent" className="mb-1">
                 <span className="text-lg font-extrabold text-primary">{formatKES(Number(h.rent))}</span>
