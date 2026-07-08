@@ -410,6 +410,15 @@ const AdminDashboard = () => {
           </TabsContent>
 
           {/* Analytics */}
+          {/* Payments */}
+          <TabsContent value="payments" className="mt-4">
+            <AdminPayments
+              userName={(id) => users.find(u => u.id === id)?.full_name || "—"}
+              hostelTitle={(id) => hostels.find(h => h.id === id)?.title || "—"}
+            />
+          </TabsContent>
+
+          {/* Analytics */}
           <TabsContent value="analytics" className="mt-4">
             <AdminAnalytics
               hostels={hostels as any}
