@@ -12,12 +12,32 @@ export const campusLabel = (c: Campus) =>
 export const formatKES = (n: number) =>
   new Intl.NumberFormat("en-KE", { style: "currency", currency: "KES", maximumFractionDigits: 0 }).format(n);
 
-export const waLink = (phone: string, message: string) => {
-  const clean = phone.replace(/[^\d]/g, "");
-  return `https://wa.me/${clean}?text=${encodeURIComponent(message)}`;
-};
+/**
+ * Normalise any locally-entered Kenyan number into the international `254…`
+ * form (no leading `+`) that wa.me and tel: links understand. Keeps the shape
+ * consistent everywhere we render a call/WhatsApp anchor.
+ */
+export function formatKenyanPhone(phone: string | null | undefined): string {
+  if (!phone) return "";
+  const digits = phone.replace(/\D/g, "");
+  if (digits.startsWith("254")) return digits;
+  if (digits.startsWith("0")) return "254" + digits.slice(1);
+  if (digits.startsWith("7") || digits.startsWith("1")) return "254" + digits;
+  return digits;
+}
 
-export const telLink = (phone: string) => `tel:+${phone.replace(/[^\d]/g, "")}`;
+/** Pretty-print a Kenyan number as `+254 7XX XXX XXX` for display alongside CTA buttons. */
+export function displayKenyanPhone(phone: string | null | undefined): string {
+  const d = formatKenyanPhone(phone);
+  if (!d) return "";
+  const rest = d.slice(3);
+  return `+254 ${rest.slice(0, 3)} ${rest.slice(3, 6)} ${rest.slice(6)}`.trim();
+}
+
+export const waLink = (phone: string, message: string) =>
+  `https://wa.me/${formatKenyanPhone(phone)}?text=${encodeURIComponent(message)}`;
+
+export const telLink = (phone: string) => `tel:+${formatKenyanPhone(phone)}`;
 
 export const maskPhone = () => "+254 *** *** ***";
 
