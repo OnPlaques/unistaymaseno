@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { X, Upload, Loader2 } from "lucide-react";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { toast } from "sonner";
 import { CAMPUSES, type Campus } from "@/lib/unistay";
 import type { Database } from "@/integrations/supabase/types";
@@ -44,6 +45,7 @@ export const AdminHostelForm = ({ open, onOpenChange, hostel, onSaved }: Props) 
   const [peoplePerRoom, setPeoplePerRoom] = useState<number>(1);
   const [rent, setRent] = useState<number>(0);
   const [deposit, setDeposit] = useState<number>(0);
+  const [billingPeriod, setBillingPeriod] = useState<"monthly" | "semester">("monthly");
   const [location, setLocation] = useState("");
   const [latitude, setLatitude] = useState<string>("");
   const [longitude, setLongitude] = useState<string>("");
