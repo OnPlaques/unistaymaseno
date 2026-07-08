@@ -25,6 +25,8 @@ type Hostel = Database["public"]["Tables"]["hostels"]["Row"];
 const HostelDetail = () => {
   const { id } = useParams();
   const { user, role } = useAuth();
+  const { isPremium } = usePremium();
+  const locked = role === "student" && !isPremium;
   const [h, setH] = useState<Hostel | null>(null);
   const [booking, setBooking] = useState<any | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
