@@ -20,6 +20,9 @@ import {
   getContactedLandlords, ContactedItem,
 } from "@/lib/localTracking";
 import { HostelPhoto } from "@/components/HostelPhoto";
+import { usePremium } from "@/hooks/usePremium";
+import { PremiumUpgradeModal } from "@/components/PremiumUpgradeModal";
+import { STUDENT_PREMIUM_PRICE } from "@/lib/payments";
 
 const StudentDashboard = () => {
   const { user } = useAuth();
