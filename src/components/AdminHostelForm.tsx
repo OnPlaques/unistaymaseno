@@ -209,6 +209,24 @@ export const AdminHostelForm = ({ open, onOpenChange, hostel, onSaved }: Props) 
           </div>
 
           <div className="md:col-span-2">
+            <Label>Billing period <span className="text-destructive">*</span></Label>
+            <RadioGroup
+              value={billingPeriod}
+              onValueChange={(v) => setBillingPeriod(v as "monthly" | "semester")}
+              className="mt-1.5 grid grid-cols-2 gap-2"
+            >
+              <label className={`flex cursor-pointer items-center gap-2 rounded-lg border-2 p-3 transition-colors ${billingPeriod === "monthly" ? "border-primary bg-secondary" : "border-border"}`}>
+                <RadioGroupItem value="monthly" id="admin-billing-monthly" />
+                <span className="font-medium">Monthly</span>
+              </label>
+              <label className={`flex cursor-pointer items-center gap-2 rounded-lg border-2 p-3 transition-colors ${billingPeriod === "semester" ? "border-primary bg-secondary" : "border-border"}`}>
+                <RadioGroupItem value="semester" id="admin-billing-semester" />
+                <span className="font-medium">Per Semester</span>
+              </label>
+            </RadioGroup>
+          </div>
+
+          <div className="md:col-span-2">
             <Label>Location</Label>
             <Input value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Any address, town or landmark — no distance restriction" />
           </div>
