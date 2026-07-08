@@ -1,7 +1,7 @@
 import { Link, useLocation } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
-import { Home, Users, LayoutDashboard, LogOut, Building2 } from "lucide-react";
+import { Home, Users, LayoutDashboard, LogOut, Building2, Heart } from "lucide-react";
 import { NotificationsBell } from "@/components/NotificationsBell";
 
 
@@ -31,6 +31,11 @@ export const Header = () => {
               <Button asChild variant={loc.pathname.startsWith("/roommates") ? "secondary" : "ghost"} size="sm">
                 <Link to="/roommates"><Users className="mr-1.5 h-4 w-4" />Roommates</Link>
               </Button>
+              {user && (
+                <Button asChild variant={loc.pathname.startsWith("/student/favorites") || loc.pathname === "/favorites" ? "secondary" : "ghost"} size="sm">
+                  <Link to="/student/favorites"><Heart className="mr-1.5 h-4 w-4" />Favorites</Link>
+                </Button>
+              )}
             </>
           )}
           {user && (

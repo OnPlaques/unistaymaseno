@@ -11,6 +11,7 @@ import Auth from "./pages/Auth";
 import HostelDetail from "./pages/HostelDetail";
 import Roommates from "./pages/Roommates";
 import StudentDashboard from "./pages/StudentDashboard";
+import Favorites from "./pages/Favorites";
 import LandlordDashboard from "./pages/LandlordDashboard";
 import AdminDashboard from "./pages/AdminDashboard";
 import NotFound from "./pages/NotFound";
@@ -39,6 +40,8 @@ const App = () => (
             <Route path="/roommates" element={<StudentOnlyPublic><Roommates /></StudentOnlyPublic>} />
             <Route path="/student" element={<RequireAuth role="student"><StudentDashboard /></RequireAuth>} />
             <Route path="/student/dashboard" element={<RequireAuth role="student"><StudentDashboard /></RequireAuth>} />
+            <Route path="/student/favorites" element={<RequireAuth role="student"><Favorites /></RequireAuth>} />
+            <Route path="/favorites" element={<RequireAuth role="student"><Favorites /></RequireAuth>} />
             <Route path="/landlord" element={<RequireAuth role="landlord"><LandlordDashboard /></RequireAuth>} />
             <Route path="/landlord/dashboard" element={<RequireAuth role="landlord"><LandlordDashboard /></RequireAuth>} />
             <Route path="/admin" element={<RequireAuth role="admin"><AdminDashboard /></RequireAuth>} />
