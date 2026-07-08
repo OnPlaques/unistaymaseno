@@ -299,6 +299,7 @@ const Index = () => {
 
       {/* Listings */}
       <section className="container py-12">
+        <PremiumBanner />
         <div className="mb-6 flex items-end justify-between gap-4">
           <div>
             <h2 className="text-2xl font-extrabold md:text-3xl">Featured hostels</h2>
