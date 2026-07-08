@@ -6,6 +6,7 @@ import { MapPin, ShieldCheck, Star } from "lucide-react";
 import { campusLabel, formatKES } from "@/lib/unistay";
 import type { Database } from "@/integrations/supabase/types";
 import { HostelPhoto } from "@/components/HostelPhoto";
+import { FavoriteButton } from "@/components/FavoriteButton";
 
 type Hostel = Database["public"]["Tables"]["hostels"]["Row"] & { is_full?: boolean | null };
 
@@ -34,10 +35,11 @@ export const HostelCard = ({ h, rating }: { h: Hostel; rating?: { avg: number; c
         )}
         {!isFull && <Badge className={`absolute left-3 top-3 capitalize ${statusStyles[h.status]}`}>{h.status}</Badge>}
         {h.verified && (
-          <Badge className="absolute right-3 top-3 gap-1 bg-primary text-primary-foreground">
+          <Badge className="absolute right-14 top-3 gap-1 bg-primary text-primary-foreground">
             <ShieldCheck className="h-3 w-3" />Verified
           </Badge>
         )}
+        <FavoriteButton hostelId={h.id} className="absolute right-3 top-3" />
       </div>
       <div className="space-y-2 p-4">
         <h3 className="line-clamp-1 font-bold">{h.title}</h3>
