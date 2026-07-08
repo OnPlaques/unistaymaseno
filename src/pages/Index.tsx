@@ -1,13 +1,14 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, Navigate } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
+import { useQuery, keepPreviousData } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Header } from "@/components/Header";
 import { CampusSelect } from "@/components/CampusSelect";
 import { HostelCard } from "@/components/HostelCard";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { X } from "lucide-react";
+import { X, ChevronLeft, ChevronRight } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Campus } from "@/lib/unistay";
 import type { Database } from "@/integrations/supabase/types";
@@ -20,47 +21,59 @@ import { HostelsMap } from "@/components/HostelsMap";
 
 type Hostel = Omit<Database["public"]["Tables"]["hostels"]["Row"], "whatsapp"> & { whatsapp?: string | null };
 
+const PAGE_SIZE = 12;
+
 const Index = () => {
   const { role, loading: authLoading } = useAuth();
   const [campus, setCampus] = useState<Campus | "all">("all");
   const [billingPeriod, setBillingPeriod] = useState<"monthly" | "semester">("monthly");
   const [q, setQ] = useState("");
-  const [hostels, setHostels] = useState<Hostel[]>([]);
-  const [ratings, setRatings] = useState<Record<string, { avg: number; count: number }>>({});
-  const [loading, setLoading] = useState(true);
   const [heroLoaded, setHeroLoaded] = useState(false);
   const [view, setView] = useState<"grid" | "map">("grid");
   const [minPrice, setMinPrice] = useState("");
   const [maxPrice, setMaxPrice] = useState("");
+  const [page, setPage] = useState(1);
 
   useEffect(() => {
     document.title = "UNISTAY — Verified hostels & roommates for Maseno University";
   }, []);
 
   // Reset price bounds when switching billing period so semester presets don't collide with monthly inputs.
-  useEffect(() => {
-    setMinPrice("");
-    setMaxPrice("");
-  }, [billingPeriod]);
+  useEffect(() => { setMinPrice(""); setMaxPrice(""); }, [billingPeriod]);
 
-  useEffect(() => {
-    let qb = (supabase as any)
-      .from("hostels_public")
-      .select("*")
-      .eq("approval_status", "approved")
-      .eq("billing_period", billingPeriod)
-      .order("created_at", { ascending: false });
-    if (campus !== "all") qb = qb.eq("campus", campus);
-    const minN = minPrice ? Number(minPrice) : NaN;
-    const maxN = maxPrice ? Number(maxPrice) : NaN;
-    if (!Number.isNaN(minN)) qb = qb.gte("rent", minN);
-    if (!Number.isNaN(maxN)) qb = qb.lte("rent", maxN);
-    qb.then(async ({ data }: any) => {
-      const list = data ?? [];
-      setHostels(list);
-      setLoading(false);
+  // Reset to page 1 whenever a filter changes.
+  useEffect(() => { setPage(1); }, [campus, billingPeriod, minPrice, maxPrice, q]);
+
+  // Cached, paginated query. React Query caches by filter key so popular
+  // searches (e.g. "monthly + Main Campus") return instantly on revisit.
+  const filterKey = { campus, billingPeriod, minPrice, maxPrice, page };
+  const { data, isLoading } = useQuery({
+    queryKey: ["hostels_public", filterKey],
+    placeholderData: keepPreviousData,
+    staleTime: 60_000, // 1 min — treat popular searches as fresh
+    gcTime: 5 * 60_000,
+    queryFn: async () => {
+      const from = (page - 1) * PAGE_SIZE;
+      const to = from + PAGE_SIZE - 1;
+      let qb = (supabase as any)
+        .from("hostels_public")
+        .select("*", { count: "exact" })
+        .eq("approval_status", "approved")
+        .eq("billing_period", billingPeriod)
+        .order("created_at", { ascending: false })
+        .range(from, to);
+      if (campus !== "all") qb = qb.eq("campus", campus);
+      const minN = minPrice ? Number(minPrice) : NaN;
+      const maxN = maxPrice ? Number(maxPrice) : NaN;
+      if (!Number.isNaN(minN)) qb = qb.gte("rent", minN);
+      if (!Number.isNaN(maxN)) qb = qb.lte("rent", maxN);
+      const { data, count } = await qb;
+      const list = (data ?? []) as Hostel[];
+
+      // Ratings for the current page only.
+      let ratings: Record<string, { avg: number; count: number }> = {};
       if (list.length) {
-        const ids = list.map((x: any) => x.id);
+        const ids = list.map((x) => x.id);
         const { data: revs } = await (supabase as any)
           .from("hostel_reviews_ratings")
           .select("hostel_id, cleanliness, water, security, wifi, rating")
@@ -74,21 +87,23 @@ const Index = () => {
           agg[r.hostel_id].sum += a;
           agg[r.hostel_id].count += 1;
         }
-        const out: Record<string, { avg: number; count: number }> = {};
-        for (const id of Object.keys(agg)) out[id] = { avg: agg[id].sum / agg[id].count, count: agg[id].count };
-        setRatings(out);
-      } else {
-        setRatings({});
+        for (const id of Object.keys(agg)) ratings[id] = { avg: agg[id].sum / agg[id].count, count: agg[id].count };
       }
-    });
-  }, [campus, billingPeriod, minPrice, maxPrice]);
+      return { list, count: count ?? 0, ratings };
+    },
+  });
 
-  // Rent filtering is applied server-side (see the effect above). Only search + full-sort here.
-  const filtered = hostels
-    .filter((h) => {
-      return !q || h.title.toLowerCase().includes(q.toLowerCase()) || h.location_text?.toLowerCase().includes(q.toLowerCase());
-    })
-    .sort((a, b) => Number((a as any).is_full ?? false) - Number((b as any).is_full ?? false));
+  const hostels = data?.list ?? [];
+  const ratings = data?.ratings ?? {};
+  const totalCount = data?.count ?? 0;
+  const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
+  const loading = isLoading;
+
+  // Search is client-side within the current page (title/location).
+  const filtered = useMemo(() => hostels
+    .filter((h) => !q || h.title.toLowerCase().includes(q.toLowerCase()) || h.location_text?.toLowerCase().includes(q.toLowerCase()))
+    .sort((a, b) => Number((a as any).is_full ?? false) - Number((b as any).is_full ?? false)),
+  [hostels, q]);
 
   // Route landlords/admins to their dashboards — student landing is for students/guests only.
   if (!authLoading && role === "admin") return <Navigate to="/admin/dashboard" replace />;
