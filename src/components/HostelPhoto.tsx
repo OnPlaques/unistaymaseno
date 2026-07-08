@@ -41,7 +41,7 @@ interface Props extends React.ImgHTMLAttributes<HTMLImageElement> {
   src?: string | null;
 }
 
-export function HostelPhoto({ src, alt = "", ...rest }: Props) {
+export function HostelPhoto({ src, alt = "", loading = "lazy", decoding = "async", ...rest }: Props) {
   const [url, setUrl] = useState<string | null>(() => {
     if (!src) return null;
     const { bucket, path } = resolveSource(src);
@@ -65,5 +65,5 @@ export function HostelPhoto({ src, alt = "", ...rest }: Props) {
   }, [src]);
 
   if (!url) return <div className="h-full w-full bg-muted" aria-label={alt} />;
-  return <img src={url} alt={alt} {...rest} />;
+  return <img src={url} alt={alt} loading={loading} decoding={decoding} {...rest} />;
 }
