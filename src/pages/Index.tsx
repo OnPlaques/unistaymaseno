@@ -142,55 +142,116 @@ const Index = () => {
                 </div>
                 <Button asChild className="bg-gradient-primary"><Link to="/roommates">Find roommate</Link></Button>
               </div>
-              <div className="flex gap-2">
-                <Input
-                  type="number"
-                  min={0}
-                  value={minPrice}
-                  onChange={(e) => setMinPrice(e.target.value)}
-                  placeholder="Min (KES)"
-                  aria-label="Minimum price in KES"
-                  className="flex-1"
-                />
-                <Input
-                  type="number"
-                  min={0}
-                  value={maxPrice}
-                  onChange={(e) => setMaxPrice(e.target.value)}
-                  placeholder="Max (KES)"
-                  aria-label="Maximum price in KES"
-                  className="flex-1"
-                />
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                {[
-                  { label: "Under 3K", min: "0", max: "3000" },
-                  { label: "3K–6K", min: "3000", max: "6000" },
-                  { label: "6K–10K", min: "6000", max: "10000" },
-                  { label: "10K+", min: "10000", max: "" },
-                ].map((preset) => (
-                  <Button
-                    key={preset.label}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-medium text-muted-foreground">Billing period</span>
+                </div>
+                <div className="inline-flex w-full rounded-lg border bg-secondary/40 p-1">
+                  <button
                     type="button"
-                    size="sm"
-                    variant="outline"
-                    onClick={() => { setMinPrice(preset.min); setMaxPrice(preset.max); }}
+                    onClick={() => setBillingPeriod("monthly")}
+                    className={`flex-1 rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${billingPeriod === "monthly" ? "bg-background shadow-sm text-foreground" : "text-muted-foreground hover:text-foreground"}`}
+                    aria-pressed={billingPeriod === "monthly"}
                   >
-                    {preset.label}
-                  </Button>
-                ))}
-                {(minPrice || maxPrice) && (
-                  <Button
+                    Monthly
+                  </button>
+                  <button
                     type="button"
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => { setMinPrice(""); setMaxPrice(""); }}
-                    className="gap-1 text-muted-foreground hover:text-foreground"
+                    onClick={() => setBillingPeriod("semester")}
+                    className={`flex-1 rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${billingPeriod === "semester" ? "bg-background shadow-sm text-foreground" : "text-muted-foreground hover:text-foreground"}`}
+                    aria-pressed={billingPeriod === "semester"}
                   >
-                    <X className="h-3.5 w-3.5" /> Clear
-                  </Button>
-                )}
+                    Per Semester
+                  </button>
+                </div>
               </div>
+
+              {billingPeriod === "monthly" ? (
+                <>
+                  <div className="flex gap-2">
+                    <Input
+                      type="number"
+                      min={0}
+                      value={minPrice}
+                      onChange={(e) => setMinPrice(e.target.value)}
+                      placeholder="Min (KES)"
+                      aria-label="Minimum price in KES"
+                      className="flex-1"
+                    />
+                    <Input
+                      type="number"
+                      min={0}
+                      value={maxPrice}
+                      onChange={(e) => setMaxPrice(e.target.value)}
+                      placeholder="Max (KES)"
+                      aria-label="Maximum price in KES"
+                      className="flex-1"
+                    />
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {[
+                      { label: "Under 3K", min: "0", max: "3000" },
+                      { label: "3K–6K", min: "3000", max: "6000" },
+                      { label: "6K–10K", min: "6000", max: "10000" },
+                      { label: "10K+", min: "10000", max: "" },
+                    ].map((preset) => (
+                      <Button
+                        key={preset.label}
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => { setMinPrice(preset.min); setMaxPrice(preset.max); }}
+                      >
+                        {preset.label}
+                      </Button>
+                    ))}
+                    {(minPrice || maxPrice) && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => { setMinPrice(""); setMaxPrice(""); }}
+                        className="gap-1 text-muted-foreground hover:text-foreground"
+                      >
+                        <X className="h-3.5 w-3.5" /> Clear
+                      </Button>
+                    )}
+                  </div>
+                </>
+              ) : (
+                <div className="flex flex-wrap items-center gap-2">
+                  {[
+                    { label: "10K – 15K", min: "10000", max: "15000" },
+                    { label: "15K – 20K", min: "15000", max: "20000" },
+                    { label: "20K – 30K", min: "20000", max: "30000" },
+                    { label: "30K – 40K", min: "30000", max: "40000" },
+                  ].map((preset) => {
+                    const active = minPrice === preset.min && maxPrice === preset.max;
+                    return (
+                      <Button
+                        key={preset.label}
+                        type="button"
+                        size="sm"
+                        variant={active ? "default" : "outline"}
+                        onClick={() => { setMinPrice(preset.min); setMaxPrice(preset.max); }}
+                      >
+                        {preset.label}
+                      </Button>
+                    );
+                  })}
+                  {(minPrice || maxPrice) && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      onClick={() => { setMinPrice(""); setMaxPrice(""); }}
+                      className="gap-1 text-muted-foreground hover:text-foreground"
+                    >
+                      <X className="h-3.5 w-3.5" /> Clear
+                    </Button>
+                  )}
+                </div>
+              )}
             </Card>
 
             <div className="flex flex-wrap gap-4 text-sm">
