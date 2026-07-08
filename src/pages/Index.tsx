@@ -11,7 +11,7 @@ import { X } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Campus } from "@/lib/unistay";
 import type { Database } from "@/integrations/supabase/types";
-import heroImg from "@/assets/hero.png";
+import heroImg from "@/assets/hero.jpg";
 import { Search, Users, ShieldCheck, Sparkles, ArrowRight, LayoutGrid, Map as MapIcon } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { Skeleton } from "@/components/ui/skeleton";
