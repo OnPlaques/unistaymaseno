@@ -124,6 +124,7 @@ export const AdminHostelForm = ({ open, onOpenChange, hostel, onSaved }: Props) 
       available_rooms: availableRooms,
       people_per_room: peoplePerRoom,
       rent, deposit,
+      billing_period: billingPeriod,
       location_text: location.trim() || null,
       latitude: lat,
       longitude: lng,
