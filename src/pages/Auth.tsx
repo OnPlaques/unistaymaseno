@@ -96,7 +96,9 @@ const Auth = () => {
         phone: whatsapp,
         ...(role === "landlord" && campus ? { campus } : {}),
       } as any);
-      await supabase.from("user_roles").insert({ user_id: signedUpUser.id, role } as any);
+      // Role is assigned server-side by the handle_new_user trigger based on
+      // the `role` field in signup metadata. Client-side inserts into user_roles
+      // are blocked by RLS (only 'student' self-assign, elevated roles admin-only).
     }
     toast.success(role === "landlord" ? "Landlord account created!" : "Student account created!");
     if (signedUpUser) await resolveAndRedirect(signedUpUser.id, role);
