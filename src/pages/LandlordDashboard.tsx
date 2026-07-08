@@ -45,6 +45,7 @@ const LandlordDashboard = () => {
   const [newOpen, setNewOpen] = useState(new URLSearchParams(search).get("new") === "1");
   const [bookings, setBookings] = useState<BookingRow[]>([]);
   const [studentNames, setStudentNames] = useState<Record<string, string>>({});
+  const [payFor, setPayFor] = useState<Hostel | null>(null);
 
   const load = async () => {
     if (!user) return;
