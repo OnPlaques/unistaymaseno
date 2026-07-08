@@ -46,7 +46,7 @@ const Index = () => {
       if (list.length) {
         const ids = list.map((x: any) => x.id);
         const { data: revs } = await (supabase as any)
-          .from("hostel_reviews")
+          .from("hostel_reviews_ratings")
           .select("hostel_id, cleanliness, water, security, wifi, rating")
           .in("hostel_id", ids);
         const agg: Record<string, { sum: number; count: number }> = {};
