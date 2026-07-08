@@ -21,9 +21,12 @@ const Ctx = createContext<AuthCtx>({
 const normalizeRole = (value: unknown): Role | null =>
   value === "admin" || value === "landlord" || value === "student" ? value : null;
 
-const fetchRoleFor = async (uid: string, fallback?: unknown): Promise<Role | null> => {
+const fetchRoleFor = async (uid: string): Promise<Role | null> => {
+  // SECURITY: Only trust roles from the user_roles table. Never fall back to
+  // user_metadata.role — that value is user-controllable via supabase.auth.updateUser
+  // and would allow trivial client-side privilege escalation.
   const { data, error } = await supabase.from("user_roles").select("role").eq("user_id", uid);
-  if (error || !data || data.length === 0) return normalizeRole(fallback);
+  if (error || !data || data.length === 0) return null;
   const roles = data.map((r) => r.role as Role);
   if (roles.includes("admin")) return "admin";
   if (roles.includes("landlord")) return "landlord";
@@ -55,7 +58,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       setRole(null);
       const requestId = ++roleRequest;
       setTimeout(() => {
-        fetchRoleFor(sess.user.id, sess.user.user_metadata?.role).then((r) => {
+        fetchRoleFor(sess.user.id).then((r) => {
           if (!mounted || requestId !== roleRequest) return;
           setRole(r);
           setLoading(false);
@@ -73,7 +76,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         return;
       }
       const requestId = ++roleRequest;
-      const r = await fetchRoleFor(sess.user.id, sess.user.user_metadata?.role);
+      const r = await fetchRoleFor(sess.user.id);
       if (!mounted || requestId !== roleRequest) return;
       setRole(r);
       setLoading(false);
@@ -83,7 +86,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   }, []);
 
   const refreshRole = async () => {
-    if (user) setRole(await fetchRoleFor(user.id, user.user_metadata?.role));
+    if (user) setRole(await fetchRoleFor(user.id));
   };
 
   const signOut = async () => {
