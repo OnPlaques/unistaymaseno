@@ -1,0 +1,45 @@
+import { useEffect, useState, useCallback } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
+
+export interface PremiumState {
+  loading: boolean;
+  isPremium: boolean;
+  expiresAt: Date | null;
+  daysLeft: number;
+  refresh: () => Promise<void>;
+}
+
+/** Returns the current signed-in student's premium subscription state. */
+export const usePremium = (): PremiumState => {
+  const { user, role } = useAuth();
+  const [loading, setLoading] = useState(true);
+  const [isPremium, setIsPremium] = useState(false);
+  const [expiresAt, setExpiresAt] = useState<Date | null>(null);
+
+  const refresh = useCallback(async () => {
+    if (!user || role !== "student") {
+      setLoading(false); setIsPremium(false); setExpiresAt(null);
+      return;
+    }
+    setLoading(true);
+    const { data } = await (supabase as any)
+      .from("profiles")
+      .select("subscription_tier, premium_expires_at")
+      .eq("id", user.id).maybeSingle();
+    const tier = data?.subscription_tier ?? "free";
+    const exp = data?.premium_expires_at ? new Date(data.premium_expires_at) : null;
+    const active = tier === "premium" && (!exp || exp.getTime() > Date.now());
+    setIsPremium(active);
+    setExpiresAt(exp);
+    setLoading(false);
+  }, [user, role]);
+
+  useEffect(() => { refresh(); }, [refresh]);
+
+  const daysLeft = expiresAt
+    ? Math.max(0, Math.ceil((expiresAt.getTime() - Date.now()) / (24 * 3600 * 1000)))
+    : 0;
+
+  return { loading, isPremium, expiresAt, daysLeft, refresh };
+};

@@ -16,6 +16,8 @@ import { campusLabel, formatKES } from "@/lib/unistay";
 import type { Database } from "@/integrations/supabase/types";
 import { HostelPhoto } from "@/components/HostelPhoto";
 import { LandlordOnboarding } from "@/components/LandlordOnboarding";
+import { ListingFeeModal } from "@/components/ListingFeeModal";
+import { LISTING_FEE_PRICE } from "@/lib/payments";
 import { toast } from "sonner";
 
 type Hostel = Database["public"]["Tables"]["hostels"]["Row"];
@@ -43,6 +45,7 @@ const LandlordDashboard = () => {
   const [newOpen, setNewOpen] = useState(new URLSearchParams(search).get("new") === "1");
   const [bookings, setBookings] = useState<BookingRow[]>([]);
   const [studentNames, setStudentNames] = useState<Record<string, string>>({});
+  const [payFor, setPayFor] = useState<Hostel | null>(null);
 
   const load = async () => {
     if (!user) return;
@@ -191,6 +194,11 @@ const LandlordDashboard = () => {
                 <div className="grid gap-4 md:grid-cols-2">
                   {hostels.map(h => {
                     const isFull = !!(h as any).is_full;
+                    const expiresAt = (h as any).listing_expires_at ? new Date((h as any).listing_expires_at) : null;
+                    const expired = !!expiresAt && expiresAt.getTime() < Date.now();
+                    const daysToExpiry = expiresAt ? Math.ceil((expiresAt.getTime() - Date.now()) / 86_400_000) : null;
+                    const feePaid = !!(h as any).listing_fee_paid;
+                    const needsPayment = !feePaid || expired;
                     return (
                     <Card key={h.id} className="flex gap-4 p-4 shadow-card">
                       <div className="h-24 w-24 flex-shrink-0 overflow-hidden rounded-xl bg-muted">
@@ -199,10 +207,27 @@ const LandlordDashboard = () => {
                       <div className="flex-1 space-y-1">
                         <div className="flex items-center gap-2">
                           <h3 className="font-bold">{h.title}</h3>
-                          <StatusChip status={h.approval_status} />
+                          <StatusChip status={expired ? "expired" : h.approval_status} />
                         </div>
                         <p className="text-xs text-muted-foreground">{campusLabel(h.campus)}</p>
                         <p className="text-sm font-bold text-primary">{formatKES(Number(h.rent))}/{h.billing_period}</p>
+
+                        {expiresAt && !expired && daysToExpiry !== null && daysToExpiry <= 5 && (
+                          <div className="rounded-md bg-warning/15 px-2 py-1 text-[11px] font-medium text-warning-foreground">
+                            Expires in {daysToExpiry} {daysToExpiry === 1 ? "day" : "days"}. Renew for KES {LISTING_FEE_PRICE}.
+                          </div>
+                        )}
+                        {expired && (
+                          <div className="rounded-md bg-destructive/15 px-2 py-1 text-[11px] font-medium text-destructive">
+                            Listing expired — hidden from students until renewed.
+                          </div>
+                        )}
+                        {!feePaid && h.approval_status === "pending" && (
+                          <div className="rounded-md bg-primary/10 px-2 py-1 text-[11px] font-medium text-primary">
+                            Pay KES {LISTING_FEE_PRICE} to publish. Draft is not visible to students.
+                          </div>
+                        )}
+
                         <div className="flex items-center gap-2 pt-1">
                           <span className={`inline-block h-2.5 w-2.5 rounded-full ${isFull ? "bg-destructive" : "bg-success"}`} aria-hidden />
                           <span className="text-xs font-medium">{isFull ? "Full" : "Available"}</span>
@@ -220,10 +245,17 @@ const LandlordDashboard = () => {
                           />
                           <Label htmlFor={`full-${h.id}`} className="text-xs">Mark as Full</Label>
                         </div>
-                        <Button size="sm" variant="ghost" className="text-destructive" onClick={async () => {
-                          if (!confirm("Delete this listing?")) return;
-                          await supabase.from("hostels").delete().eq("id", h.id); load();
-                        }}><Trash2 className="mr-1 h-3 w-3" />Delete</Button>
+                        <div className="flex flex-wrap gap-2 pt-2">
+                          {needsPayment && (
+                            <Button size="sm" className="bg-gradient-primary" onClick={() => setPayFor(h)}>
+                              {expired ? "Renew listing" : "Pay & publish"} (KES {LISTING_FEE_PRICE})
+                            </Button>
+                          )}
+                          <Button size="sm" variant="ghost" className="text-destructive" onClick={async () => {
+                            if (!confirm("Delete this listing?")) return;
+                            await supabase.from("hostels").delete().eq("id", h.id); load();
+                          }}><Trash2 className="mr-1 h-3 w-3" />Delete</Button>
+                        </div>
                       </div>
                     </Card>
                     );
@@ -285,6 +317,15 @@ const LandlordDashboard = () => {
           </Tabs>
         </div>
       </div>
+      {payFor && (
+        <ListingFeeModal
+          open={!!payFor}
+          onOpenChange={(o) => !o && setPayFor(null)}
+          hostelId={payFor.id}
+          hostelTitle={payFor.title}
+          onSubmitted={() => { setPayFor(null); load(); }}
+        />
+      )}
     </div>
   );
 };
@@ -301,6 +342,7 @@ const StatusChip = ({ status }: { status: string }) => {
     approved: "bg-success text-success-foreground",
     pending: "bg-warning text-warning-foreground",
     rejected: "bg-destructive text-destructive-foreground",
+    expired: "bg-destructive text-destructive-foreground",
   };
   return <Badge className={`${map[status] ?? "bg-muted"} capitalize`}>{status}</Badge>;
 };

@@ -26,7 +26,8 @@ import { EvidenceMap } from "@/components/EvidenceMap";
 import { AdminNotificationsBell } from "@/components/AdminNotificationsBell";
 import { AdminHostelForm, roomTypeLabel } from "@/components/AdminHostelForm";
 import { AdminAnalytics } from "@/components/AdminAnalytics";
-import { BarChart3 } from "lucide-react";
+import { AdminPayments } from "@/components/AdminPayments";
+import { BarChart3, DollarSign } from "lucide-react";
 
 type Hostel = Database["public"]["Tables"]["hostels"]["Row"];
 type Profile = Database["public"]["Tables"]["profiles"]["Row"];
@@ -188,6 +189,7 @@ const AdminDashboard = () => {
             <TabsTrigger value="users">All Users</TabsTrigger>
             <TabsTrigger value="reviews">Reviews ({reviews.length})</TabsTrigger>
             <TabsTrigger value="bookings">Bookings ({bookings.length})</TabsTrigger>
+            <TabsTrigger value="payments"><DollarSign className="mr-1 h-3.5 w-3.5" />Payments</TabsTrigger>
             <TabsTrigger value="analytics"><BarChart3 className="mr-1 h-3.5 w-3.5" />Analytics</TabsTrigger>
             <TabsTrigger value="reports">Reports</TabsTrigger>
           </TabsList>
@@ -405,6 +407,15 @@ const AdminDashboard = () => {
                 </TableBody>
               </Table>
             </Card>
+          </TabsContent>
+
+          {/* Analytics */}
+          {/* Payments */}
+          <TabsContent value="payments" className="mt-4">
+            <AdminPayments
+              userName={(id) => users.find(u => u.id === id)?.full_name || "—"}
+              hostelTitle={(id) => hostels.find(h => h.id === id)?.title || "—"}
+            />
           </TabsContent>
 
           {/* Analytics */}

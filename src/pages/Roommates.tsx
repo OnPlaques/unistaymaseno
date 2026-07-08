@@ -18,6 +18,10 @@ import { Campus, campusLabel, CAMPUSES, telLink, waLink, maskPhone } from "@/lib
 import { Lock, Phone, MessageCircle, Sparkles, Users, MapPin, User as UserIcon, AlertCircle } from "lucide-react";
 import { toast } from "sonner";
 import type { Database } from "@/integrations/supabase/types";
+import { PremiumBanner } from "@/components/PremiumBanner";
+import { PremiumUpgradeModal } from "@/components/PremiumUpgradeModal";
+import { usePremium } from "@/hooks/usePremium";
+import { STUDENT_PREMIUM_PRICE } from "@/lib/payments";
 
 const MATCH_THRESHOLD = 75;
 
@@ -151,16 +155,47 @@ const Roommates = () => {
         </section>
 
         <section className="container py-8">
+          <PremiumBanner />
           {ranked.length === 0 ? (
             <Card className="p-12 text-center"><Users className="mx-auto mb-2 h-10 w-10 text-muted-foreground" /><p className="text-muted-foreground">No roommates available at your campus yet. Check back soon.</p></Card>
           ) : (
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {ranked.map(({ p, s }) => <MatchCard key={p.id} p={p} score={s} hasMine={!!mine} />)}
-            </div>
+            <RankedGrid ranked={ranked} hasMine={!!mine} />
           )}
         </section>
       </main>
     </div>
+  );
+};
+
+const FREE_ROOMMATE_LIMIT = 3;
+
+const RankedGrid = ({ ranked, hasMine }: { ranked: { p: Card; s: number }[]; hasMine: boolean }) => {
+  const { isPremium, refresh } = usePremium();
+  const [upgradeOpen, setUpgradeOpen] = useState(false);
+  const visible = isPremium ? ranked : ranked.slice(0, FREE_ROOMMATE_LIMIT);
+  const locked = isPremium ? [] : ranked.slice(FREE_ROOMMATE_LIMIT);
+  return (
+    <>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {visible.map(({ p, s }) => <MatchCard key={p.id} p={p} score={s} hasMine={hasMine} />)}
+      </div>
+      {locked.length > 0 && (
+        <div className="mt-6">
+          <div className="mb-3 rounded-xl border border-dashed border-primary/40 bg-primary/5 p-3 text-sm text-center">
+            <Lock className="mr-1.5 inline h-4 w-4 text-primary" />
+            <strong>{locked.length} more {locked.length === 1 ? "profile" : "profiles"} available.</strong>{" "}
+            Upgrade to UniStay+ for KES {STUDENT_PREMIUM_PRICE}/month to see them all.{" "}
+            <Button size="sm" className="ml-2" onClick={() => setUpgradeOpen(true)}>Upgrade</Button>
+          </div>
+          <div className="relative">
+            <div className="pointer-events-none grid gap-4 blur-md sm:grid-cols-2 lg:grid-cols-3">
+              {locked.slice(0, 6).map(({ p, s }) => <MatchCard key={p.id} p={p} score={s} hasMine={hasMine} />)}
+            </div>
+          </div>
+        </div>
+      )}
+      <PremiumUpgradeModal open={upgradeOpen} onOpenChange={setUpgradeOpen} onSubmitted={refresh} />
+    </>
   );
 };
 

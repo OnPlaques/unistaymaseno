@@ -18,6 +18,7 @@ import { Search, Users, ShieldCheck, Sparkles, ArrowRight, LayoutGrid, Map as Ma
 import { useAuth } from "@/contexts/AuthContext";
 import { Skeleton } from "@/components/ui/skeleton";
 import { HostelsMap } from "@/components/HostelsMap";
+import { PremiumBanner } from "@/components/PremiumBanner";
 
 type Hostel = Omit<Database["public"]["Tables"]["hostels"]["Row"], "whatsapp"> & { whatsapp?: string | null };
 
@@ -60,6 +61,7 @@ const Index = () => {
         .select("*", { count: "exact" })
         .eq("approval_status", "approved")
         .eq("billing_period", billingPeriod)
+        .or(`listing_expires_at.is.null,listing_expires_at.gt.${new Date().toISOString()}`)
         .order("created_at", { ascending: false })
         .range(from, to);
       if (campus !== "all") qb = qb.eq("campus", campus);
@@ -298,6 +300,7 @@ const Index = () => {
 
       {/* Listings */}
       <section className="container py-12">
+        <PremiumBanner />
         <div className="mb-6 flex items-end justify-between gap-4">
           <div>
             <h2 className="text-2xl font-extrabold md:text-3xl">Featured hostels</h2>

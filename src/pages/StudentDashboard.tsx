@@ -20,6 +20,9 @@ import {
   getContactedLandlords, ContactedItem,
 } from "@/lib/localTracking";
 import { HostelPhoto } from "@/components/HostelPhoto";
+import { usePremium } from "@/hooks/usePremium";
+import { PremiumUpgradeModal } from "@/components/PremiumUpgradeModal";
+import { STUDENT_PREMIUM_PRICE } from "@/lib/payments";
 
 const StudentDashboard = () => {
   const { user } = useAuth();
@@ -66,12 +69,13 @@ const StudentDashboard = () => {
     toast.success("Profile updated");
   };
 
-  // Stub subscription state until billing is wired up.
-  const subscription = useMemo(() => ({
-    plan: "Free" as "Free" | "Premium",
-    daysLeft: 0,
-    active: false,
-  }), []);
+  const { isPremium, daysLeft, refresh: refreshPremium } = usePremium();
+  const [upgradeOpen, setUpgradeOpen] = useState(false);
+  const subscription = {
+    plan: isPremium ? ("Premium" as const) : ("Free" as const),
+    daysLeft,
+    active: isPremium,
+  };
 
   const complete = !!campus && !!gender;
 
@@ -103,17 +107,18 @@ const StudentDashboard = () => {
                 </div>
                 <p className="text-xs opacity-90">
                   {subscription.plan === "Premium"
-                    ? "Enjoy unlimited contacts and reviews."
-                    : "Upgrade to unlock landlord reviews and priority contact."}
+                    ? "Full listings, unlimited roommate matches unlocked."
+                    : `Upgrade for KES ${STUDENT_PREMIUM_PRICE}/month to unlock rent, contacts, and all roommate matches.`}
                 </p>
               </div>
             </div>
-            <Button size="sm" variant="secondary" onClick={() => toast.info("Subscription billing coming soon")}>
+            <Button size="sm" variant="secondary" onClick={() => setUpgradeOpen(true)}>
               <RefreshCw className="mr-1.5 h-4 w-4" />
               {subscription.active ? "Renew subscription" : "Upgrade to Premium"}
             </Button>
           </div>
         </Card>
+        <PremiumUpgradeModal open={upgradeOpen} onOpenChange={setUpgradeOpen} onSubmitted={refreshPremium} />
 
         {/* Quick stats */}
         <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">

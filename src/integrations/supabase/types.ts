@@ -245,6 +245,8 @@ export type Database = {
           is_full: boolean
           landlord_id: string
           latitude: number | null
+          listing_expires_at: string | null
+          listing_fee_paid: boolean
           location_text: string | null
           longitude: number | null
           people_per_room: number
@@ -272,6 +274,8 @@ export type Database = {
           is_full?: boolean
           landlord_id: string
           latitude?: number | null
+          listing_expires_at?: string | null
+          listing_fee_paid?: boolean
           location_text?: string | null
           longitude?: number | null
           people_per_room?: number
@@ -299,6 +303,8 @@ export type Database = {
           is_full?: boolean
           landlord_id?: string
           latitude?: number | null
+          listing_expires_at?: string | null
+          listing_fee_paid?: boolean
           location_text?: string | null
           longitude?: number | null
           people_per_room?: number
@@ -328,6 +334,8 @@ export type Database = {
           is_full: boolean
           landlord_id: string
           latitude: number | null
+          listing_expires_at: string | null
+          listing_fee_paid: boolean
           location_text: string | null
           longitude: number | null
           people_per_room: number
@@ -353,6 +361,8 @@ export type Database = {
           is_full?: boolean
           landlord_id: string
           latitude?: number | null
+          listing_expires_at?: string | null
+          listing_fee_paid?: boolean
           location_text?: string | null
           longitude?: number | null
           people_per_room?: number
@@ -378,6 +388,8 @@ export type Database = {
           is_full?: boolean
           landlord_id?: string
           latitude?: number | null
+          listing_expires_at?: string | null
+          listing_fee_paid?: boolean
           location_text?: string | null
           longitude?: number | null
           people_per_room?: number
@@ -455,6 +467,53 @@ export type Database = {
         }
         Relationships: []
       }
+      payment_requests: {
+        Row: {
+          admin_note: string | null
+          amount: number
+          approved_at: string | null
+          created_at: string
+          hostel_id: string | null
+          id: string
+          status: string
+          transaction_code: string
+          type: string
+          user_id: string
+        }
+        Insert: {
+          admin_note?: string | null
+          amount: number
+          approved_at?: string | null
+          created_at?: string
+          hostel_id?: string | null
+          id?: string
+          status?: string
+          transaction_code: string
+          type: string
+          user_id: string
+        }
+        Update: {
+          admin_note?: string | null
+          amount?: number
+          approved_at?: string | null
+          created_at?: string
+          hostel_id?: string | null
+          id?: string
+          status?: string
+          transaction_code?: string
+          type?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_requests_hostel_id_fkey"
+            columns: ["hostel_id"]
+            isOneToOne: false
+            referencedRelation: "hostels"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           avatar_url: string | null
@@ -473,6 +532,8 @@ export type Database = {
           onboarding_lat: number | null
           onboarding_lng: number | null
           phone: string | null
+          premium_expires_at: string | null
+          subscription_tier: string
           updated_at: string
           whatsapp: string | null
         }
@@ -493,6 +554,8 @@ export type Database = {
           onboarding_lat?: number | null
           onboarding_lng?: number | null
           phone?: string | null
+          premium_expires_at?: string | null
+          subscription_tier?: string
           updated_at?: string
           whatsapp?: string | null
         }
@@ -513,6 +576,8 @@ export type Database = {
           onboarding_lat?: number | null
           onboarding_lng?: number | null
           phone?: string | null
+          premium_expires_at?: string | null
+          subscription_tier?: string
           updated_at?: string
           whatsapp?: string | null
         }
@@ -731,6 +796,10 @@ export type Database = {
       }
     }
     Functions: {
+      approve_payment_request: {
+        Args: { _request_id: string }
+        Returns: undefined
+      }
       confirm_booking: { Args: { _booking_id: string }; Returns: Json }
       create_landlord_id_admin_alert: {
         Args: { _kind: string; _reason: string }
@@ -753,6 +822,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      is_premium_student: { Args: { _user_id: string }; Returns: boolean }
       landlord_decline_booking: {
         Args: { _booking_id: string }
         Returns: undefined
@@ -770,9 +840,21 @@ export type Database = {
         }
         Returns: undefined
       }
+      reject_payment_request: {
+        Args: { _reason: string; _request_id: string }
+        Returns: undefined
+      }
       student_confirm_booking: {
         Args: { _booking_id: string }
         Returns: undefined
+      }
+      submit_listing_fee_payment: {
+        Args: { _hostel_id: string; _transaction_code: string }
+        Returns: string
+      }
+      submit_student_premium_payment: {
+        Args: { _transaction_code: string }
+        Returns: string
       }
       upsert_roommate_matches: { Args: { _user_id: string }; Returns: number }
     }

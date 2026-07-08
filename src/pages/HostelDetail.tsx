@@ -15,6 +15,9 @@ import { HostelReviews } from "@/components/HostelReviews";
 import { BookingRequestModal } from "@/components/BookingRequestModal";
 import { FavoriteButton } from "@/components/FavoriteButton";
 import { pushRecentlyViewed, pushContactedLandlord } from "@/lib/localTracking";
+import { LockedField } from "@/components/LockedField";
+import { PremiumBanner } from "@/components/PremiumBanner";
+import { usePremium } from "@/hooks/usePremium";
 import { toast } from "sonner";
 
 type Hostel = Database["public"]["Tables"]["hostels"]["Row"];
@@ -22,6 +25,8 @@ type Hostel = Database["public"]["Tables"]["hostels"]["Row"];
 const HostelDetail = () => {
   const { id } = useParams();
   const { user, role } = useAuth();
+  const { isPremium } = usePremium();
+  const locked = role === "student" && !isPremium;
   const [h, setH] = useState<Hostel | null>(null);
   const [booking, setBooking] = useState<any | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
@@ -131,6 +136,8 @@ const HostelDetail = () => {
       <Header />
       <main className="container max-w-5xl py-6">
         <Button asChild variant="ghost" size="sm" className="mb-4"><Link to="/"><ArrowLeft className="mr-1 h-4 w-4" />Back</Link></Button>
+        <PremiumBanner />
+
 
         {(h as any).is_full && (
           <div className="mb-4 rounded-2xl bg-destructive px-4 py-3 text-center text-sm font-bold text-destructive-foreground shadow-card">
@@ -170,8 +177,20 @@ const HostelDetail = () => {
                 <h1 className="text-3xl font-extrabold">{h.title}</h1>
                 <FavoriteButton hostelId={h.id} />
               </div>
-              <p className="flex items-center gap-1 text-muted-foreground"><MapPin className="h-4 w-4" />{campusLabel(h.campus)}{h.location_text ? ` · ${h.location_text}` : ""}</p>
-              {h.description && <p className="leading-relaxed text-foreground/80">{h.description}</p>}
+              {locked ? (
+                <LockedField label="Unlock exact location" block>
+                  <span className="flex items-center gap-1 text-muted-foreground"><MapPin className="h-4 w-4" />{campusLabel(h.campus)}{h.location_text ? ` · ${h.location_text}` : ""}</span>
+                </LockedField>
+              ) : (
+                <p className="flex items-center gap-1 text-muted-foreground"><MapPin className="h-4 w-4" />{campusLabel(h.campus)}{h.location_text ? ` · ${h.location_text}` : ""}</p>
+              )}
+              {h.description && (locked ? (
+                <LockedField label="Unlock full description" block>
+                  <span className="line-clamp-2 text-foreground/80">{h.description}</span>
+                </LockedField>
+              ) : (
+                <p className="leading-relaxed text-foreground/80">{h.description}</p>
+              ))}
 
               {h.amenities?.length > 0 && (
                 <div>
@@ -192,23 +211,35 @@ const HostelDetail = () => {
             <Card className="sticky top-20 space-y-4 p-5 shadow-card">
               <div>
                 <div className="text-xs uppercase text-muted-foreground">Rent</div>
-                <div className="text-3xl font-extrabold text-primary">{formatKES(Number(h.rent))}</div>
+                {locked ? (
+                  <LockedField label="Unlock rent" block>
+                    <span className="text-3xl font-extrabold text-primary">{formatKES(Number(h.rent))}</span>
+                  </LockedField>
+                ) : (
+                  <div className="text-3xl font-extrabold text-primary">{formatKES(Number(h.rent))}</div>
+                )}
                 <div className="text-xs text-muted-foreground">per {h.billing_period}</div>
               </div>
 
-              {h.deposit && Number(h.deposit) > 0 && (
+              {h.deposit && Number(h.deposit) > 0 && !locked && (
                 <div className="border-t pt-3">
                   <div className="text-xs uppercase text-muted-foreground">Deposit</div>
                   <div className="text-lg font-bold">{formatKES(Number(h.deposit))}</div>
                 </div>
               )}
 
-              <div className="rounded-2xl bg-gradient-primary p-4 text-primary-foreground shadow-glow">
-                <div className="text-xs uppercase opacity-90">Total move-in cost</div>
-                <div className="text-2xl font-extrabold">{formatKES(total)}</div>
-              </div>
+              {!locked && (
+                <div className="rounded-2xl bg-gradient-primary p-4 text-primary-foreground shadow-glow">
+                  <div className="text-xs uppercase opacity-90">Total move-in cost</div>
+                  <div className="text-2xl font-extrabold">{formatKES(total)}</div>
+                </div>
+              )}
 
-              {(h as any).is_full ? (
+              {locked ? (
+                <LockedField label="Unlock landlord contact" block>
+                  <span className="w-full text-center">Contact landlord</span>
+                </LockedField>
+              ) : (h as any).is_full ? (
                 <Button disabled className="w-full">Currently Full</Button>
               ) : h.status === "booked" ? (
                 <Button disabled className="w-full">Already booked</Button>
