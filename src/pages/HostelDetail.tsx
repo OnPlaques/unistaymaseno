@@ -213,35 +213,23 @@ const HostelDetail = () => {
             <Card className="sticky top-20 space-y-4 p-5 shadow-card">
               <div>
                 <div className="text-xs uppercase text-muted-foreground">Rent</div>
-                {locked ? (
-                  <LockedField label="Unlock rent" block>
-                    <span className="text-3xl font-extrabold text-primary">{formatKES(Number(h.rent))}</span>
-                  </LockedField>
-                ) : (
-                  <div className="text-3xl font-extrabold text-primary">{formatKES(Number(h.rent))}</div>
-                )}
+                <div className="text-3xl font-extrabold text-primary">{formatKES(Number(h.rent))}</div>
                 <div className="text-xs text-muted-foreground">per {h.billing_period}</div>
               </div>
 
-              {h.deposit && Number(h.deposit) > 0 && !locked && (
+              {h.deposit && Number(h.deposit) > 0 && (
                 <div className="border-t pt-3">
                   <div className="text-xs uppercase text-muted-foreground">Deposit</div>
                   <div className="text-lg font-bold">{formatKES(Number(h.deposit))}</div>
                 </div>
               )}
 
-              {!locked && (
-                <div className="rounded-2xl bg-gradient-primary p-4 text-primary-foreground shadow-glow">
-                  <div className="text-xs uppercase opacity-90">Total move-in cost</div>
-                  <div className="text-2xl font-extrabold">{formatKES(total)}</div>
-                </div>
-              )}
+              <div className="rounded-2xl bg-gradient-primary p-4 text-primary-foreground shadow-glow">
+                <div className="text-xs uppercase opacity-90">Total move-in cost</div>
+                <div className="text-2xl font-extrabold">{formatKES(total)}</div>
+              </div>
 
-              {locked ? (
-                <LockedField label="Unlock landlord contact" block>
-                  <span className="w-full text-center">Contact landlord</span>
-                </LockedField>
-              ) : (h as any).is_full ? (
+              {(h as any).is_full ? (
                 <Button disabled className="w-full">Currently Full</Button>
               ) : h.status === "booked" ? (
                 <Button disabled className="w-full">Already booked</Button>
