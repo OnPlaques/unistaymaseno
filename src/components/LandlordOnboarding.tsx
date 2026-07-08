@@ -404,11 +404,32 @@ export const LandlordOnboarding = ({ onDone }: { onDone: () => void }) => {
           <div><Label>Area / street</Label><Input value={f.location_text} onChange={e => setF({ ...f, location_text: e.target.value })} /></div>
           <div><Label>Rent (KES/month) *</Label><Input type="number" value={f.rent} onChange={e => setF({ ...f, rent: +e.target.value })} /></div>
           <div><Label>Deposit (KES)</Label><Input type="number" value={f.deposit} onChange={e => setF({ ...f, deposit: +e.target.value })} /></div>
-          <div><Label>Billing</Label>
-            <Select value={f.billing_period} onValueChange={v => setF({ ...f, billing_period: v as "monthly" | "semester" })}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
-              <SelectContent><SelectItem value="monthly">Monthly</SelectItem><SelectItem value="semester">Semester</SelectItem></SelectContent>
-            </Select>
+          <div className="col-span-2">
+            <Label>Billing period <span className="text-destructive">*</span></Label>
+            <div className="mt-1.5 grid grid-cols-2 gap-2">
+              <label className={`flex cursor-pointer items-center gap-2 rounded-lg border-2 p-3 transition-colors ${f.billing_period === "monthly" ? "border-primary bg-secondary" : "border-border"}`}>
+                <input
+                  type="radio"
+                  name="landlord-billing"
+                  value="monthly"
+                  checked={f.billing_period === "monthly"}
+                  onChange={() => setF({ ...f, billing_period: "monthly" })}
+                  className="h-4 w-4 accent-primary"
+                />
+                <span className="font-medium">Monthly</span>
+              </label>
+              <label className={`flex cursor-pointer items-center gap-2 rounded-lg border-2 p-3 transition-colors ${f.billing_period === "semester" ? "border-primary bg-secondary" : "border-border"}`}>
+                <input
+                  type="radio"
+                  name="landlord-billing"
+                  value="semester"
+                  checked={f.billing_period === "semester"}
+                  onChange={() => setF({ ...f, billing_period: "semester" })}
+                  className="h-4 w-4 accent-primary"
+                />
+                <span className="font-medium">Per Semester</span>
+              </label>
+            </div>
           </div>
           <div><Label>Number of rooms</Label><Input type="number" min={1} value={f.rooms} onChange={e => setF({ ...f, rooms: +e.target.value })} /></div>
           <div><Label>WhatsApp *</Label><Input value={f.whatsapp} onChange={e => setF({ ...f, whatsapp: e.target.value })} placeholder="+254…" /></div>
