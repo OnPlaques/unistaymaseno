@@ -22,6 +22,10 @@ const statusStyles: Record<string, string> = {
 export const HostelCard = ({ h, rating }: { h: Hostel; rating?: { avg: number; count: number } }) => {
   const total = Number(h.rent) + Number(h.deposit ?? 0);
   const isFull = !!h.is_full;
+  const { role } = useAuth();
+  const { isPremium } = usePremium();
+  // Only free students see the blur; guests, landlords, and admins see prices normally.
+  const lockRent = role === "student" && !isPremium;
 
   const body = (
     <Card className={`group overflow-hidden border-0 shadow-card transition-base ${isFull ? "opacity-60" : "hover:-translate-y-1 hover:shadow-glow"}`}>
