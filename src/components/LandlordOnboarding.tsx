@@ -402,7 +402,7 @@ export const LandlordOnboarding = ({ onDone }: { onDone: () => void }) => {
             {campusLocked && <p className="mt-1 text-xs text-muted-foreground">Set from your landlord profile</p>}
           </div>
           <div><Label>Area / street</Label><Input value={f.location_text} onChange={e => setF({ ...f, location_text: e.target.value })} /></div>
-          <div><Label>Rent (KES/month) *</Label><Input type="number" value={f.rent} onChange={e => setF({ ...f, rent: +e.target.value })} /></div>
+          <div><Label>Rent (KES/{f.billing_period === "semester" ? "semester" : "month"}) *</Label><Input type="number" value={f.rent} onChange={e => setF({ ...f, rent: +e.target.value })} /></div>
           <div><Label>Deposit (KES)</Label><Input type="number" value={f.deposit} onChange={e => setF({ ...f, deposit: +e.target.value })} /></div>
           <div className="col-span-2">
             <Label>Billing period <span className="text-destructive">*</span></Label>
