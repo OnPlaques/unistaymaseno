@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { X, Upload, Loader2 } from "lucide-react";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { toast } from "sonner";
 import { CAMPUSES, type Campus } from "@/lib/unistay";
 import type { Database } from "@/integrations/supabase/types";
@@ -44,6 +45,7 @@ export const AdminHostelForm = ({ open, onOpenChange, hostel, onSaved }: Props) 
   const [peoplePerRoom, setPeoplePerRoom] = useState<number>(1);
   const [rent, setRent] = useState<number>(0);
   const [deposit, setDeposit] = useState<number>(0);
+  const [billingPeriod, setBillingPeriod] = useState<"monthly" | "semester">("monthly");
   const [location, setLocation] = useState("");
   const [latitude, setLatitude] = useState<string>("");
   const [longitude, setLongitude] = useState<string>("");
@@ -62,6 +64,7 @@ export const AdminHostelForm = ({ open, onOpenChange, hostel, onSaved }: Props) 
       setPeoplePerRoom((hostel as any).people_per_room ?? 1);
       setRent(Number(hostel.rent) || 0);
       setDeposit(Number(hostel.deposit) || 0);
+      setBillingPeriod(((hostel as any).billing_period as "monthly" | "semester") ?? "monthly");
       setLocation(hostel.location_text ?? "");
       setLatitude(hostel.latitude != null ? String(hostel.latitude) : "");
       setLongitude(hostel.longitude != null ? String(hostel.longitude) : "");
@@ -72,6 +75,7 @@ export const AdminHostelForm = ({ open, onOpenChange, hostel, onSaved }: Props) 
     } else {
       setTitle(""); setCampus("main"); setRoomType("single_room");
       setAvailableRooms(1); setPeoplePerRoom(1); setRent(0); setDeposit(0);
+      setBillingPeriod("monthly");
       setLocation(""); setLatitude(""); setLongitude(""); setWhatsapp("");
       setDescription(""); setServicesText(""); setPhotos([]);
     }
@@ -120,6 +124,7 @@ export const AdminHostelForm = ({ open, onOpenChange, hostel, onSaved }: Props) 
       available_rooms: availableRooms,
       people_per_room: peoplePerRoom,
       rent, deposit,
+      billing_period: billingPeriod,
       location_text: location.trim() || null,
       latitude: lat,
       longitude: lng,
@@ -201,6 +206,24 @@ export const AdminHostelForm = ({ open, onOpenChange, hostel, onSaved }: Props) 
             <Label>Deposit (KES)</Label>
             <Input type="number" min={0} value={deposit}
               onChange={(e) => setDeposit(parseFloat(e.target.value) || 0)} />
+          </div>
+
+          <div className="md:col-span-2">
+            <Label>Billing period <span className="text-destructive">*</span></Label>
+            <RadioGroup
+              value={billingPeriod}
+              onValueChange={(v) => setBillingPeriod(v as "monthly" | "semester")}
+              className="mt-1.5 grid grid-cols-2 gap-2"
+            >
+              <label className={`flex cursor-pointer items-center gap-2 rounded-lg border-2 p-3 transition-colors ${billingPeriod === "monthly" ? "border-primary bg-secondary" : "border-border"}`}>
+                <RadioGroupItem value="monthly" id="admin-billing-monthly" />
+                <span className="font-medium">Monthly</span>
+              </label>
+              <label className={`flex cursor-pointer items-center gap-2 rounded-lg border-2 p-3 transition-colors ${billingPeriod === "semester" ? "border-primary bg-secondary" : "border-border"}`}>
+                <RadioGroupItem value="semester" id="admin-billing-semester" />
+                <span className="font-medium">Per Semester</span>
+              </label>
+            </RadioGroup>
           </div>
 
           <div className="md:col-span-2">
