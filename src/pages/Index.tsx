@@ -242,6 +242,8 @@ const Index = () => {
                     { label: "15K – 20K", min: "15000", max: "20000" },
                     { label: "20K – 30K", min: "20000", max: "30000" },
                     { label: "30K – 40K", min: "30000", max: "40000" },
+                    { label: "40K – 50K", min: "40000", max: "50000" },
+                    { label: "50K+", min: "50000", max: "" },
                   ].map((preset) => {
                     const active = minPrice === preset.min && maxPrice === preset.max;
                     return (
