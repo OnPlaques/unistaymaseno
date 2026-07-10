@@ -86,7 +86,7 @@ const Auth = () => {
     const { data, error } = await supabase.auth.signUp({
       email, password,
       options: {
-        emailRedirectTo: window.location.origin,
+        emailRedirectTo: safeNext ? `${window.location.origin}${safeNext}` : window.location.origin,
         data: { full_name: name, whatsapp, role, campus: role === "landlord" ? campus : null },
       },
     });
