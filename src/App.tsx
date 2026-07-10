@@ -37,6 +37,7 @@ const App = () => (
           <Routes>
             <Route path="/" element={<StudentOnlyPublic><Index /></StudentOnlyPublic>} />
             <Route path="/auth" element={<Auth />} />
+            <Route path="/.lovable/oauth/consent" element={<OAuthConsent />} />
             <Route path="/hostels/:id" element={<StudentOnlyPublic><HostelDetail /></StudentOnlyPublic>} />
             <Route path="/roommates" element={<StudentOnlyPublic><Roommates /></StudentOnlyPublic>} />
             <Route path="/student" element={<RequireAuth role="student"><StudentDashboard /></RequireAuth>} />
