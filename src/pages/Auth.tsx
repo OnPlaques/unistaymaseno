@@ -36,7 +36,11 @@ const Auth = () => {
   const [campus, setCampus] = useState<Campus | "">("");
   const [busy, setBusy] = useState(false);
 
+  const nextParam = params.get("next");
+  const safeNext = nextParam && nextParam.startsWith("/") && !nextParam.startsWith("//") ? nextParam : null;
+
   const redirect = (r: string | null) => {
+    if (safeNext) { window.location.href = safeNext; return; }
     if (r === "admin") nav("/admin/dashboard");
     else if (r === "landlord") nav("/landlord/dashboard");
     else nav("/student/dashboard");
@@ -82,7 +86,7 @@ const Auth = () => {
     const { data, error } = await supabase.auth.signUp({
       email, password,
       options: {
-        emailRedirectTo: window.location.origin,
+        emailRedirectTo: safeNext ? `${window.location.origin}${safeNext}` : window.location.origin,
         data: { full_name: name, whatsapp, role, campus: role === "landlord" ? campus : null },
       },
     });
@@ -108,7 +112,8 @@ const Auth = () => {
 
   const handleGoogle = async () => {
     setBusy(true);
-    const result = await lovable.auth.signInWithOAuth("google", { redirect_uri: `${window.location.origin}/auth` });
+    const redirectUri = safeNext ? `${window.location.origin}/auth?next=${encodeURIComponent(safeNext)}` : `${window.location.origin}/auth`;
+    const result = await lovable.auth.signInWithOAuth("google", { redirect_uri: redirectUri });
     if (result.error) { toast.error("Google sign-in failed"); setBusy(false); return; }
     if (result.redirected) return;
     // Fallback: fetch role and route

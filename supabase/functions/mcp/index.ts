@@ -3,7 +3,7 @@
 // supabase function: mcp
 // Bundled from src/lib/mcp/index.ts by @lovable.dev/mcp-js.
 // src/lib/mcp/index.ts
-import { defineMcp } from "npm:@lovable.dev/mcp-js@0.20.0";
+import { auth, defineMcp } from "npm:@lovable.dev/mcp-js@0.20.0";
 
 // src/lib/mcp/tools/search-hostels.ts
 import { createClient } from "npm:@supabase/supabase-js@^2.105.1";
@@ -126,11 +126,16 @@ var search_roommates_default = defineTool3({
 });
 
 // src/lib/mcp/index.ts
+var projectRef = "jekdbfokpjvlwoncbeit";
 var mcp_default = defineMcp({
   name: "unistay-mcp",
   title: "UNISTAY",
   version: "0.1.0",
   instructions: "UNISTAY tools for browsing student hostels and roommate profiles. Use `search_hostels` to find listings by campus, price, or keywords; `get_hostel` for full details of one hostel; and `search_roommates` to browse public roommate cards.",
+  auth: auth.oauth.issuer({
+    issuer: `https://${projectRef}.supabase.co/auth/v1`,
+    acceptedAudiences: "authenticated"
+  }),
   tools: [search_hostels_default, get_hostel_default, search_roommates_default]
 });
 
