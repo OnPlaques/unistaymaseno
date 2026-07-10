@@ -195,7 +195,10 @@ const LandlordDashboard = () => {
                     const expired = !!expiresAt && expiresAt.getTime() < Date.now();
                     const daysToExpiry = expiresAt ? Math.ceil((expiresAt.getTime() - Date.now()) / 86_400_000) : null;
                     const feePaid = !!(h as any).listing_fee_paid;
-                    const needsPayment = !feePaid || expired;
+                    // Legacy approved listings (pre-fee-flow) have feePaid=false
+                    // but are already live — don't prompt them to re-pay.
+                    const isLegacyApproved = h.approval_status === "approved" && !expiresAt;
+                    const needsPayment = (!feePaid && !isLegacyApproved) || expired;
                     return (
                     <Card key={h.id} className="flex gap-4 p-4 shadow-card">
                       <div className="h-24 w-24 flex-shrink-0 overflow-hidden rounded-xl bg-muted">
