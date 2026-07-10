@@ -3,7 +3,7 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { MapPin, ShieldCheck, Star, Phone } from "lucide-react";
-import { campusLabel } from "@/lib/unistay";
+import { campusLabel, formatKES } from "@/lib/unistay";
 import type { Database } from "@/integrations/supabase/types";
 import { HostelPhoto } from "@/components/HostelPhoto";
 import { FavoriteButton } from "@/components/FavoriteButton";
@@ -80,7 +80,20 @@ export const HostelCard = ({ h, rating }: { h: Hostel; rating?: { avg: number; c
             )}
           </div>
         )}
-        <div className="pt-1 text-[11px] uppercase tracking-wider text-muted-foreground">
+        <div className="flex items-baseline justify-between gap-2 pt-1">
+          <p className="text-sm font-bold text-primary">
+            {formatKES(Number(h.rent))}
+            <span className="ml-1 text-[11px] font-medium text-muted-foreground">
+              /{h.billing_period === "semester" ? "sem" : "mo"}
+            </span>
+          </p>
+          {h.deposit != null && (
+            <p className="text-[11px] text-muted-foreground">
+              Move-in {formatKES(Number(h.rent) + Number(h.deposit))}
+            </p>
+          )}
+        </div>
+        <div className="text-[11px] uppercase tracking-wider text-muted-foreground">
           {h.billing_period === "semester" ? "Billed per semester" : "Billed monthly"}
         </div>
 
