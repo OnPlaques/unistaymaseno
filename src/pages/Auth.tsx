@@ -36,7 +36,11 @@ const Auth = () => {
   const [campus, setCampus] = useState<Campus | "">("");
   const [busy, setBusy] = useState(false);
 
+  const nextParam = params.get("next");
+  const safeNext = nextParam && nextParam.startsWith("/") && !nextParam.startsWith("//") ? nextParam : null;
+
   const redirect = (r: string | null) => {
+    if (safeNext) { window.location.href = safeNext; return; }
     if (r === "admin") nav("/admin/dashboard");
     else if (r === "landlord") nav("/landlord/dashboard");
     else nav("/student/dashboard");
