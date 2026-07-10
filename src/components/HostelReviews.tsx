@@ -61,8 +61,11 @@ export const HostelReviews = ({ hostelId }: { hostelId: string }) => {
 
   const load = async () => {
     setLoading(true);
+    // Anonymous visitors can't SELECT from hostel_reviews (RLS). Fall back to
+    // the aggregate view for them — it exposes ratings only, no PII columns.
+    const source = user ? "hostel_reviews" : "hostel_reviews_ratings";
     const { data } = await (supabase as any)
-      .from("hostel_reviews")
+      .from(source)
       .select("*")
       .eq("hostel_id", hostelId)
       .order("created_at", { ascending: false });
@@ -70,7 +73,7 @@ export const HostelReviews = ({ hostelId }: { hostelId: string }) => {
     setLoading(false);
   };
 
-  useEffect(() => { load(); }, [hostelId]);
+  useEffect(() => { load(); }, [hostelId, user?.id]);
 
   const myReview = user ? reviews.find((r) => r.user_id === user.id) : undefined;
 
