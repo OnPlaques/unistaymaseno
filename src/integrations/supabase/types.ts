@@ -868,6 +868,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      is_banned: { Args: { _uid: string }; Returns: boolean }
       is_premium_student: { Args: { _user_id: string }; Returns: boolean }
       join_waiting_list: { Args: { _hostel_id: string }; Returns: undefined }
       landlord_confirm_reservation: {
