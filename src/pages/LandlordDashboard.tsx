@@ -98,9 +98,10 @@ const LandlordDashboard = () => {
   };
 
   const markMovedIn = async (b: BookingRow) => {
+    if (!confirm("Confirm that you and the student have agreed and they are taking the house? The listing will be marked as booked and hidden from other students.")) return;
     const { error } = await landlordMarkMovedIn(b.id);
     if (error) { toast.error(error.message); return; }
-    toast.success("Marked as moved in");
+    toast.success("Agreement confirmed — listing marked as booked");
     load();
   };
 
@@ -311,7 +312,7 @@ const LandlordDashboard = () => {
                             {b.status === "active" && (
                               <>
                                 <Button size="sm" className="bg-gradient-primary" onClick={() => markMovedIn(b)}>
-                                  <Home className="mr-1 h-3.5 w-3.5" />Mark as Moved In
+                                  <Home className="mr-1 h-3.5 w-3.5" />Confirm Agreement & Mark Booked
                                 </Button>
                                 <Button size="sm" variant="destructive" onClick={() => declineReservation(b)}>
                                   <X className="mr-1 h-3.5 w-3.5" />Cancel
