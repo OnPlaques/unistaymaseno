@@ -82,17 +82,28 @@ const HostelDetail = () => {
 
   useEffect(() => {
     if (!id) return;
+    // Wait for premium status to resolve before fetching for students, so we
+    // never leak the full hostel row (whatsapp, phone) to non-paying students
+    // via the network response.
+    if (role === "student" && premiumLoading) return;
     (async () => {
       setLoading(true);
       const { data: { session } } = await supabase.auth.getSession();
-      if (session) {
+      const canReadFull = !!session && (role !== "student" || isPremium);
+      if (canReadFull) {
         const { data } = await supabase.from("hostels").select("*").eq("id", id).maybeSingle();
         setH(data as Hostel | null);
       } else {
         const { data } = await (supabase as any).from("hostels_public").select("*").eq("id", id).maybeSingle();
         if (data) {
-          const { data: wa } = await (supabase as any).rpc("get_hostel_whatsapp", { _hostel_id: id });
-          setH({ ...data, whatsapp: wa ?? null } as Hostel);
+          // Only fetch whatsapp for guests (RPC is public by design). For
+          // signed-in non-premium students, withhold it entirely.
+          let wa: string | null = null;
+          if (!session) {
+            const { data: waData } = await (supabase as any).rpc("get_hostel_whatsapp", { _hostel_id: id });
+            wa = waData ?? null;
+          }
+          setH({ ...data, whatsapp: wa } as Hostel);
         } else {
           setH(null);
         }
@@ -101,7 +112,7 @@ const HostelDetail = () => {
       loadBooking();
       loadWaitingCount();
     })();
-  }, [id, loadBooking, loadWaitingCount]);
+  }, [id, role, isPremium, premiumLoading, loadBooking, loadWaitingCount]);
 
   useEffect(() => {
     if (!h) return;
