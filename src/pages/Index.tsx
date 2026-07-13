@@ -36,7 +36,7 @@ const Index = () => {
   const [page, setPage] = useState(1);
 
   useEffect(() => {
-    document.title = "UNISTAY — Verified hostels & roommates for Maseno University";
+    document.title = "UNISTAY Maseno | Student Hostels, Bedsitters & Roommate Finder";
   }, []);
 
   // Reset price bounds when switching billing period so semester presets don't collide with monthly inputs.
@@ -114,21 +114,21 @@ const Index = () => {
   return (
     <div className="min-h-screen bg-background">
       <Helmet>
-        <title>UNISTAY — Hostels & Roommates for Maseno University</title>
-        <meta name="description" content="Browse verified hostels and find compatible roommates across all three Maseno University campuses. Transparent prices, real photos, WhatsApp contact." />
-        <link rel="canonical" href="https://staymaseno.lovable.app/" />
+        <title>UNISTAY Maseno | Student Hostels, Bedsitters & Roommate Finder</title>
+        <meta name="description" content="Find verified hostels, bedsitters, rentals and trusted roommates around Maseno University. UNISTAY helps students find affordable accommodation quickly and safely." />
+        <link rel="canonical" href="https://unistaymaseno.com/" />
         <link rel="preload" as="image" href={heroImg} />
-        <meta property="og:title" content="UNISTAY — Hostels & Roommates for Maseno University" />
-        <meta property="og:description" content="Verified hostels and smart roommate matching for Maseno University students." />
-        <meta property="og:url" content="https://staymaseno.lovable.app/" />
+        <meta property="og:title" content="UNISTAY Maseno" />
+        <meta property="og:description" content="Find verified hostels and roommates around Maseno University." />
+        <meta property="og:url" content="https://unistaymaseno.com/" />
         <script type="application/ld+json">{JSON.stringify({
           "@context": "https://schema.org",
           "@type": "WebSite",
-          name: "UNISTAY",
-          url: "https://staymaseno.lovable.app/",
+          name: "UNISTAY Maseno",
+          url: "https://unistaymaseno.com/",
           potentialAction: {
             "@type": "SearchAction",
-            target: "https://staymaseno.lovable.app/?q={search_term_string}",
+            target: "https://unistaymaseno.com/?q={search_term_string}",
             "query-input": "required name=search_term_string",
           },
         })}</script>

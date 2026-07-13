@@ -1,17 +1,17 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://staymaseno.lovable.app/</loc>
+    <loc>https://unistaymaseno.com/</loc>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://staymaseno.lovable.app/roommates</loc>
+    <loc>https://unistaymaseno.com/roommates</loc>
     <changefreq>daily</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://staymaseno.lovable.app/auth</loc>
+    <loc>https://unistaymaseno.com/auth</loc>
     <changefreq>monthly</changefreq>
     <priority>0.4</priority>
   </url>

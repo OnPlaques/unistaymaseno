@@ -263,10 +263,10 @@ const HostelDetail = () => {
       <Helmet>
         <title>{`${h.title} — UNISTAY`}</title>
         <meta name="description" content={(h.description?.slice(0, 155) || `${h.title} hostel near Maseno University — rent, photos, amenities, and WhatsApp contact on UNISTAY.`)} />
-        <link rel="canonical" href={`https://staymaseno.lovable.app/hostels/${h.id}`} />
+        <link rel="canonical" href={`https://unistaymaseno.com/hostels/${h.id}`} />
         <meta property="og:title" content={`${h.title} — UNISTAY`} />
         <meta property="og:description" content={(h.description?.slice(0, 155) || `Verified hostel near Maseno University on UNISTAY.`)} />
-        <meta property="og:url" content={`https://staymaseno.lovable.app/hostels/${h.id}`} />
+        <meta property="og:url" content={`https://unistaymaseno.com/hostels/${h.id}`} />
         {h.photos?.[0] && <meta property="og:image" content={h.photos[0]} />}
       </Helmet>
       <Header />
