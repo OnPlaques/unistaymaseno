@@ -124,7 +124,7 @@ const Index = () => {
         <script type="application/ld+json">{JSON.stringify({
           "@context": "https://schema.org",
           "@type": "WebSite",
-          name: "UNISTAY",
+          name: "UNISTAY Maseno",
           url: "https://unistaymaseno.com/",
           potentialAction: {
             "@type": "SearchAction",
