@@ -129,7 +129,7 @@ const Roommates = () => {
       <Helmet>
         <title>Find a Roommate — UNISTAY</title>
         <meta name="description" content="Smart roommate matching for Maseno University students at your campus." />
-        <link rel="canonical" href="https://staymaseno.lovable.app/roommates" />
+        <link rel="canonical" href="https://unistaymaseno.com/roommates" />
       </Helmet>
       <Header />
       <main>
