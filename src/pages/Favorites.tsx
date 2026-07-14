@@ -7,34 +7,38 @@ import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { HostelCard } from "@/components/HostelCard";
+import { TeaserCard } from "@/components/TeaserCard";
 import { HostelPhoto } from "@/components/HostelPhoto";
 import { useFavorites } from "@/lib/favorites";
 import { Heart, ArrowLeft, Trash2 } from "lucide-react";
 import { campusLabel, formatKES } from "@/lib/unistay";
+import { usePremium } from "@/hooks/usePremium";
 
 type PublicHostel = any;
 
 const Favorites = () => {
   const { user } = useAuth();
+  const { isPremium, loading: premiumLoading } = usePremium();
   const { ids, loading: favLoading, toggle } = useFavorites();
   const [hostels, setHostels] = useState<PublicHostel[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (favLoading) return;
+    if (favLoading || premiumLoading) return;
     const list = Array.from(ids);
     if (!list.length) { setHostels([]); setLoading(false); return; }
     (async () => {
       setLoading(true);
+      const source = isPremium ? "hostels_public" : "hostels_teaser";
       const { data } = await (supabase as any)
-        .from("hostels_public")
+        .from(source)
         .select("*")
         .in("id", list)
         .eq("approval_status", "approved");
       setHostels(data ?? []);
       setLoading(false);
     })();
-  }, [ids, favLoading]);
+  }, [ids, favLoading, premiumLoading, isPremium]);
 
   const availableIds = new Set(hostels.filter(h => !h.is_full).map(h => h.id));
   const unavailableFavIds = Array.from(ids).filter(id => !availableIds.has(id));
@@ -81,7 +85,9 @@ const Favorites = () => {
           <>
             <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {hostels.filter(h => !h.is_full).map(h => (
-                <HostelCard key={h.id} h={h as any} />
+                isPremium
+                  ? <HostelCard key={h.id} h={h as any} />
+                  : <TeaserCard key={h.id} h={h as any} />
               ))}
             </div>
 
