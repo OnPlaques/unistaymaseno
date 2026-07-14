@@ -361,12 +361,14 @@ const Index = () => {
               </>
             )}
           </Card>
-        ) : view === "map" ? (
+        ) : view === "map" && canSeeDetails ? (
           <HostelsMap hostels={filtered as any} campus={campus} />
         ) : (
           <>
             <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {filtered.map((h) => <HostelCard key={h.id} h={h as any} rating={ratings[h.id]} />)}
+              {filtered.map((h) => canSeeDetails
+                ? <HostelCard key={h.id} h={h as any} rating={ratings[h.id]} />
+                : <TeaserCard key={h.id} h={h as any} />)}
             </div>
 
             {totalPages > 1 && (
