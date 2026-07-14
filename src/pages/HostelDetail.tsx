@@ -35,7 +35,7 @@ const HostelDetail = () => {
   const { id } = useParams();
   const { user, role } = useAuth();
   const { isPremium, loading: premiumLoading } = usePremium();
-  const locked = role === "student" && !isPremium && !premiumLoading;
+  const locked = !isPremium && !premiumLoading && role !== "landlord" && role !== "admin";
   const [h, setH] = useState<Hostel | null>(null);
   const [booking, setBooking] = useState<any | null>(null);
   const [waitingCount, setWaitingCount] = useState(0);
@@ -173,7 +173,7 @@ const HostelDetail = () => {
 
   const total = Number(h.rent) + Number(h.deposit ?? 0);
 
-  if (locked && user) {
+  if (locked) {
     return (
       <div className="min-h-screen bg-background">
         <Header />
