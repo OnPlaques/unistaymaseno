@@ -109,11 +109,12 @@ const Index = () => {
   const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
   const loading = isLoading;
 
-  // Search is client-side within the current page (title/location).
+  // Search is client-side within the current page (title/location) — only when
+  // details are visible. For free users the teaser has no title/location.
   const filtered = useMemo(() => hostels
-    .filter((h) => !q || h.title.toLowerCase().includes(q.toLowerCase()) || h.location_text?.toLowerCase().includes(q.toLowerCase()))
+    .filter((h) => !canSeeDetails || !q || h.title?.toLowerCase().includes(q.toLowerCase()) || h.location_text?.toLowerCase().includes(q.toLowerCase()))
     .sort((a, b) => Number((a as any).is_full ?? false) - Number((b as any).is_full ?? false)),
-  [hostels, q]);
+  [hostels, q, canSeeDetails]);
 
   // Route landlords/admins to their dashboards — student landing is for students/guests only.
   if (!authLoading && role === "admin") return <Navigate to="/admin/dashboard" replace />;
