@@ -19,6 +19,8 @@ import { useAuth } from "@/contexts/AuthContext";
 import { Skeleton } from "@/components/ui/skeleton";
 import { HostelsMap } from "@/components/HostelsMap";
 import { PremiumBanner } from "@/components/PremiumBanner";
+import { usePremium } from "@/hooks/usePremium";
+import { TeaserCard } from "@/components/TeaserCard";
 
 type Hostel = Omit<Database["public"]["Tables"]["hostels"]["Row"], "whatsapp"> & { whatsapp?: string | null };
 
@@ -26,6 +28,8 @@ const PAGE_SIZE = 12;
 
 const Index = () => {
   const { role, loading: authLoading } = useAuth();
+  const { isPremium, loading: premiumLoading } = usePremium();
+  const canSeeDetails = isPremium; // students only reach Index; landlords/admins redirected below
   const [campus, setCampus] = useState<Campus | "all">("all");
   const [billingPeriod, setBillingPeriod] = useState<"monthly" | "semester">("monthly");
   const [q, setQ] = useState("");
@@ -47,17 +51,21 @@ const Index = () => {
 
   // Cached, paginated query. React Query caches by filter key so popular
   // searches (e.g. "monthly + Main Campus") return instantly on revisit.
-  const filterKey = { campus, billingPeriod, minPrice, maxPrice, page };
+  const filterKey = { canSeeDetails, campus, billingPeriod, minPrice, maxPrice, page };
   const { data, isLoading } = useQuery({
-    queryKey: ["hostels_public", filterKey],
+    queryKey: ["hostels_browse", filterKey],
     placeholderData: keepPreviousData,
+    enabled: !premiumLoading,
     staleTime: 60_000, // 1 min — treat popular searches as fresh
     gcTime: 5 * 60_000,
     queryFn: async () => {
       const from = (page - 1) * PAGE_SIZE;
       const to = from + PAGE_SIZE - 1;
+      // Non-premium users query the locked-down teaser view which only exposes
+      // id/photos + filter columns. Premium users get the full public row.
+      const source = canSeeDetails ? "hostels_public" : "hostels_teaser";
       let qb = (supabase as any)
-        .from("hostels_public")
+        .from(source)
         .select("*", { count: "exact" })
         .eq("approval_status", "approved")
         .eq("billing_period", billingPeriod)
@@ -72,9 +80,9 @@ const Index = () => {
       const { data, count } = await qb;
       const list = (data ?? []) as Hostel[];
 
-      // Ratings for the current page only.
+      // Ratings for the current page only (premium only — free users don't see them).
       let ratings: Record<string, { avg: number; count: number }> = {};
-      if (list.length) {
+      if (canSeeDetails && list.length) {
         const ids = list.map((x) => x.id);
         const { data: revs } = await (supabase as any)
           .from("hostel_reviews_ratings")
