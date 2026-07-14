@@ -39,6 +39,7 @@ export const AdminHostelForm = ({ open, onOpenChange, hostel, onSaved }: Props) 
   const [uploading, setUploading] = useState(false);
 
   const [title, setTitle] = useState("");
+  const [landlordName, setLandlordName] = useState("");
   const [campus, setCampus] = useState<Campus>("main");
   const [roomType, setRoomType] = useState<string>("single_room");
   const [availableRooms, setAvailableRooms] = useState<number>(1);
@@ -58,6 +59,7 @@ export const AdminHostelForm = ({ open, onOpenChange, hostel, onSaved }: Props) 
     if (!open) return;
     if (hostel) {
       setTitle(hostel.title ?? "");
+      setLandlordName((hostel as any).landlord_name ?? "");
       setCampus((hostel.campus as Campus) ?? "main");
       setRoomType((hostel as any).room_type ?? "single_room");
       setAvailableRooms((hostel as any).available_rooms ?? 1);
@@ -73,7 +75,7 @@ export const AdminHostelForm = ({ open, onOpenChange, hostel, onSaved }: Props) 
       setServicesText(((hostel as any).services ?? []).join(", "));
       setPhotos(hostel.photos ?? []);
     } else {
-      setTitle(""); setCampus("main"); setRoomType("single_room");
+      setTitle(""); setLandlordName(""); setCampus("main"); setRoomType("single_room");
       setAvailableRooms(1); setPeoplePerRoom(1); setRent(0); setDeposit(0);
       setBillingPeriod("monthly");
       setLocation(""); setLatitude(""); setLongitude(""); setWhatsapp("");
@@ -119,6 +121,7 @@ export const AdminHostelForm = ({ open, onOpenChange, hostel, onSaved }: Props) 
     }
     const payload: any = {
       title: title.trim(),
+      landlord_name: landlordName.trim() || null,
       campus,
       room_type: roomType,
       available_rooms: availableRooms,
@@ -162,6 +165,11 @@ export const AdminHostelForm = ({ open, onOpenChange, hostel, onSaved }: Props) 
           <div className="md:col-span-2">
             <Label>Title</Label>
             <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Sunrise Hostel" />
+          </div>
+
+          <div className="md:col-span-2">
+            <Label>Landlord name</Label>
+            <Input value={landlordName} onChange={(e) => setLandlordName(e.target.value)} placeholder="Full name of the landlord who owns this house" />
           </div>
 
           <div>
