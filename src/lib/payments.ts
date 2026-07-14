@@ -1,5 +1,5 @@
 // Manual M-Pesa payment configuration shared across the app.
-export const MPESA_TILL_NUMBER = "4975249";
+export const MPESA_TILL_NUMBER = "3381704";
 export const STUDENT_PREMIUM_PRICE = 350;      // KES / 30 days
 export const LISTING_FEE_PRICE = 550;          // KES / 30 days / listing
 export const PREMIUM_DURATION_DAYS = 30;
