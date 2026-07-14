@@ -37,7 +37,7 @@ const StudentDashboard = () => {
   const [unreadNotifs, setUnreadNotifs] = useState(0);
 
   useEffect(() => {
-    (supabase as any).from("hostels_public").select("id", { count: "exact", head: true }).eq("approval_status", "approved")
+    (supabase as any).from("hostels_teaser").select("id", { count: "exact", head: true }).eq("approval_status", "approved")
       .then(({ count }: any) => setCount(count ?? 0));
   }, []);
 
