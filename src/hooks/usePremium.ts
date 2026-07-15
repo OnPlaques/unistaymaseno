@@ -1,5 +1,6 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useMemo } from "react";
 import { supabase } from "@/integrations/supabase/client";
+
 import { useAuth } from "@/contexts/AuthContext";
 
 export interface PremiumState {
@@ -37,9 +38,18 @@ export const usePremium = (): PremiumState => {
 
   useEffect(() => { refresh(); }, [refresh]);
 
-  const daysLeft = expiresAt
-    ? Math.max(0, Math.ceil((expiresAt.getTime() - Date.now()) / (24 * 3600 * 1000)))
-    : 0;
+  // Tick once an hour so the countdown updates without a reload (covers day
+  // rollovers for users who keep the app open overnight).
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 60 * 60 * 1000);
+    return () => clearInterval(t);
+  }, []);
+
+  const daysLeft = useMemo(() => expiresAt
+    ? Math.max(0, Math.ceil((expiresAt.getTime() - now) / (24 * 3600 * 1000)))
+    : 0, [expiresAt, now]);
 
   return { loading, isPremium, expiresAt, daysLeft, refresh };
 };
+
