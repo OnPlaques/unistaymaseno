@@ -18,6 +18,7 @@ import {
 } from "recharts";
 import { ShieldAlert, Check, X, Eye, Download, Ban, Trash2, LogOut, MapPin, Star, Plus, Pencil } from "lucide-react";
 import { campusLabel, formatKES, nearestCampus } from "@/lib/unistay";
+import { Footer } from "@/components/Footer";
 import { downloadCSV } from "@/lib/csv";
 import { toast } from "sonner";
 import type { Database } from "@/integrations/supabase/types";
