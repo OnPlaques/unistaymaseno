@@ -342,6 +342,7 @@ const LandlordDashboard = () => {
           onSubmitted={() => { setPayFor(null); load(); }}
         />
       )}
+      <Footer />
     </div>
   );
 };
