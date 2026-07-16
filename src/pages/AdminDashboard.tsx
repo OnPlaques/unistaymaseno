@@ -716,6 +716,7 @@ const AllHostelsTab = ({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+      <Footer />
     </div>
   );
 };
