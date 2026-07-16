@@ -296,6 +296,7 @@ const StudentDashboard = () => {
           </div>
         </div>
       </div>
+      <Footer />
     </div>
   );
 };
