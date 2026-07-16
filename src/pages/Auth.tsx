@@ -202,6 +202,7 @@ const Auth = () => {
           </p>
         </Card>
       </main>
+      <Footer />
     </div>
   );
 };
