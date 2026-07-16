@@ -21,6 +21,7 @@ import { HostelsMap } from "@/components/HostelsMap";
 import { PremiumBanner } from "@/components/PremiumBanner";
 import { usePremium } from "@/hooks/usePremium";
 import { TeaserCard } from "@/components/TeaserCard";
+import { Footer } from "@/components/Footer";
 
 type Hostel = Omit<Database["public"]["Tables"]["hostels"]["Row"], "whatsapp"> & { whatsapp?: string | null };
 
