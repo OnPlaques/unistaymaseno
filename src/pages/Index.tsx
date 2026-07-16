@@ -21,6 +21,7 @@ import { HostelsMap } from "@/components/HostelsMap";
 import { PremiumBanner } from "@/components/PremiumBanner";
 import { usePremium } from "@/hooks/usePremium";
 import { TeaserCard } from "@/components/TeaserCard";
+import { Footer } from "@/components/Footer";
 
 type Hostel = Omit<Database["public"]["Tables"]["hostels"]["Row"], "whatsapp"> & { whatsapp?: string | null };
 
@@ -418,9 +419,7 @@ const Index = () => {
       </main>
 
 
-      <footer className="border-t bg-muted/30 py-8 text-center text-sm text-muted-foreground">
-        © {new Date().getFullYear()} UNISTAY · Built for Maseno University students
-      </footer>
+      <Footer />
     </div>
   );
 };
