@@ -392,6 +392,7 @@ const HostelDetail = () => {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+      <Footer />
     </div>
   );
 };
