@@ -133,6 +133,7 @@ const Favorites = () => {
           </>
         )}
       </div>
+      <Footer />
     </div>
   );
 };
