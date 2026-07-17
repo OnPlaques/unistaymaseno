@@ -95,13 +95,6 @@ export type Database = {
             referencedRelation: "hostels"
             referencedColumns: ["id"]
           },
-          {
-            foreignKeyName: "booking_requests_hostel_id_fkey"
-            columns: ["hostel_id"]
-            isOneToOne: false
-            referencedRelation: "hostels_teaser"
-            referencedColumns: ["id"]
-          },
         ]
       }
       favorites: {
@@ -129,13 +122,6 @@ export type Database = {
             columns: ["hostel_id"]
             isOneToOne: false
             referencedRelation: "hostels"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "favorites_hostel_id_fkey"
-            columns: ["hostel_id"]
-            isOneToOne: false
-            referencedRelation: "hostels_teaser"
             referencedColumns: ["id"]
           },
         ]
@@ -249,13 +235,6 @@ export type Database = {
             columns: ["hostel_id"]
             isOneToOne: false
             referencedRelation: "hostels"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "hostel_reviews_hostel_id_fkey"
-            columns: ["hostel_id"]
-            isOneToOne: false
-            referencedRelation: "hostels_teaser"
             referencedColumns: ["id"]
           },
         ]
@@ -440,6 +419,48 @@ export type Database = {
         }
         Relationships: []
       }
+      hostels_teaser: {
+        Row: {
+          approval_status: Database["public"]["Enums"]["approval_status"]
+          billing_period: Database["public"]["Enums"]["billing_period"]
+          campus: Database["public"]["Enums"]["campus"]
+          created_at: string
+          id: string
+          is_full: boolean
+          listing_expires_at: string | null
+          photos: string[]
+          rent: number
+          room_type: string | null
+          status: Database["public"]["Enums"]["hostel_status"]
+        }
+        Insert: {
+          approval_status: Database["public"]["Enums"]["approval_status"]
+          billing_period: Database["public"]["Enums"]["billing_period"]
+          campus: Database["public"]["Enums"]["campus"]
+          created_at?: string
+          id: string
+          is_full?: boolean
+          listing_expires_at?: string | null
+          photos?: string[]
+          rent: number
+          room_type?: string | null
+          status?: Database["public"]["Enums"]["hostel_status"]
+        }
+        Update: {
+          approval_status?: Database["public"]["Enums"]["approval_status"]
+          billing_period?: Database["public"]["Enums"]["billing_period"]
+          campus?: Database["public"]["Enums"]["campus"]
+          created_at?: string
+          id?: string
+          is_full?: boolean
+          listing_expires_at?: string | null
+          photos?: string[]
+          rent?: number
+          room_type?: string | null
+          status?: Database["public"]["Enums"]["hostel_status"]
+        }
+        Relationships: []
+      }
       landlord_verifications: {
         Row: {
           admin_notes: string | null
@@ -546,13 +567,6 @@ export type Database = {
             columns: ["hostel_id"]
             isOneToOne: false
             referencedRelation: "hostels"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "payment_requests_hostel_id_fkey"
-            columns: ["hostel_id"]
-            isOneToOne: false
-            referencedRelation: "hostels_teaser"
             referencedColumns: ["id"]
           },
         ]
@@ -824,13 +838,6 @@ export type Database = {
             referencedRelation: "hostels"
             referencedColumns: ["id"]
           },
-          {
-            foreignKeyName: "waiting_list_hostel_id_fkey"
-            columns: ["hostel_id"]
-            isOneToOne: false
-            referencedRelation: "hostels_teaser"
-            referencedColumns: ["id"]
-          },
         ]
       }
     }
@@ -874,60 +881,7 @@ export type Database = {
             referencedRelation: "hostels"
             referencedColumns: ["id"]
           },
-          {
-            foreignKeyName: "hostel_reviews_hostel_id_fkey"
-            columns: ["hostel_id"]
-            isOneToOne: false
-            referencedRelation: "hostels_teaser"
-            referencedColumns: ["id"]
-          },
         ]
-      }
-      hostels_teaser: {
-        Row: {
-          approval_status: Database["public"]["Enums"]["approval_status"] | null
-          billing_period: Database["public"]["Enums"]["billing_period"] | null
-          campus: Database["public"]["Enums"]["campus"] | null
-          created_at: string | null
-          id: string | null
-          is_full: boolean | null
-          listing_expires_at: string | null
-          photos: string[] | null
-          rent: number | null
-          room_type: string | null
-          status: Database["public"]["Enums"]["hostel_status"] | null
-        }
-        Insert: {
-          approval_status?:
-            | Database["public"]["Enums"]["approval_status"]
-            | null
-          billing_period?: Database["public"]["Enums"]["billing_period"] | null
-          campus?: Database["public"]["Enums"]["campus"] | null
-          created_at?: string | null
-          id?: string | null
-          is_full?: boolean | null
-          listing_expires_at?: string | null
-          photos?: string[] | null
-          rent?: number | null
-          room_type?: string | null
-          status?: Database["public"]["Enums"]["hostel_status"] | null
-        }
-        Update: {
-          approval_status?:
-            | Database["public"]["Enums"]["approval_status"]
-            | null
-          billing_period?: Database["public"]["Enums"]["billing_period"] | null
-          campus?: Database["public"]["Enums"]["campus"] | null
-          created_at?: string | null
-          id?: string | null
-          is_full?: boolean | null
-          listing_expires_at?: string | null
-          photos?: string[] | null
-          rent?: number | null
-          room_type?: string | null
-          status?: Database["public"]["Enums"]["hostel_status"] | null
-        }
-        Relationships: []
       }
     }
     Functions: {
