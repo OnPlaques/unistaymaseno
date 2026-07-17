@@ -20,15 +20,15 @@ export default defineTool({
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
   handler: async ({ id }) => {
     const client = anonClient();
-    const [hostelRes, reviewsRes] = await Promise.all([
-      client.from("hostels_public").select("*").eq("id", id).maybeSingle(),
-      client
-        .from("hostel_reviews")
-        .select("rating,comment,created_at")
-        .eq("hostel_id", id)
-        .order("created_at", { ascending: false })
-        .limit(20),
-    ]);
+    // hostels_public is premium-gated; anon MCP callers can only read the
+    // public teaser fields. Reviews table requires authentication, so we
+    // omit it here rather than failing the whole call.
+    const hostelRes = await client
+      .from("hostels_teaser")
+      .select("id,campus,rent,billing_period,photos,is_full,status,room_type,created_at,approval_status")
+      .eq("id", id)
+      .eq("approval_status", "approved")
+      .maybeSingle();
 
     if (hostelRes.error) {
       return { content: [{ type: "text", text: `Error: ${hostelRes.error.message}` }], isError: true };
@@ -36,10 +36,11 @@ export default defineTool({
     if (!hostelRes.data) {
       return { content: [{ type: "text", text: "Hostel not found." }], isError: true };
     }
-    const payload = { hostel: hostelRes.data, reviews: reviewsRes.data ?? [] };
+    const payload = { hostel: hostelRes.data, reviews: [] as Array<Record<string, unknown>> };
     return {
       content: [{ type: "text", text: JSON.stringify(payload, null, 2) }],
       structuredContent: payload,
     };
   },
 });
+

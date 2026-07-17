@@ -24,23 +24,21 @@ export default defineTool({
     limit: z.number().int().min(1).max(50).optional().describe("Max results (default 20)."),
   },
   annotations: { readOnlyHint: true, idempotentHint: true, openWorldHint: false },
-  handler: async ({ query, campus, max_rent, min_rent, verified_only, limit }) => {
+  handler: async ({ query: _query, campus, max_rent, min_rent, verified_only: _verified_only, limit }) => {
     const client = anonClient();
+    // Query the public teaser table (hostels_public is premium-gated and not
+    // reachable by the anon MCP client). Teaser exposes only non-sensitive
+    // fields that are safe to share with anonymous AI callers.
     let q = client
-      .from("hostels_public")
-      .select("id,title,description,campus,rent,billing_period,deposit,location_text,amenities,photos,verified,is_full")
+      .from("hostels_teaser")
+      .select("id,campus,rent,billing_period,photos,is_full,status,room_type,created_at")
       .eq("approval_status", "approved")
-      .eq("status", "active")
+      .eq("status", "available")
       .limit(limit ?? 20);
 
     if (campus) q = q.eq("campus", campus as any);
     if (typeof max_rent === "number") q = q.lte("rent", max_rent);
     if (typeof min_rent === "number") q = q.gte("rent", min_rent);
-    if (verified_only) q = q.eq("verified", true);
-    if (query) {
-      const like = `%${query.replace(/[%_]/g, "")}%`;
-      q = q.or(`title.ilike.${like},description.ilike.${like},location_text.ilike.${like}`);
-    }
 
     const { data, error } = await q;
     if (error) {
@@ -52,3 +50,4 @@ export default defineTool({
     };
   },
 });
+
