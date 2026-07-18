@@ -176,7 +176,9 @@ const LandlordDashboard = () => {
                 <Badge className="bg-warning text-warning-foreground"><ShieldAlert className="mr-1 h-3 w-3" />Pending verification</Badge>
               )}
               <Dialog open={newOpen} onOpenChange={setNewOpen}>
-                <DialogTrigger asChild><Button className="bg-gradient-primary"><Plus className="mr-1 h-4 w-4" />New listing</Button></DialogTrigger>
+                <Button className="bg-gradient-primary" onClick={handleNewListing}>
+                  <Plus className="mr-1 h-4 w-4" />New listing
+                </Button>
                 <DialogContent className="max-w-md">
                   <DialogHeader><DialogTitle>Start a new listing</DialogTitle></DialogHeader>
                   <p className="text-sm text-muted-foreground">New listings go through the same verification wizard (GPS, live photos, details).</p>
