@@ -196,7 +196,41 @@ const LandlordDashboard = () => {
             <Stat label="Avg rating" value={reviewsAvg ? reviewsAvg.toFixed(1) : "—"} />
           </div>
 
-          <Tabs defaultValue="listings">
+          {/* Subscription card */}
+          <Card className={`p-5 shadow-card ${isSubscribed ? "border-primary/40 bg-gradient-to-br from-primary/5 to-transparent" : ""}`}>
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div className="space-y-2">
+                <div className="flex items-center gap-2">
+                  {isSubscribed ? <Crown className="h-5 w-5 text-primary" /> : <Home className="h-5 w-5 text-muted-foreground" />}
+                  <h2 className="text-lg font-bold">{isSubscribed ? "UniStay Landlord Premium" : "Free Landlord Plan"}</h2>
+                  <Badge className={isSubscribed ? "bg-primary text-primary-foreground" : "bg-muted text-foreground"}>
+                    {isSubscribed ? "Premium" : "Free"}
+                  </Badge>
+                </div>
+                <div className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
+                  <div><span className="text-muted-foreground">Free listings used: </span><span className="font-semibold">{freeUsed}/{FREE_LANDLORD_LISTING_LIMIT}</span></div>
+                  <div><span className="text-muted-foreground">Active listings: </span><span className="font-semibold">{activeListings.length}</span></div>
+                  <div><span className="text-muted-foreground">Status: </span><span className={`font-semibold ${isSubscribed ? "text-success" : atFreeLimit ? "text-destructive" : "text-foreground"}`}>
+                    {isSubscribed ? "Active" : atFreeLimit ? "Limit reached" : "Available"}
+                  </span></div>
+                  {isSubscribed && subExpiresAt && (
+                    <div><span className="text-muted-foreground">Expires: </span><span className="font-semibold">{subExpiresAt.toLocaleDateString()} ({subDaysLeft}d left)</span></div>
+                  )}
+                </div>
+                {!isSubscribed && (
+                  <p className="text-xs text-muted-foreground">
+                    {atFreeLimit
+                      ? `You've used your ${FREE_LANDLORD_LISTING_LIMIT} free listings. Upgrade to publish more.`
+                      : `You can publish ${FREE_LANDLORD_LISTING_LIMIT - freeUsed} more listing${FREE_LANDLORD_LISTING_LIMIT - freeUsed === 1 ? "" : "s"} for free.`}
+                  </p>
+                )}
+              </div>
+              <Button className="bg-gradient-primary" onClick={() => setUpgradeOpen(true)}>
+                <Crown className="mr-1 h-4 w-4" />{isSubscribed ? "Renew" : "Upgrade"} — KES {LANDLORD_SUBSCRIPTION_PRICE}/mo
+              </Button>
+            </div>
+          </Card>
+
             <TabsList>
               <TabsTrigger value="listings"><LayoutGrid className="mr-1.5 h-4 w-4" />My Listings</TabsTrigger>
               <TabsTrigger value="bookings"><Inbox className="mr-1.5 h-4 w-4" />Reservation Requests ({bookings.length})</TabsTrigger>
