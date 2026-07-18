@@ -54,6 +54,8 @@ const LandlordDashboard = () => {
   const [bookings, setBookings] = useState<BookingRow[]>([]);
   const [studentNames, setStudentNames] = useState<Record<string, string>>({});
   const [payFor, setPayFor] = useState<Hostel | null>(null);
+  const [upgradeOpen, setUpgradeOpen] = useState(false);
+  const [limitOpen, setLimitOpen] = useState(false);
 
   const load = async () => {
     if (!user) return;
