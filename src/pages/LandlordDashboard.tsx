@@ -10,7 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Plus, Trash2, LayoutGrid, PlusSquare, ShieldCheck, ShieldAlert, Inbox, Check, X, Home, Clock } from "lucide-react";
+import { Plus, Trash2, LayoutGrid, PlusSquare, ShieldCheck, ShieldAlert, Inbox, Check, X, Home, Clock, Crown, Lock } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { campusLabel, formatKES } from "@/lib/unistay";
@@ -18,7 +18,8 @@ import type { Database } from "@/integrations/supabase/types";
 import { HostelPhoto } from "@/components/HostelPhoto";
 import { LandlordOnboarding } from "@/components/LandlordOnboarding";
 import { ListingFeeModal } from "@/components/ListingFeeModal";
-import { LISTING_FEE_PRICE } from "@/lib/payments";
+import { LandlordSubscriptionModal } from "@/components/LandlordSubscriptionModal";
+import { LISTING_FEE_PRICE, LANDLORD_SUBSCRIPTION_PRICE, FREE_LANDLORD_LISTING_LIMIT } from "@/lib/payments";
 import {
   landlordConfirmReservation, landlordDeclineReservation, landlordMarkMovedIn,
   formatCountdown,
