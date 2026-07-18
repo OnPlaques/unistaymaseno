@@ -585,6 +585,8 @@ export type Database = {
           id_skip_reason: string | null
           id_upload_method: string | null
           id_verified: boolean
+          landlord_subscription_active: boolean
+          landlord_subscription_expires_at: string | null
           onboarding_complete: boolean
           onboarding_lat: number | null
           onboarding_lng: number | null
@@ -607,6 +609,8 @@ export type Database = {
           id_skip_reason?: string | null
           id_upload_method?: string | null
           id_verified?: boolean
+          landlord_subscription_active?: boolean
+          landlord_subscription_expires_at?: string | null
           onboarding_complete?: boolean
           onboarding_lat?: number | null
           onboarding_lng?: number | null
@@ -629,6 +633,8 @@ export type Database = {
           id_skip_reason?: string | null
           id_upload_method?: string | null
           id_verified?: boolean
+          landlord_subscription_active?: boolean
+          landlord_subscription_expires_at?: string | null
           onboarding_complete?: boolean
           onboarding_lat?: number | null
           onboarding_lng?: number | null
@@ -918,7 +924,9 @@ export type Database = {
       }
       is_banned: { Args: { _uid: string }; Returns: boolean }
       is_premium_student: { Args: { _user_id: string }; Returns: boolean }
+      is_subscribed_landlord: { Args: { _uid: string }; Returns: boolean }
       join_waiting_list: { Args: { _hostel_id: string }; Returns: undefined }
+      landlord_active_listing_count: { Args: { _uid: string }; Returns: number }
       landlord_confirm_reservation: {
         Args: { _booking_id: string }
         Returns: undefined
@@ -961,6 +969,10 @@ export type Database = {
       student_cancel_reservation: {
         Args: { _booking_id: string; _reason: string }
         Returns: undefined
+      }
+      submit_landlord_subscription_payment: {
+        Args: { _transaction_code: string }
+        Returns: string
       }
       submit_listing_fee_payment: {
         Args: { _hostel_id: string; _transaction_code: string }
