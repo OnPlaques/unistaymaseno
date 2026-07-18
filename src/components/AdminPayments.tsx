@@ -61,7 +61,7 @@ export const AdminPayments = ({ userName, hostelTitle }: Props) => {
     const { error } = await (supabase as any).rpc("approve_payment_request", { _request_id: row.id });
     setBusy(null);
     if (error) { toast.error(error.message); return; }
-    toast.success(row.type === "student_premium" ? "Premium activated" : "Listing published");
+    toast.success(row.type === "student_premium" ? "Premium activated" : row.type === "landlord_subscription" ? "Landlord subscription activated" : "Listing published");
     load();
   };
 
