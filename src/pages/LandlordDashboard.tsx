@@ -231,6 +231,7 @@ const LandlordDashboard = () => {
             </div>
           </Card>
 
+          <Tabs defaultValue="listings">
             <TabsList>
               <TabsTrigger value="listings"><LayoutGrid className="mr-1.5 h-4 w-4" />My Listings</TabsTrigger>
               <TabsTrigger value="bookings"><Inbox className="mr-1.5 h-4 w-4" />Reservation Requests ({bookings.length})</TabsTrigger>
