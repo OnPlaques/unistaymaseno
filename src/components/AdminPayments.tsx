@@ -16,7 +16,7 @@ type PaymentRow = {
   hostel_id: string | null;
   amount: number;
   transaction_code: string;
-  type: "student_premium" | "listing_fee";
+  type: "student_premium" | "listing_fee" | "landlord_subscription";
   status: "pending" | "approved" | "rejected";
   created_at: string;
   approved_at: string | null;
@@ -61,7 +61,7 @@ export const AdminPayments = ({ userName, hostelTitle }: Props) => {
     const { error } = await (supabase as any).rpc("approve_payment_request", { _request_id: row.id });
     setBusy(null);
     if (error) { toast.error(error.message); return; }
-    toast.success(row.type === "student_premium" ? "Premium activated" : "Listing published");
+    toast.success(row.type === "student_premium" ? "Premium activated" : row.type === "landlord_subscription" ? "Landlord subscription activated" : "Listing published");
     load();
   };
 
@@ -141,7 +141,9 @@ export const AdminPayments = ({ userName, hostelTitle }: Props) => {
                 <TableCell className="font-medium">{userName(r.user_id)}</TableCell>
                 <TableCell>
                   <Badge variant="secondary" className="capitalize">
-                    {r.type === "student_premium" ? "Student premium" : "Listing fee"}
+                    {r.type === "student_premium" ? "Student premium"
+                      : r.type === "landlord_subscription" ? "Landlord premium"
+                      : "Listing fee"}
                   </Badge>
                 </TableCell>
                 <TableCell className="font-bold text-primary">{formatKES(r.amount)}</TableCell>

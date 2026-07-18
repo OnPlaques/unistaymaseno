@@ -192,7 +192,16 @@ export const LandlordOnboarding = ({ onDone }: { onDone: () => void }) => {
       approval_status: "pending", status: "available",
     }).select().single();
 
-    if (error || !hostel) { setBusy(false); toast.error(error?.message ?? "Failed to create listing"); return; }
+    if (error || !hostel) {
+      setBusy(false);
+      const msg = error?.message ?? "Failed to create listing";
+      if (msg.includes("FREE_LISTING_LIMIT_REACHED")) {
+        toast.error("You've used your 2 free listings. Upgrade to UniStay Landlord Premium to publish more.");
+      } else {
+        toast.error(msg);
+      }
+      return;
+    }
 
     // Insert media rows
     const mediaRows = [

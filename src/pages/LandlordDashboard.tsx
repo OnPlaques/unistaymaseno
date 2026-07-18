@@ -10,7 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Plus, Trash2, LayoutGrid, PlusSquare, ShieldCheck, ShieldAlert, Inbox, Check, X, Home, Clock } from "lucide-react";
+import { Plus, Trash2, LayoutGrid, PlusSquare, ShieldCheck, ShieldAlert, Inbox, Check, X, Home, Clock, Crown, Lock } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { campusLabel, formatKES } from "@/lib/unistay";
@@ -18,7 +18,8 @@ import type { Database } from "@/integrations/supabase/types";
 import { HostelPhoto } from "@/components/HostelPhoto";
 import { LandlordOnboarding } from "@/components/LandlordOnboarding";
 import { ListingFeeModal } from "@/components/ListingFeeModal";
-import { LISTING_FEE_PRICE } from "@/lib/payments";
+import { LandlordSubscriptionModal } from "@/components/LandlordSubscriptionModal";
+import { LISTING_FEE_PRICE, LANDLORD_SUBSCRIPTION_PRICE, FREE_LANDLORD_LISTING_LIMIT } from "@/lib/payments";
 import {
   landlordConfirmReservation, landlordDeclineReservation, landlordMarkMovedIn,
   formatCountdown,
@@ -53,6 +54,8 @@ const LandlordDashboard = () => {
   const [bookings, setBookings] = useState<BookingRow[]>([]);
   const [studentNames, setStudentNames] = useState<Record<string, string>>({});
   const [payFor, setPayFor] = useState<Hostel | null>(null);
+  const [upgradeOpen, setUpgradeOpen] = useState(false);
+  const [limitOpen, setLimitOpen] = useState(false);
 
   const load = async () => {
     if (!user) return;
@@ -122,8 +125,19 @@ const LandlordDashboard = () => {
     );
   }
 
+  const activeListings = hostels.filter(h => h.approval_status === "approved" || h.approval_status === "pending");
   const approved = hostels.filter(h => h.approval_status === "approved").length;
   const pending = hostels.filter(h => h.approval_status === "pending").length;
+  const subExpiresAt = (profile as any)?.landlord_subscription_expires_at ? new Date((profile as any).landlord_subscription_expires_at) : null;
+  const isSubscribed = !!(profile as any)?.landlord_subscription_active && !!subExpiresAt && subExpiresAt.getTime() > Date.now();
+  const freeUsed = Math.min(activeListings.length, FREE_LANDLORD_LISTING_LIMIT);
+  const atFreeLimit = !isSubscribed && activeListings.length >= FREE_LANDLORD_LISTING_LIMIT;
+  const subDaysLeft = subExpiresAt ? Math.max(0, Math.ceil((subExpiresAt.getTime() - Date.now()) / 86_400_000)) : 0;
+
+  const handleNewListing = () => {
+    if (atFreeLimit) { setLimitOpen(true); return; }
+    setNewOpen(true);
+  };
 
   return (
     <div className="min-h-screen bg-background">
@@ -162,7 +176,9 @@ const LandlordDashboard = () => {
                 <Badge className="bg-warning text-warning-foreground"><ShieldAlert className="mr-1 h-3 w-3" />Pending verification</Badge>
               )}
               <Dialog open={newOpen} onOpenChange={setNewOpen}>
-                <DialogTrigger asChild><Button className="bg-gradient-primary"><Plus className="mr-1 h-4 w-4" />New listing</Button></DialogTrigger>
+                <Button className="bg-gradient-primary" onClick={handleNewListing}>
+                  <Plus className="mr-1 h-4 w-4" />New listing
+                </Button>
                 <DialogContent className="max-w-md">
                   <DialogHeader><DialogTitle>Start a new listing</DialogTitle></DialogHeader>
                   <p className="text-sm text-muted-foreground">New listings go through the same verification wizard (GPS, live photos, details).</p>
@@ -179,6 +195,41 @@ const LandlordDashboard = () => {
             <Stat label="Pending" value={pending} color="text-warning" />
             <Stat label="Avg rating" value={reviewsAvg ? reviewsAvg.toFixed(1) : "—"} />
           </div>
+
+          {/* Subscription card */}
+          <Card className={`p-5 shadow-card ${isSubscribed ? "border-primary/40 bg-gradient-to-br from-primary/5 to-transparent" : ""}`}>
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div className="space-y-2">
+                <div className="flex items-center gap-2">
+                  {isSubscribed ? <Crown className="h-5 w-5 text-primary" /> : <Home className="h-5 w-5 text-muted-foreground" />}
+                  <h2 className="text-lg font-bold">{isSubscribed ? "UniStay Landlord Premium" : "Free Landlord Plan"}</h2>
+                  <Badge className={isSubscribed ? "bg-primary text-primary-foreground" : "bg-muted text-foreground"}>
+                    {isSubscribed ? "Premium" : "Free"}
+                  </Badge>
+                </div>
+                <div className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
+                  <div><span className="text-muted-foreground">Free listings used: </span><span className="font-semibold">{freeUsed}/{FREE_LANDLORD_LISTING_LIMIT}</span></div>
+                  <div><span className="text-muted-foreground">Active listings: </span><span className="font-semibold">{activeListings.length}</span></div>
+                  <div><span className="text-muted-foreground">Status: </span><span className={`font-semibold ${isSubscribed ? "text-success" : atFreeLimit ? "text-destructive" : "text-foreground"}`}>
+                    {isSubscribed ? "Active" : atFreeLimit ? "Limit reached" : "Available"}
+                  </span></div>
+                  {isSubscribed && subExpiresAt && (
+                    <div><span className="text-muted-foreground">Expires: </span><span className="font-semibold">{subExpiresAt.toLocaleDateString()} ({subDaysLeft}d left)</span></div>
+                  )}
+                </div>
+                {!isSubscribed && (
+                  <p className="text-xs text-muted-foreground">
+                    {atFreeLimit
+                      ? `You've used your ${FREE_LANDLORD_LISTING_LIMIT} free listings. Upgrade to publish more.`
+                      : `You can publish ${FREE_LANDLORD_LISTING_LIMIT - freeUsed} more listing${FREE_LANDLORD_LISTING_LIMIT - freeUsed === 1 ? "" : "s"} for free.`}
+                  </p>
+                )}
+              </div>
+              <Button className="bg-gradient-primary" onClick={() => setUpgradeOpen(true)}>
+                <Crown className="mr-1 h-4 w-4" />{isSubscribed ? "Renew" : "Upgrade"} — KES {LANDLORD_SUBSCRIPTION_PRICE}/mo
+              </Button>
+            </div>
+          </Card>
 
           <Tabs defaultValue="listings">
             <TabsList>
@@ -342,6 +393,33 @@ const LandlordDashboard = () => {
           onSubmitted={() => { setPayFor(null); load(); }}
         />
       )}
+
+      <LandlordSubscriptionModal
+        open={upgradeOpen}
+        onOpenChange={setUpgradeOpen}
+        onSubmitted={() => { setUpgradeOpen(false); load(); }}
+      />
+
+      <Dialog open={limitOpen} onOpenChange={setLimitOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2"><Lock className="h-5 w-5 text-primary" />Free Listing Limit Reached</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3 text-sm">
+            <p>You've used your <strong>{FREE_LANDLORD_LISTING_LIMIT} free listings</strong>.</p>
+            <p className="text-muted-foreground">
+              Upgrade to <strong>UniStay Landlord Premium</strong> for KES {LANDLORD_SUBSCRIPTION_PRICE}/month to publish additional listings and continue reaching more students.
+            </p>
+          </div>
+          <div className="flex flex-wrap justify-end gap-2 pt-2">
+            <Button variant="ghost" onClick={() => setLimitOpen(false)}>Maybe Later</Button>
+            <Button className="bg-gradient-primary" onClick={() => { setLimitOpen(false); setUpgradeOpen(true); }}>
+              <Crown className="mr-1 h-4 w-4" />Upgrade with M-Pesa
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
       <Footer />
     </div>
   );
