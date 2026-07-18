@@ -141,7 +141,9 @@ export const AdminPayments = ({ userName, hostelTitle }: Props) => {
                 <TableCell className="font-medium">{userName(r.user_id)}</TableCell>
                 <TableCell>
                   <Badge variant="secondary" className="capitalize">
-                    {r.type === "student_premium" ? "Student premium" : "Listing fee"}
+                    {r.type === "student_premium" ? "Student premium"
+                      : r.type === "landlord_subscription" ? "Landlord premium"
+                      : "Listing fee"}
                   </Badge>
                 </TableCell>
                 <TableCell className="font-bold text-primary">{formatKES(r.amount)}</TableCell>
