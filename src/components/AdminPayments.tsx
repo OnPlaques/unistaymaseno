@@ -16,7 +16,7 @@ type PaymentRow = {
   hostel_id: string | null;
   amount: number;
   transaction_code: string;
-  type: "student_premium" | "listing_fee";
+  type: "student_premium" | "listing_fee" | "landlord_subscription";
   status: "pending" | "approved" | "rejected";
   created_at: string;
   approved_at: string | null;
