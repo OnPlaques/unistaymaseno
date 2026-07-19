@@ -16,10 +16,11 @@ import { toast } from "sonner";
 type Step = "loc" | "geo-fail" | "photos" | "video" | "id" | "id-skip" | "details" | "submit" | "done" | "flagged";
 
 interface Coords { lat: number; lng: number }
-interface PhotoMeta { path: string; url: string; lat: number; lng: number }
+interface PhotoMeta { path: string; url: string }
 
 const MAX_VIDEO_MB = 50;
-const MAX_PHOTO_DISTANCE_M = 500;
+const MAX_PHOTO_MB = 10;
+const ALLOWED_PHOTO_TYPES = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
 
 export const LandlordOnboarding = ({ onDone }: { onDone: () => void }) => {
   const { user } = useAuth();
