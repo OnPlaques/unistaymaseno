@@ -265,7 +265,7 @@ export const LandlordOnboarding = ({ onDone }: { onDone: () => void }) => {
     <Frame>
       <div className="space-y-3">
         <h2 className="text-xl font-bold">Live property photos</h2>
-        <p className="text-sm text-muted-foreground">Take at least 3 live photos (exterior, interior, common area). Gallery uploads are not allowed — your camera must be used. Each photo's GPS must match your current location.</p>
+        <p className="text-sm text-muted-foreground">Take at least 3 property photos (exterior, interior, common area). JPG, PNG or WEBP, up to {MAX_PHOTO_MB} MB each.</p>
         <div className="flex flex-wrap gap-2">
           {photos.map((p, i) => (
             <div key={i} className="relative h-24 w-24 overflow-hidden rounded-lg">
