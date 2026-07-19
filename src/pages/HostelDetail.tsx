@@ -276,6 +276,12 @@ const HostelDetail = () => {
       <main className="container max-w-5xl py-6">
         <Button asChild variant="ghost" size="sm" className="mb-4"><Link to="/"><ArrowLeft className="mr-1 h-4 w-4" />Back</Link></Button>
         <PremiumBanner />
+        {isFreePreview && (
+          <div className="mb-4 rounded-2xl border border-success/40 bg-success/10 px-4 py-3 text-sm font-medium text-success-foreground shadow-card">
+            🎁 Your free preview — every other listing needs UniStay+ Premium to view.
+          </div>
+        )}
+
 
         {isFull && (
           <div className="mb-4 rounded-2xl bg-destructive px-4 py-3 text-center text-sm font-bold text-destructive-foreground shadow-card">
