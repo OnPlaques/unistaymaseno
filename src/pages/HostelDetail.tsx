@@ -35,8 +35,10 @@ type Hostel = Database["public"]["Tables"]["hostels"]["Row"];
 const HostelDetail = () => {
   const { id } = useParams();
   const { user, role } = useAuth();
-  const { isPremium, loading: premiumLoading } = usePremium();
-  const locked = !isPremium && !premiumLoading && role !== "landlord" && role !== "admin";
+  const { isPremium, loading: premiumLoading, freePreviewHostelId, refresh: refreshPremium } = usePremium();
+  const [previewDenied, setPreviewDenied] = useState(false);
+  const isFreePreview = !isPremium && role === "student" && freePreviewHostelId === id;
+  const locked = !premiumLoading && role !== "landlord" && role !== "admin" && !isPremium && previewDenied;
   const [h, setH] = useState<Hostel | null>(null);
   const [booking, setBooking] = useState<any | null>(null);
   const [waitingCount, setWaitingCount] = useState(0);
@@ -83,18 +85,28 @@ const HostelDetail = () => {
 
   useEffect(() => {
     if (!id) return;
-    // Wait for premium status to resolve before fetching, so we never leak
-    // full hostel details to non-premium users via the network response.
     if (premiumLoading) return;
     (async () => {
       setLoading(true);
+      setPreviewDenied(false);
       const { data: { session } } = await supabase.auth.getSession();
-      const canReadFull = !!session && (role === "landlord" || role === "admin" || isPremium);
+      let canReadFull = !!session && (role === "landlord" || role === "admin" || isPremium);
+
+      // Free student: try to claim (or re-use) the single free preview.
+      if (!canReadFull && session && role === "student") {
+        const { data: allowed, error } = await (supabase as any).rpc("claim_free_preview", { _hostel_id: id });
+        if (!error && allowed === true) {
+          canReadFull = true;
+          await refreshPremium();
+        } else {
+          setPreviewDenied(true);
+        }
+      }
+
       if (canReadFull) {
         const { data } = await supabase.from("hostels").select("*").eq("id", id).maybeSingle();
         setH(data as Hostel | null);
       } else {
-        // Non-premium: only photos + minimal filter fields via the teaser view.
         const { data } = await (supabase as any).from("hostels_teaser").select("*").eq("id", id).maybeSingle();
         setH(data ? ({ ...data, whatsapp: null } as any) : null);
       }
@@ -102,7 +114,8 @@ const HostelDetail = () => {
       loadBooking();
       loadWaitingCount();
     })();
-  }, [id, role, isPremium, premiumLoading, loadBooking, loadWaitingCount]);
+  }, [id, role, isPremium, premiumLoading, loadBooking, loadWaitingCount, refreshPremium]);
+
 
   useEffect(() => {
     if (!h) return;
@@ -263,6 +276,12 @@ const HostelDetail = () => {
       <main className="container max-w-5xl py-6">
         <Button asChild variant="ghost" size="sm" className="mb-4"><Link to="/"><ArrowLeft className="mr-1 h-4 w-4" />Back</Link></Button>
         <PremiumBanner />
+        {isFreePreview && (
+          <div className="mb-4 rounded-2xl border border-success/40 bg-success/10 px-4 py-3 text-sm font-medium text-success-foreground shadow-card">
+            🎁 Your free preview — every other listing needs UniStay+ Premium to view.
+          </div>
+        )}
+
 
         {isFull && (
           <div className="mb-4 rounded-2xl bg-destructive px-4 py-3 text-center text-sm font-bold text-destructive-foreground shadow-card">

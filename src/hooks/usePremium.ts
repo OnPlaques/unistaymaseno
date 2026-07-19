@@ -8,6 +8,8 @@ export interface PremiumState {
   isPremium: boolean;
   expiresAt: Date | null;
   daysLeft: number;
+  freePreviewUsed: boolean;
+  freePreviewHostelId: string | null;
   refresh: () => Promise<void>;
 }
 
@@ -17,29 +19,32 @@ export const usePremium = (): PremiumState => {
   const [loading, setLoading] = useState(true);
   const [isPremium, setIsPremium] = useState(false);
   const [expiresAt, setExpiresAt] = useState<Date | null>(null);
+  const [freePreviewUsed, setFreePreviewUsed] = useState(false);
+  const [freePreviewHostelId, setFreePreviewHostelId] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
     if (!user || role !== "student") {
       setLoading(false); setIsPremium(false); setExpiresAt(null);
+      setFreePreviewUsed(false); setFreePreviewHostelId(null);
       return;
     }
     setLoading(true);
     const { data } = await (supabase as any)
       .from("profiles")
-      .select("subscription_tier, premium_expires_at")
+      .select("subscription_tier, premium_expires_at, free_preview_used, free_preview_hostel_id")
       .eq("id", user.id).maybeSingle();
     const tier = data?.subscription_tier ?? "free";
     const exp = data?.premium_expires_at ? new Date(data.premium_expires_at) : null;
     const active = tier === "premium" && (!exp || exp.getTime() > Date.now());
     setIsPremium(active);
     setExpiresAt(exp);
+    setFreePreviewUsed(!!data?.free_preview_used);
+    setFreePreviewHostelId(data?.free_preview_hostel_id ?? null);
     setLoading(false);
   }, [user, role]);
 
   useEffect(() => { refresh(); }, [refresh]);
 
-  // Tick once an hour so the countdown updates without a reload (covers day
-  // rollovers for users who keep the app open overnight).
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 60 * 60 * 1000);
@@ -50,6 +55,7 @@ export const usePremium = (): PremiumState => {
     ? Math.max(0, Math.ceil((expiresAt.getTime() - now) / (24 * 3600 * 1000)))
     : 0, [expiresAt, now]);
 
-  return { loading, isPremium, expiresAt, daysLeft, refresh };
+  return { loading, isPremium, expiresAt, daysLeft, freePreviewUsed, freePreviewHostelId, refresh };
 };
+
 

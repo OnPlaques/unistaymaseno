@@ -578,6 +578,8 @@ export type Database = {
           campus: Database["public"]["Enums"]["campus"] | null
           created_at: string
           flagged: boolean
+          free_preview_hostel_id: string | null
+          free_preview_used: boolean
           full_name: string | null
           gender: string | null
           id: string
@@ -602,6 +604,8 @@ export type Database = {
           campus?: Database["public"]["Enums"]["campus"] | null
           created_at?: string
           flagged?: boolean
+          free_preview_hostel_id?: string | null
+          free_preview_used?: boolean
           full_name?: string | null
           gender?: string | null
           id: string
@@ -626,6 +630,8 @@ export type Database = {
           campus?: Database["public"]["Enums"]["campus"] | null
           created_at?: string
           flagged?: boolean
+          free_preview_hostel_id?: string | null
+          free_preview_used?: boolean
           full_name?: string | null
           gender?: string | null
           id?: string
@@ -644,7 +650,15 @@ export type Database = {
           updated_at?: string
           whatsapp?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "profiles_free_preview_hostel_id_fkey"
+            columns: ["free_preview_hostel_id"]
+            isOneToOne: false
+            referencedRelation: "hostels"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       roommate_matches: {
         Row: {
@@ -899,6 +913,7 @@ export type Database = {
         Args: { _request_id: string }
         Returns: undefined
       }
+      claim_free_preview: { Args: { _hostel_id: string }; Returns: boolean }
       confirm_booking: { Args: { _booking_id: string }; Returns: Json }
       create_landlord_id_admin_alert: {
         Args: { _kind: string; _reason: string }
@@ -914,6 +929,10 @@ export type Database = {
       get_roommate_whatsapp: {
         Args: { _target_user_id: string }
         Returns: string
+      }
+      has_free_preview: {
+        Args: { _hostel_id: string; _user_id: string }
+        Returns: boolean
       }
       has_role: {
         Args: {

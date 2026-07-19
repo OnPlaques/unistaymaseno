@@ -11,15 +11,16 @@ import { Progress } from "@/components/ui/progress";
 import { CAMPUSES, Campus, haversineKm, isNearAnyCampus, nearestCampus } from "@/lib/unistay";
 import { Camera, MapPin, Check, X, AlertTriangle, ShieldAlert, Video, Loader2, ImageIcon, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
-import exifr from "exifr";
+
 
 type Step = "loc" | "geo-fail" | "photos" | "video" | "id" | "id-skip" | "details" | "submit" | "done" | "flagged";
 
 interface Coords { lat: number; lng: number }
-interface PhotoMeta { path: string; url: string; lat: number; lng: number }
+interface PhotoMeta { path: string; url: string }
 
 const MAX_VIDEO_MB = 50;
-const MAX_PHOTO_DISTANCE_M = 500;
+const MAX_PHOTO_MB = 10;
+const ALLOWED_PHOTO_TYPES = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
 
 export const LandlordOnboarding = ({ onDone }: { onDone: () => void }) => {
   const { user } = useAuth();
@@ -78,23 +79,15 @@ export const LandlordOnboarding = ({ onDone }: { onDone: () => void }) => {
     );
   }, [step, user]);
 
-  // ------ Step 3 — live photos ------
+  // ------ Step 3 — property photos (no EXIF/GPS validation) ------
   const onPhotoPick = async (file: File) => {
-    if (!user || !coords) return;
-    // Desktop fallback: reject obvious gallery picks
-    if (Date.now() - file.lastModified > 60_000) {
-      toast.error("Please take a live photo — do not upload from your gallery.");
+    if (!user) return;
+    if (!ALLOWED_PHOTO_TYPES.includes(file.type)) {
+      toast.error("Photo must be JPG, PNG, or WEBP.");
       return;
     }
-    let exif: any = null;
-    try { exif = await exifr.gps(file); } catch { /* no EXIF */ }
-    if (!exif || typeof exif.latitude !== "number" || typeof exif.longitude !== "number") {
-      toast.error("Photo missing GPS metadata — retake with location enabled.");
-      return;
-    }
-    const distKm = haversineKm(coords.lat, coords.lng, exif.latitude, exif.longitude);
-    if (distKm * 1000 > MAX_PHOTO_DISTANCE_M) {
-      toast.error(`Photo GPS is ${Math.round(distKm * 1000)} m away from your location (max ${MAX_PHOTO_DISTANCE_M} m).`);
+    if (file.size > MAX_PHOTO_MB * 1024 * 1024) {
+      toast.error(`Photo must be under ${MAX_PHOTO_MB} MB.`);
       return;
     }
     const ext = file.name.split(".").pop() || "jpg";
@@ -102,9 +95,10 @@ export const LandlordOnboarding = ({ onDone }: { onDone: () => void }) => {
     const { error } = await supabase.storage.from("hostel-media").upload(path, file, { contentType: file.type });
     if (error) { toast.error(error.message); return; }
     const { data: { publicUrl } } = supabase.storage.from("hostel-media").getPublicUrl(path);
-    setPhotos(p => [...p, { path, url: publicUrl, lat: exif.latitude, lng: exif.longitude }]);
-    toast.success("Photo verified & uploaded");
+    setPhotos(p => [...p, { path, url: publicUrl }]);
+    toast.success("Photo uploaded");
   };
+
 
   // ------ Step 4 — optional video ------
   const onVideoPick = async (file: File) => {
@@ -205,7 +199,7 @@ export const LandlordOnboarding = ({ onDone }: { onDone: () => void }) => {
 
     // Insert media rows
     const mediaRows = [
-      ...photos.map(p => ({ hostel_id: hostel.id, landlord_id: user.id, url: p.url, media_type: "photo" as const, exif_lat: p.lat, exif_lng: p.lng, is_live_capture: true })),
+      ...photos.map(p => ({ hostel_id: hostel.id, landlord_id: user.id, url: p.url, media_type: "photo" as const, exif_lat: null, exif_lng: null, is_live_capture: true })),
       ...(video ? [{ hostel_id: hostel.id, landlord_id: user.id, url: video.url, media_type: "video" as const, is_live_capture: true }] : []),
     ];
     if (mediaRows.length) await supabase.from("hostel_media").insert(mediaRows);
@@ -271,13 +265,13 @@ export const LandlordOnboarding = ({ onDone }: { onDone: () => void }) => {
     <Frame>
       <div className="space-y-3">
         <h2 className="text-xl font-bold">Live property photos</h2>
-        <p className="text-sm text-muted-foreground">Take at least 3 live photos (exterior, interior, common area). Gallery uploads are not allowed — your camera must be used. Each photo's GPS must match your current location.</p>
+        <p className="text-sm text-muted-foreground">Take at least 3 property photos (exterior, interior, common area). JPG, PNG or WEBP, up to {MAX_PHOTO_MB} MB each.</p>
         <div className="flex flex-wrap gap-2">
           {photos.map((p, i) => (
             <div key={i} className="relative h-24 w-24 overflow-hidden rounded-lg">
               <img src={p.url} alt="" className="h-full w-full object-cover" />
               <button onClick={() => setPhotos(ph => ph.filter((_, j) => j !== i))} className="absolute right-1 top-1 rounded-full bg-destructive/90 p-0.5 text-white"><X className="h-3 w-3" /></button>
-              <div className="absolute bottom-0 left-0 right-0 bg-black/60 px-1 text-[10px] text-white">✓ GPS match</div>
+              <div className="absolute bottom-0 left-0 right-0 bg-black/60 px-1 text-[10px] text-white">Uploaded</div>
             </div>
           ))}
           <label className="flex h-24 w-24 cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-primary/40 bg-secondary/30 text-xs text-muted-foreground hover:bg-secondary">
