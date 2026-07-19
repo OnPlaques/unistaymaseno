@@ -1,7 +1,8 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Lock, Smartphone, ChevronLeft, ChevronRight } from "lucide-react";
+import { Lock, Smartphone, ChevronLeft, ChevronRight, Sparkles } from "lucide-react";
 import { HostelPhoto } from "@/components/HostelPhoto";
 import { PremiumUpgradeModal } from "@/components/PremiumUpgradeModal";
 import { STUDENT_PREMIUM_PRICE } from "@/lib/payments";
