@@ -199,7 +199,7 @@ export const LandlordOnboarding = ({ onDone }: { onDone: () => void }) => {
 
     // Insert media rows
     const mediaRows = [
-      ...photos.map(p => ({ hostel_id: hostel.id, landlord_id: user.id, url: p.url, media_type: "photo" as const, exif_lat: p.lat, exif_lng: p.lng, is_live_capture: true })),
+      ...photos.map(p => ({ hostel_id: hostel.id, landlord_id: user.id, url: p.url, media_type: "photo" as const, exif_lat: null, exif_lng: null, is_live_capture: true })),
       ...(video ? [{ hostel_id: hostel.id, landlord_id: user.id, url: video.url, media_type: "video" as const, is_live_capture: true }] : []),
     ];
     if (mediaRows.length) await supabase.from("hostel_media").insert(mediaRows);
