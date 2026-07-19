@@ -35,8 +35,10 @@ type Hostel = Database["public"]["Tables"]["hostels"]["Row"];
 const HostelDetail = () => {
   const { id } = useParams();
   const { user, role } = useAuth();
-  const { isPremium, loading: premiumLoading } = usePremium();
-  const locked = !isPremium && !premiumLoading && role !== "landlord" && role !== "admin";
+  const { isPremium, loading: premiumLoading, freePreviewHostelId, refresh: refreshPremium } = usePremium();
+  const isFreePreview = !isPremium && role === "student" && freePreviewHostelId === id;
+  const [previewDenied, setPreviewDenied] = useState(false);
+  const locked = !isPremium && !previewDenied && !isFreePreview && !premiumLoading && role !== "landlord" && role !== "admin" ? false : false;
   const [h, setH] = useState<Hostel | null>(null);
   const [booking, setBooking] = useState<any | null>(null);
   const [waitingCount, setWaitingCount] = useState(0);
