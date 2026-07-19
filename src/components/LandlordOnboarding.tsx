@@ -271,7 +271,7 @@ export const LandlordOnboarding = ({ onDone }: { onDone: () => void }) => {
             <div key={i} className="relative h-24 w-24 overflow-hidden rounded-lg">
               <img src={p.url} alt="" className="h-full w-full object-cover" />
               <button onClick={() => setPhotos(ph => ph.filter((_, j) => j !== i))} className="absolute right-1 top-1 rounded-full bg-destructive/90 p-0.5 text-white"><X className="h-3 w-3" /></button>
-              <div className="absolute bottom-0 left-0 right-0 bg-black/60 px-1 text-[10px] text-white">✓ GPS match</div>
+              <div className="absolute bottom-0 left-0 right-0 bg-black/60 px-1 text-[10px] text-white">Uploaded</div>
             </div>
           ))}
           <label className="flex h-24 w-24 cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-primary/40 bg-secondary/30 text-xs text-muted-foreground hover:bg-secondary">
