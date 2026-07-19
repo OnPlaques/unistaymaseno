@@ -79,23 +79,15 @@ export const LandlordOnboarding = ({ onDone }: { onDone: () => void }) => {
     );
   }, [step, user]);
 
-  // ------ Step 3 — live photos ------
+  // ------ Step 3 — property photos (no EXIF/GPS validation) ------
   const onPhotoPick = async (file: File) => {
-    if (!user || !coords) return;
-    // Desktop fallback: reject obvious gallery picks
-    if (Date.now() - file.lastModified > 60_000) {
-      toast.error("Please take a live photo — do not upload from your gallery.");
+    if (!user) return;
+    if (!ALLOWED_PHOTO_TYPES.includes(file.type)) {
+      toast.error("Photo must be JPG, PNG, or WEBP.");
       return;
     }
-    let exif: any = null;
-    try { exif = await exifr.gps(file); } catch { /* no EXIF */ }
-    if (!exif || typeof exif.latitude !== "number" || typeof exif.longitude !== "number") {
-      toast.error("Photo missing GPS metadata — retake with location enabled.");
-      return;
-    }
-    const distKm = haversineKm(coords.lat, coords.lng, exif.latitude, exif.longitude);
-    if (distKm * 1000 > MAX_PHOTO_DISTANCE_M) {
-      toast.error(`Photo GPS is ${Math.round(distKm * 1000)} m away from your location (max ${MAX_PHOTO_DISTANCE_M} m).`);
+    if (file.size > MAX_PHOTO_MB * 1024 * 1024) {
+      toast.error(`Photo must be under ${MAX_PHOTO_MB} MB.`);
       return;
     }
     const ext = file.name.split(".").pop() || "jpg";
@@ -103,9 +95,10 @@ export const LandlordOnboarding = ({ onDone }: { onDone: () => void }) => {
     const { error } = await supabase.storage.from("hostel-media").upload(path, file, { contentType: file.type });
     if (error) { toast.error(error.message); return; }
     const { data: { publicUrl } } = supabase.storage.from("hostel-media").getPublicUrl(path);
-    setPhotos(p => [...p, { path, url: publicUrl, lat: exif.latitude, lng: exif.longitude }]);
-    toast.success("Photo verified & uploaded");
+    setPhotos(p => [...p, { path, url: publicUrl }]);
+    toast.success("Photo uploaded");
   };
+
 
   // ------ Step 4 — optional video ------
   const onVideoPick = async (file: File) => {
