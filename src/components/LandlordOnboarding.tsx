@@ -11,7 +11,7 @@ import { Progress } from "@/components/ui/progress";
 import { CAMPUSES, Campus, haversineKm, isNearAnyCampus, nearestCampus } from "@/lib/unistay";
 import { Camera, MapPin, Check, X, AlertTriangle, ShieldAlert, Video, Loader2, ImageIcon, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
-import exifr from "exifr";
+
 
 type Step = "loc" | "geo-fail" | "photos" | "video" | "id" | "id-skip" | "details" | "submit" | "done" | "flagged";
 
