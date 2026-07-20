@@ -54,16 +54,34 @@ const Auth = () => {
     redirect(top);
   };
 
-  // If user is already authenticated (e.g., returning from Google OAuth), route by role
+  // If user is already authenticated (or becomes authenticated after Google
+  // OAuth returns and the SDK finishes parsing the URL hash), route by role.
   useEffect(() => {
     let cancelled = false;
-    supabase.auth.getSession().then(async ({ data: { session } }) => {
-      if (cancelled || !session?.user) return;
-      await resolveAndRedirect(session.user.id);
+    let done = false;
+
+    const handleSession = async (uid: string) => {
+      if (cancelled || done) return;
+      done = true;
+      await resolveAndRedirect(uid);
+    };
+
+    // 1) Existing session (already signed in)
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      if (session?.user) handleSession(session.user.id);
     });
-    return () => { cancelled = true; };
+
+    // 2) New session after OAuth redirect (hash parsing happens async)
+    const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
+      if ((event === "SIGNED_IN" || event === "INITIAL_SESSION") && session?.user) {
+        handleSession(session.user.id);
+      }
+    });
+
+    return () => { cancelled = true; sub.subscription.unsubscribe(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
 
   const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault(); setBusy(true);
