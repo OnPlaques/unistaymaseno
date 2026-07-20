@@ -131,18 +131,23 @@ const Auth = () => {
 
   const handleGoogle = async () => {
     setBusy(true);
-    const redirectUri = safeNext ? `${window.location.origin}/auth?next=${encodeURIComponent(safeNext)}` : `${window.location.origin}/auth`;
-    const result = await lovable.auth.signInWithOAuth("google", { redirect_uri: redirectUri });
+    // Stash the intended next path so we can honour it after the OAuth round-trip.
+    // redirect_uri MUST be the plain origin (a full same-origin public URL) — passing
+    // /auth?next=... caused the tab to blink because the OAuth wrapper sets
+    // window.location.href before the SDK can persist the session.
+    try {
+      if (safeNext) sessionStorage.setItem("unistay:postAuthNext", safeNext);
+      else sessionStorage.removeItem("unistay:postAuthNext");
+    } catch { /* ignore storage errors */ }
+
+    const result = await lovable.auth.signInWithOAuth("google", {
+      redirect_uri: window.location.origin,
+    });
     if (result.error) { toast.error("Google sign-in failed"); setBusy(false); return; }
-    if (result.redirected) return;
-    // Fallback: fetch role and route
-    const { data: { user } } = await supabase.auth.getUser();
-    if (user) {
-      await resolveAndRedirect(user.id);
-    } else {
-      nav("/");
-    }
+    if (result.redirected) return; // browser is navigating away
+    // Popup path: session is set, onAuthStateChange will route us.
   };
+
 
   return (
     <div className="min-h-screen bg-gradient-soft">
