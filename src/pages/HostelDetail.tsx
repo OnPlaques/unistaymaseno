@@ -83,38 +83,52 @@ const HostelDetail = () => {
     setWaitingCount(count ?? 0);
   }, [id]);
 
+  const claimedForRef = useRef<string | null>(null);
+
   useEffect(() => {
     if (!id) return;
     if (premiumLoading) return;
+    let cancelled = false;
     (async () => {
       setLoading(true);
       setPreviewDenied(false);
       const { data: { session } } = await supabase.auth.getSession();
       let canReadFull = !!session && (role === "landlord" || role === "admin" || isPremium);
 
-      // Free student: try to claim (or re-use) the single free preview.
+      // Free student: try to claim (or re-use) the single free preview — once per hostel id.
       if (!canReadFull && session && role === "student") {
-        const { data: allowed, error } = await (supabase as any).rpc("claim_free_preview", { _hostel_id: id });
-        if (!error && allowed === true) {
-          canReadFull = true;
-          await refreshPremium();
+        if (claimedForRef.current !== id) {
+          claimedForRef.current = id;
+          const { data: allowed, error } = await (supabase as any).rpc("claim_free_preview", { _hostel_id: id });
+          if (!error && allowed === true) {
+            canReadFull = true;
+            // Fire and forget — don't await, so we don't retrigger this effect via premiumLoading.
+            refreshPremium();
+          } else {
+            setPreviewDenied(true);
+          }
         } else {
-          setPreviewDenied(true);
+          // Already attempted this hostel in this mount; use current known state.
+          canReadFull = freePreviewHostelId === id;
+          if (!canReadFull) setPreviewDenied(true);
         }
       }
 
+      if (cancelled) return;
       if (canReadFull) {
         const { data } = await supabase.from("hostels").select("*").eq("id", id).maybeSingle();
-        setH(data as Hostel | null);
+        if (!cancelled) setH(data as Hostel | null);
       } else {
         const { data } = await (supabase as any).from("hostels_teaser").select("*").eq("id", id).maybeSingle();
-        setH(data ? ({ ...data, whatsapp: null } as any) : null);
+        if (!cancelled) setH(data ? ({ ...data, whatsapp: null } as any) : null);
       }
+      if (cancelled) return;
       setLoading(false);
       loadBooking();
       loadWaitingCount();
     })();
-  }, [id, role, isPremium, premiumLoading, loadBooking, loadWaitingCount, refreshPremium]);
+    return () => { cancelled = true; };
+  }, [id, role, isPremium, premiumLoading, loadBooking, loadWaitingCount]); // eslint-disable-line react-hooks/exhaustive-deps
 
 
   useEffect(() => {
