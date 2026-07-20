@@ -41,7 +41,11 @@ const Auth = () => {
   const safeNext = nextParam && nextParam.startsWith("/") && !nextParam.startsWith("//") ? nextParam : null;
 
   const redirect = (r: string | null) => {
-    if (safeNext) { window.location.href = safeNext; return; }
+    let stashed: string | null = null;
+    try { stashed = sessionStorage.getItem("unistay:postAuthNext"); } catch { /* ignore */ }
+    const target = safeNext || (stashed && stashed.startsWith("/") && !stashed.startsWith("//") ? stashed : null);
+    try { sessionStorage.removeItem("unistay:postAuthNext"); } catch { /* ignore */ }
+    if (target) { window.location.href = target; return; }
     if (r === "admin") nav("/admin/dashboard");
     else if (r === "landlord") nav("/landlord/dashboard");
     else nav("/student/dashboard");
