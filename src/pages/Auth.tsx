@@ -41,7 +41,11 @@ const Auth = () => {
   const safeNext = nextParam && nextParam.startsWith("/") && !nextParam.startsWith("//") ? nextParam : null;
 
   const redirect = (r: string | null) => {
-    if (safeNext) { window.location.href = safeNext; return; }
+    let stashed: string | null = null;
+    try { stashed = sessionStorage.getItem("unistay:postAuthNext"); } catch { /* ignore */ }
+    const target = safeNext || (stashed && stashed.startsWith("/") && !stashed.startsWith("//") ? stashed : null);
+    try { sessionStorage.removeItem("unistay:postAuthNext"); } catch { /* ignore */ }
+    if (target) { window.location.href = target; return; }
     if (r === "admin") nav("/admin/dashboard");
     else if (r === "landlord") nav("/landlord/dashboard");
     else nav("/student/dashboard");
@@ -54,16 +58,34 @@ const Auth = () => {
     redirect(top);
   };
 
-  // If user is already authenticated (e.g., returning from Google OAuth), route by role
+  // If user is already authenticated (or becomes authenticated after Google
+  // OAuth returns and the SDK finishes parsing the URL hash), route by role.
   useEffect(() => {
     let cancelled = false;
-    supabase.auth.getSession().then(async ({ data: { session } }) => {
-      if (cancelled || !session?.user) return;
-      await resolveAndRedirect(session.user.id);
+    let done = false;
+
+    const handleSession = async (uid: string) => {
+      if (cancelled || done) return;
+      done = true;
+      await resolveAndRedirect(uid);
+    };
+
+    // 1) Existing session (already signed in)
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      if (session?.user) handleSession(session.user.id);
     });
-    return () => { cancelled = true; };
+
+    // 2) New session after OAuth redirect (hash parsing happens async)
+    const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
+      if ((event === "SIGNED_IN" || event === "INITIAL_SESSION") && session?.user) {
+        handleSession(session.user.id);
+      }
+    });
+
+    return () => { cancelled = true; sub.subscription.unsubscribe(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
 
   const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault(); setBusy(true);
@@ -113,18 +135,23 @@ const Auth = () => {
 
   const handleGoogle = async () => {
     setBusy(true);
-    const redirectUri = safeNext ? `${window.location.origin}/auth?next=${encodeURIComponent(safeNext)}` : `${window.location.origin}/auth`;
-    const result = await lovable.auth.signInWithOAuth("google", { redirect_uri: redirectUri });
+    // Stash the intended next path so we can honour it after the OAuth round-trip.
+    // redirect_uri MUST be the plain origin (a full same-origin public URL) — passing
+    // /auth?next=... caused the tab to blink because the OAuth wrapper sets
+    // window.location.href before the SDK can persist the session.
+    try {
+      if (safeNext) sessionStorage.setItem("unistay:postAuthNext", safeNext);
+      else sessionStorage.removeItem("unistay:postAuthNext");
+    } catch { /* ignore storage errors */ }
+
+    const result = await lovable.auth.signInWithOAuth("google", {
+      redirect_uri: window.location.origin,
+    });
     if (result.error) { toast.error("Google sign-in failed"); setBusy(false); return; }
-    if (result.redirected) return;
-    // Fallback: fetch role and route
-    const { data: { user } } = await supabase.auth.getUser();
-    if (user) {
-      await resolveAndRedirect(user.id);
-    } else {
-      nav("/");
-    }
+    if (result.redirected) return; // browser is navigating away
+    // Popup path: session is set, onAuthStateChange will route us.
   };
+
 
   return (
     <div className="min-h-screen bg-gradient-soft">
