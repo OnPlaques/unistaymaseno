@@ -112,6 +112,9 @@ const HostelDetail = () => {
           canReadFull = freePreviewHostelId === id;
           if (!canReadFull) setPreviewDenied(true);
         }
+      } else if (!canReadFull) {
+        // Signed-out guest — always show the paywall/sign-up prompt.
+        setPreviewDenied(true);
       }
 
       if (cancelled) return;
