@@ -38,7 +38,7 @@ const HostelDetail = () => {
   const { isPremium, loading: premiumLoading, freePreviewHostelId, refresh: refreshPremium } = usePremium();
   const [previewDenied, setPreviewDenied] = useState(false);
   const isFreePreview = !isPremium && role === "student" && freePreviewHostelId === id;
-  const locked = !premiumLoading && role !== "landlord" && role !== "admin" && !isPremium && previewDenied;
+  const locked = !premiumLoading && role !== "landlord" && role !== "admin" && !isPremium && (previewDenied || !user);
   const [h, setH] = useState<Hostel | null>(null);
   const [booking, setBooking] = useState<any | null>(null);
   const [waitingCount, setWaitingCount] = useState(0);
