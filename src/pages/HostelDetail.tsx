@@ -197,7 +197,7 @@ const HostelDetail = () => {
     return (
       <div className="min-h-screen bg-background">
         <Header />
-        <PremiumGate />
+        <PremiumGate guest={!user} />
       </div>
     );
   }
