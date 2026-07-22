@@ -93,9 +93,9 @@ export const HostelCard = ({ h, rating }: { h: Hostel; rating?: { avg: number; c
             </p>
           )}
         </div>
-        <div className="text-[11px] uppercase tracking-wider text-muted-foreground">
-          {h.billing_period === "semester" ? "Billed per semester" : "Billed monthly"}
-        </div>
+        <Badge variant="outline" className="w-fit text-[10px] uppercase tracking-wider">
+          {h.billing_period === "semester" ? "Per Semester" : "Monthly"}
+        </Badge>
 
         {isFull && (
           <Button disabled className="mt-2 w-full" variant="secondary">Not Available</Button>
