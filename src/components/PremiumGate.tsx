@@ -13,7 +13,55 @@ import { toast } from "sonner";
  * Friendly full-page paywall shown to free students who open a hostel detail
  * page. Submits an M-Pesa transaction code to `submit_student_premium_payment`.
  */
-export const PremiumGate = ({ onSubmitted }: { onSubmitted?: () => void }) => {
+export const PremiumGate = ({ onSubmitted, guest = false }: { onSubmitted?: () => void; guest?: boolean }) => {
+  if (guest) {
+    const nextPath = typeof window !== "undefined" ? window.location.pathname + window.location.search : "/";
+    const signUpHref = `/auth?mode=signup&next=${encodeURIComponent(nextPath)}`;
+    const signInHref = `/auth?mode=signin&next=${encodeURIComponent(nextPath)}`;
+    return (
+      <div className="container max-w-2xl py-8">
+        <Button asChild variant="ghost" size="sm" className="mb-4">
+          <Link to="/"><ArrowLeft className="mr-1 h-4 w-4" />Back to listings</Link>
+        </Button>
+        <Card className="overflow-hidden border-0 shadow-glow">
+          <div className="bg-gradient-primary p-6 text-primary-foreground">
+            <h1 className="text-2xl font-extrabold sm:text-3xl">🏠 Create a free account to view full house details</h1>
+            <p className="mt-2 text-sm opacity-95">
+              UNISTAY connects Maseno University students with verified, safe and affordable housing near campus.
+            </p>
+          </div>
+          <div className="space-y-5 p-6">
+            <p className="text-sm text-foreground/80">
+              Sign up as a student to unlock your <span className="font-bold text-primary">free preview</span> of one listing —
+              including full description, exact location, rent and landlord contact.
+            </p>
+            <ul className="space-y-1.5 text-sm">
+              {[
+                "Free account — takes less than a minute",
+                "One free full listing preview included",
+                "Save favourites and get new-listing alerts",
+                "Upgrade to UniStay+ anytime for unlimited access",
+              ].map((f) => (
+                <li key={f} className="flex gap-2"><span className="text-success">✅</span><span>{f}</span></li>
+              ))}
+            </ul>
+            <div className="space-y-2">
+              <Button asChild className="w-full bg-gradient-primary">
+                <Link to={signUpHref}>Create free account</Link>
+              </Button>
+              <Button asChild variant="outline" className="w-full">
+                <Link to={signInHref}>I already have an account — Sign in</Link>
+              </Button>
+              <Button asChild variant="ghost" className="w-full">
+                <Link to="/">Maybe later — return to listings</Link>
+              </Button>
+            </div>
+          </div>
+        </Card>
+      </div>
+    );
+  }
+
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
