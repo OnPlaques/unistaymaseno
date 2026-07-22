@@ -32,7 +32,7 @@ const Index = () => {
   const { isPremium, loading: premiumLoading } = usePremium();
   const canSeeDetails = isPremium; // students only reach Index; landlords/admins redirected below
   const [campus, setCampus] = useState<Campus | "all">("all");
-  const [billingPeriod, setBillingPeriod] = useState<"monthly" | "semester">("monthly");
+  const [billingPeriod, setBillingPeriod] = useState<"monthly" | "semester" | "all">("all");
   const [q, setQ] = useState("");
   const [heroLoaded, setHeroLoaded] = useState(false);
   const [view, setView] = useState<"grid" | "map">("grid");
@@ -69,10 +69,10 @@ const Index = () => {
         .from(source)
         .select("*", { count: "exact" })
         .eq("approval_status", "approved")
-        .eq("billing_period", billingPeriod)
         .or(`listing_expires_at.is.null,listing_expires_at.gt.${new Date().toISOString()}`)
         .order("created_at", { ascending: false })
         .range(from, to);
+      if (billingPeriod !== "all") qb = qb.eq("billing_period", billingPeriod);
       if (campus !== "all") qb = qb.eq("campus", campus);
       const minN = minPrice ? Number(minPrice) : NaN;
       const maxN = maxPrice ? Number(maxPrice) : NaN;
@@ -176,6 +176,14 @@ const Index = () => {
                 <div className="inline-flex w-full rounded-lg border bg-secondary/40 p-1">
                   <button
                     type="button"
+                    onClick={() => setBillingPeriod("all")}
+                    className={`flex-1 rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${billingPeriod === "all" ? "bg-background shadow-sm text-foreground" : "text-muted-foreground hover:text-foreground"}`}
+                    aria-pressed={billingPeriod === "all"}
+                  >
+                    All
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => setBillingPeriod("monthly")}
                     className={`flex-1 rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${billingPeriod === "monthly" ? "bg-background shadow-sm text-foreground" : "text-muted-foreground hover:text-foreground"}`}
                     aria-pressed={billingPeriod === "monthly"}
@@ -193,7 +201,7 @@ const Index = () => {
                 </div>
               </div>
 
-              {billingPeriod === "monthly" ? (
+              {billingPeriod !== "semester" ? (
                 <>
                   <div className="flex gap-2">
                     <Input
