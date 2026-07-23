@@ -1,0 +1,21 @@
+
+CREATE INDEX IF NOT EXISTS idx_notifications_user_created ON public.notifications (user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_user_roles_user_id ON public.user_roles (user_id);
+CREATE INDEX IF NOT EXISTS idx_hostels_public_browse ON public.hostels_public (approval_status, billing_period, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_hostels_public_expires ON public.hostels_public (listing_expires_at);
+CREATE INDEX IF NOT EXISTS idx_hostels_teaser_browse ON public.hostels_teaser (approval_status, billing_period, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_hostels_teaser_expires ON public.hostels_teaser (listing_expires_at);
+CREATE INDEX IF NOT EXISTS idx_hostels_created ON public.hostels (created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_hostels_landlord ON public.hostels (landlord_id);
+CREATE INDEX IF NOT EXISTS idx_hostels_approval_status ON public.hostels (approval_status);
+CREATE INDEX IF NOT EXISTS idx_roommate_cards_filter ON public.roommate_profile_cards (active, campus, gender);
+CREATE INDEX IF NOT EXISTS idx_payment_requests_created ON public.payment_requests (created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_payment_requests_user ON public.payment_requests (user_id);
+CREATE INDEX IF NOT EXISTS idx_favorites_user ON public.favorites (user_id);
+CREATE INDEX IF NOT EXISTS idx_booking_requests_landlord ON public.booking_requests (landlord_id, status);
+CREATE INDEX IF NOT EXISTS idx_booking_requests_student ON public.booking_requests (student_id, status);
+CREATE INDEX IF NOT EXISTS idx_booking_requests_hostel ON public.booking_requests (hostel_id, status);
+CREATE INDEX IF NOT EXISTS idx_waiting_list_hostel ON public.waiting_list (hostel_id);
+CREATE INDEX IF NOT EXISTS idx_waiting_list_student ON public.waiting_list (student_id);
+CREATE INDEX IF NOT EXISTS idx_hostel_reviews_hostel ON public.hostel_reviews (hostel_id);
+CREATE INDEX IF NOT EXISTS idx_profiles_created ON public.profiles (created_at DESC);
