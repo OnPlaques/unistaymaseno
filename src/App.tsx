@@ -1,4 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { AnnouncementBanner } from "@/components/AnnouncementBanner";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
@@ -34,6 +35,7 @@ const App = () => (
       <Sonner />
       <BrowserRouter>
         <AuthProvider>
+          <AnnouncementBanner />
           <Routes>
             <Route path="/" element={<StudentOnlyPublic><Index /></StudentOnlyPublic>} />
             <Route path="/auth" element={<Auth />} />
