@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AnnouncementBanner } from "@/components/AnnouncementBanner";
-import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -22,7 +22,12 @@ const queryClient = new QueryClient();
 
 const StudentOnlyPublic = ({ children }: { children: JSX.Element }) => {
   const { user, role, loading } = useAuth();
-  if (user && loading) return <div className="flex min-h-screen items-center justify-center text-muted-foreground">Loading…</div>;
+  const location = useLocation();
+  if (loading) return <div className="flex min-h-screen items-center justify-center text-muted-foreground">Loading…</div>;
+  if (!user) {
+    const next = encodeURIComponent(location.pathname + location.search);
+    return <Navigate to={`/auth?redirect=houses&next=${next}`} replace />;
+  }
   if (role === "landlord") return <Navigate to="/landlord/dashboard" replace />;
   if (role === "admin") return <Navigate to="/admin/dashboard" replace />;
   return children;
