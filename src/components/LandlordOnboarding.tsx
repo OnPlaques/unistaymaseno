@@ -180,7 +180,7 @@ export const LandlordOnboarding = ({ onDone }: { onDone: () => void }) => {
       latitude: coords.lat, longitude: coords.lng,
       rent: f.rent, deposit: f.deposit > 0 ? f.deposit : null,
       billing_period: f.billing_period,
-      amenities: f.amenities.split(",").map(s => s.trim()).filter(Boolean),
+      amenities: f.amenities,
       photos: photos.map(p => p.path),
       whatsapp: f.whatsapp,
       approval_status: "pending", status: "available",
