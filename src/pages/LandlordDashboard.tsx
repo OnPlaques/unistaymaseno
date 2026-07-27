@@ -119,19 +119,10 @@ const LandlordDashboard = () => {
     );
   }
 
-  const activeListings = hostels.filter(h => h.approval_status === "approved" || h.approval_status === "pending");
   const approved = hostels.filter(h => h.approval_status === "approved").length;
   const pending = hostels.filter(h => h.approval_status === "pending").length;
-  const subExpiresAt = (profile as any)?.landlord_subscription_expires_at ? new Date((profile as any).landlord_subscription_expires_at) : null;
-  const isSubscribed = !!(profile as any)?.landlord_subscription_active && !!subExpiresAt && subExpiresAt.getTime() > Date.now();
-  const freeUsed = Math.min(activeListings.length, FREE_LANDLORD_LISTING_LIMIT);
-  const atFreeLimit = !isSubscribed && activeListings.length >= FREE_LANDLORD_LISTING_LIMIT;
-  const subDaysLeft = subExpiresAt ? Math.max(0, Math.ceil((subExpiresAt.getTime() - Date.now()) / 86_400_000)) : 0;
 
-  const handleNewListing = () => {
-    if (atFreeLimit) { setLimitOpen(true); return; }
-    setNewOpen(true);
-  };
+  const handleNewListing = () => setNewOpen(true);
 
   return (
     <div className="min-h-screen bg-background">
