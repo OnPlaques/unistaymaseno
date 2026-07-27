@@ -13,6 +13,8 @@ import { toast } from "sonner";
 import { CAMPUSES, type Campus } from "@/lib/unistay";
 import type { Database } from "@/integrations/supabase/types";
 import { HostelPhoto } from "@/components/HostelPhoto";
+import { Checkbox } from "@/components/ui/checkbox";
+import { AMENITY_OPTIONS } from "@/lib/amenities";
 
 type Hostel = Database["public"]["Tables"]["hostels"]["Row"];
 
