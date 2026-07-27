@@ -17,9 +17,8 @@ import { campusLabel, formatKES } from "@/lib/unistay";
 import type { Database } from "@/integrations/supabase/types";
 import { HostelPhoto } from "@/components/HostelPhoto";
 import { LandlordOnboarding } from "@/components/LandlordOnboarding";
-import { ListingFeeModal } from "@/components/ListingFeeModal";
 import { LandlordSubscriptionModal } from "@/components/LandlordSubscriptionModal";
-import { LISTING_FEE_PRICE, LANDLORD_SUBSCRIPTION_PRICE, FREE_LANDLORD_LISTING_LIMIT } from "@/lib/payments";
+import { LANDLORD_SUBSCRIPTION_PRICE, FREE_LANDLORD_LISTING_LIMIT } from "@/lib/payments";
 import {
   landlordConfirmReservation, landlordDeclineReservation, landlordMarkMovedIn,
   formatCountdown,
