@@ -54,7 +54,7 @@ export const AdminHostelForm = ({ open, onOpenChange, hostel, onSaved }: Props) 
   const [longitude, setLongitude] = useState<string>("");
   const [whatsapp, setWhatsapp] = useState("");
   const [description, setDescription] = useState("");
-  const [servicesText, setServicesText] = useState("");
+  const [services, setServices] = useState<string[]>([]);
   const [photos, setPhotos] = useState<string[]>([]);
 
   useEffect(() => {
