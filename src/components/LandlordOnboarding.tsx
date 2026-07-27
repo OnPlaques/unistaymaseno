@@ -37,7 +37,7 @@ export const LandlordOnboarding = ({ onDone }: { onDone: () => void }) => {
   const [f, setF] = useState({
     title: "", description: "", campus: "main" as Campus, location_text: "",
     rent: 5000, deposit: 0, billing_period: "monthly" as "monthly" | "semester",
-    amenities: "", whatsapp: "", maps_link: "", rooms: 1,
+    amenities: [] as string[], whatsapp: "", maps_link: "", rooms: 1,
   });
 
   const [campusLocked, setCampusLocked] = useState(false);
