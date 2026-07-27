@@ -1,0 +1,1 @@
+DROP POLICY IF EXISTS "hostel-media public read photos and videos" ON storage.objects;
