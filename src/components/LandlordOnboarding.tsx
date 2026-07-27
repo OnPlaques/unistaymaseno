@@ -413,7 +413,28 @@ export const LandlordOnboarding = ({ onDone }: { onDone: () => void }) => {
           <div><Label>WhatsApp *</Label><Input value={f.whatsapp} onChange={e => setF({ ...f, whatsapp: e.target.value })} placeholder="+254…" /></div>
           <div><Label>Google Maps link</Label><Input value={f.maps_link} onChange={e => setF({ ...f, maps_link: e.target.value })} placeholder="https://maps.google.com/…" /></div>
         </div>
-        <div><Label>Amenities (comma separated)</Label><Input value={f.amenities} onChange={e => setF({ ...f, amenities: e.target.value })} placeholder="WiFi, Water, Security" /></div>
+        <div>
+          <Label>Amenities</Label>
+          <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
+            {AMENITY_OPTIONS.map((a) => {
+              const checked = f.amenities.includes(a);
+              return (
+                <label key={a} className="flex cursor-pointer items-center gap-2 rounded-md border p-2 text-sm hover:bg-muted/50">
+                  <Checkbox
+                    checked={checked}
+                    onCheckedChange={(v) => {
+                      setF((prev) => ({
+                        ...prev,
+                        amenities: v ? [...prev.amenities, a] : prev.amenities.filter((x) => x !== a),
+                      }));
+                    }}
+                  />
+                  <span>{a}</span>
+                </label>
+              );
+            })}
+          </div>
+        </div>
         <div className="flex justify-between pt-2">
           <Button variant="ghost" onClick={() => setStep("id")}>Back</Button>
           <Button onClick={submit} disabled={busy} className="bg-gradient-primary">{busy ? "Submitting…" : "Submit for approval"}</Button>
