@@ -155,7 +155,7 @@ const LandlordDashboard = () => {
               <p className="text-sm text-muted-foreground">Manage your verified hostel listings</p>
             </div>
             <div className="flex items-center gap-2">
-              {verifStatus === "approved" ? (
+              {verifStatus === "approved" || profile?.id_verified ? (
                 <Badge className="bg-success text-success-foreground"><ShieldCheck className="mr-1 h-3 w-3" />Verified</Badge>
               ) : (
                 <Badge className="bg-warning text-warning-foreground"><ShieldAlert className="mr-1 h-3 w-3" />Pending verification</Badge>
