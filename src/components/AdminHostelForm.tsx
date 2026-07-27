@@ -115,7 +115,6 @@ export const AdminHostelForm = ({ open, onOpenChange, hostel, onSaved }: Props) 
     if (availableRooms < 0 || peoplePerRoom < 1) { toast.error("Check rooms/occupancy"); return; }
 
     setSaving(true);
-    const services = servicesText.split(",").map((s) => s.trim()).filter(Boolean);
     const lat = latitude.trim() === "" ? null : parseFloat(latitude);
     const lng = longitude.trim() === "" ? null : parseFloat(longitude);
     if ((lat !== null && Number.isNaN(lat)) || (lng !== null && Number.isNaN(lng))) {
