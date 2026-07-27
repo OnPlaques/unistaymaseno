@@ -264,8 +264,8 @@ export const LandlordOnboarding = ({ onDone }: { onDone: () => void }) => {
   if (step === "photos") return (
     <Frame>
       <div className="space-y-3">
-        <h2 className="text-xl font-bold">Live property photos</h2>
-        <p className="text-sm text-muted-foreground">Take at least 3 property photos (exterior, interior, common area). JPG, PNG or WEBP, up to {MAX_PHOTO_MB} MB each.</p>
+        <h2 className="text-xl font-bold">Property photos</h2>
+        <p className="text-sm text-muted-foreground">Add at least 1 property photo. You can take a new photo or upload from your gallery. JPG, PNG or WEBP, up to {MAX_PHOTO_MB} MB each.</p>
         <div className="flex flex-wrap gap-2">
           {photos.map((p, i) => (
             <div key={i} className="relative h-24 w-24 overflow-hidden rounded-lg">
@@ -275,14 +275,14 @@ export const LandlordOnboarding = ({ onDone }: { onDone: () => void }) => {
             </div>
           ))}
           <label className="flex h-24 w-24 cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-primary/40 bg-secondary/30 text-xs text-muted-foreground hover:bg-secondary">
-            <Camera className="mb-1 h-5 w-5" />
-            Take photo
-            <input type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => { const fl = e.target.files?.[0]; if (fl) onPhotoPick(fl); e.target.value = ""; }} />
+            <ImageIcon className="mb-1 h-5 w-5" />
+            Add photo
+            <input type="file" accept="image/*" multiple className="hidden" onChange={(e) => { const files = Array.from(e.target.files ?? []); files.forEach(onPhotoPick); e.target.value = ""; }} />
           </label>
         </div>
         <div className="flex justify-between pt-2">
-          <span className="text-xs text-muted-foreground">{photos.length}/3 minimum</span>
-          <Button disabled={photos.length < 3} onClick={() => setStep("video")} className="bg-gradient-primary">Continue</Button>
+          <span className="text-xs text-muted-foreground">{photos.length}/1 minimum</span>
+          <Button disabled={photos.length < 1} onClick={() => setStep("video")} className="bg-gradient-primary">Continue</Button>
         </div>
       </div>
     </Frame>
