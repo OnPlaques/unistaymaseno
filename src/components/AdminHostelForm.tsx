@@ -256,9 +256,23 @@ export const AdminHostelForm = ({ open, onOpenChange, hostel, onSaved }: Props) 
           </div>
 
           <div className="md:col-span-2">
-            <Label>Services (comma separated)</Label>
-            <Input value={servicesText} onChange={(e) => setServicesText(e.target.value)}
-              placeholder="WiFi, Water 24/7, Security, Laundry" />
+            <Label>Amenities</Label>
+            <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
+              {AMENITY_OPTIONS.map((a) => {
+                const checked = services.includes(a);
+                return (
+                  <label key={a} className="flex cursor-pointer items-center gap-2 rounded-md border p-2 text-sm hover:bg-muted/50">
+                    <Checkbox
+                      checked={checked}
+                      onCheckedChange={(v) =>
+                        setServices((prev) => v ? [...prev, a] : prev.filter((x) => x !== a))
+                      }
+                    />
+                    <span>{a}</span>
+                  </label>
+                );
+              })}
+            </div>
           </div>
 
           <div className="md:col-span-2">
