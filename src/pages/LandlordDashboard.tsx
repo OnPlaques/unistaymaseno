@@ -10,7 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Plus, Trash2, LayoutGrid, PlusSquare, ShieldCheck, ShieldAlert, Inbox, Check, X, Clock } from "lucide-react";
+import { Plus, Trash2, LayoutGrid, PlusSquare, ShieldCheck, ShieldAlert, Inbox, Check, X, Home, Clock } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { campusLabel, formatKES } from "@/lib/unistay";
@@ -305,32 +305,6 @@ const LandlordDashboard = () => {
         </div>
       </div>
 
-
-      <LandlordSubscriptionModal
-        open={upgradeOpen}
-        onOpenChange={setUpgradeOpen}
-        onSubmitted={() => { setUpgradeOpen(false); load(); }}
-      />
-
-      <Dialog open={limitOpen} onOpenChange={setLimitOpen}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2"><Lock className="h-5 w-5 text-primary" />Free Listing Limit Reached</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-3 text-sm">
-            <p>You've used your <strong>{FREE_LANDLORD_LISTING_LIMIT} free listings</strong>.</p>
-            <p className="text-muted-foreground">
-              Upgrade to <strong>UniStay Landlord Premium</strong> for KES {LANDLORD_SUBSCRIPTION_PRICE}/month to publish additional listings and continue reaching more students.
-            </p>
-          </div>
-          <div className="flex flex-wrap justify-end gap-2 pt-2">
-            <Button variant="ghost" onClick={() => setLimitOpen(false)}>Maybe Later</Button>
-            <Button className="bg-gradient-primary" onClick={() => { setLimitOpen(false); setUpgradeOpen(true); }}>
-              <Crown className="mr-1 h-4 w-4" />Upgrade with M-Pesa
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
 
       <Footer />
     </div>
