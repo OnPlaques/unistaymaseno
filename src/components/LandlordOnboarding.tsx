@@ -151,15 +151,13 @@ export const LandlordOnboarding = ({ onDone }: { onDone: () => void }) => {
 
   const submitSkip = async () => {
     if (!user) return;
-    const reason = skipReason.trim();
-    if (reason.length < 20) { toast.error("Please provide at least 20 characters"); return; }
     await supabase.from("profiles").update({
-      id_skip_reason: reason,
+      id_skip_reason: "Skipped by landlord",
       id_document_url: null,
       id_upload_method: null,
       id_verified: false,
     } as any).eq("id", user.id);
-    await (supabase as any).rpc("create_landlord_id_admin_alert", { _kind: "skipped", _reason: reason });
+    await (supabase as any).rpc("create_landlord_id_admin_alert", { _kind: "skipped", _reason: "" });
     setStep("details");
   };
 
