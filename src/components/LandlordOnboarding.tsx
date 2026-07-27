@@ -363,31 +363,6 @@ export const LandlordOnboarding = ({ onDone }: { onDone: () => void }) => {
     </Frame>
   );
 
-  if (step === "id-skip") return (
-    <Frame>
-      <div className="space-y-3">
-        <div className="flex items-center gap-2">
-          <AlertTriangle className="h-6 w-6 text-warning" />
-          <h2 className="text-xl font-bold">Why are you skipping?</h2>
-        </div>
-        <p className="text-sm text-muted-foreground">
-          Please tell us why you are skipping ID verification. This reason will be reviewed by our admin team.
-        </p>
-        <Textarea
-          value={skipReason}
-          onChange={e => setSkipReason(e.target.value)}
-          rows={4}
-          placeholder="Minimum 20 characters…"
-          maxLength={500}
-        />
-        <p className="text-xs text-muted-foreground">{skipReason.trim().length}/20 minimum</p>
-        <div className="flex justify-between pt-2">
-          <Button variant="ghost" onClick={() => setStep("id")}>Back</Button>
-          <Button disabled={skipReason.trim().length < 20} onClick={submitSkip} className="bg-warning text-warning-foreground hover:bg-warning/90">Submit and continue</Button>
-        </div>
-      </div>
-    </Frame>
-  );
 
   if (step === "details") return (
     <Frame>
