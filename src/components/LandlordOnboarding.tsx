@@ -351,7 +351,7 @@ export const LandlordOnboarding = ({ onDone }: { onDone: () => void }) => {
         <p className="text-xs text-muted-foreground">Only front of ID required. Your document is stored privately and visible to admins only.</p>
 
         <div className="flex items-center justify-between border-t pt-3">
-          <button onClick={() => setStep("id-skip")} className="text-xs text-muted-foreground underline hover:text-foreground">
+          <button onClick={submitSkip} className="text-xs text-muted-foreground underline hover:text-foreground">
             Skip this step
           </button>
           <div className="flex gap-2">
