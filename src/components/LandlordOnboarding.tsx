@@ -32,7 +32,7 @@ export const LandlordOnboarding = ({ onDone }: { onDone: () => void }) => {
   const [video, setVideo] = useState<{ path: string; url: string } | null>(null);
   const [idDoc, setIdDoc] = useState<{ path: string; method: "camera" | "gallery" } | null>(null);
   const [idUploading, setIdUploading] = useState(false);
-  const [skipReason, setSkipReason] = useState("");
+  
   const [busy, setBusy] = useState(false);
   const [f, setF] = useState({
     title: "", description: "", campus: "main" as Campus, location_text: "",
