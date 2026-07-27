@@ -11,9 +11,11 @@ import { Progress } from "@/components/ui/progress";
 import { CAMPUSES, Campus, haversineKm, isNearAnyCampus, nearestCampus } from "@/lib/unistay";
 import { Camera, MapPin, Check, X, AlertTriangle, ShieldAlert, Video, Loader2, ImageIcon, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
+import { Checkbox } from "@/components/ui/checkbox";
+import { AMENITY_OPTIONS } from "@/lib/amenities";
 
 
-type Step = "loc" | "geo-fail" | "photos" | "video" | "id" | "id-skip" | "details" | "submit" | "done" | "flagged";
+type Step = "loc" | "geo-fail" | "photos" | "video" | "id" | "details" | "submit" | "done" | "flagged";
 
 interface Coords { lat: number; lng: number }
 interface PhotoMeta { path: string; url: string }
@@ -30,12 +32,12 @@ export const LandlordOnboarding = ({ onDone }: { onDone: () => void }) => {
   const [video, setVideo] = useState<{ path: string; url: string } | null>(null);
   const [idDoc, setIdDoc] = useState<{ path: string; method: "camera" | "gallery" } | null>(null);
   const [idUploading, setIdUploading] = useState(false);
-  const [skipReason, setSkipReason] = useState("");
+  
   const [busy, setBusy] = useState(false);
   const [f, setF] = useState({
     title: "", description: "", campus: "main" as Campus, location_text: "",
     rent: 5000, deposit: 0, billing_period: "monthly" as "monthly" | "semester",
-    amenities: "", whatsapp: "", maps_link: "", rooms: 1,
+    amenities: [] as string[], whatsapp: "", maps_link: "", rooms: 1,
   });
 
   const [campusLocked, setCampusLocked] = useState(false);
@@ -151,15 +153,13 @@ export const LandlordOnboarding = ({ onDone }: { onDone: () => void }) => {
 
   const submitSkip = async () => {
     if (!user) return;
-    const reason = skipReason.trim();
-    if (reason.length < 20) { toast.error("Please provide at least 20 characters"); return; }
     await supabase.from("profiles").update({
-      id_skip_reason: reason,
+      id_skip_reason: "Skipped by landlord",
       id_document_url: null,
       id_upload_method: null,
       id_verified: false,
     } as any).eq("id", user.id);
-    await (supabase as any).rpc("create_landlord_id_admin_alert", { _kind: "skipped", _reason: reason });
+    await (supabase as any).rpc("create_landlord_id_admin_alert", { _kind: "skipped", _reason: "" });
     setStep("details");
   };
 
@@ -167,7 +167,7 @@ export const LandlordOnboarding = ({ onDone }: { onDone: () => void }) => {
   // ------ Step 6 — submit ------
   const submit = async () => {
     if (!user || !coords) return;
-    if (!f.title || photos.length < 3) { toast.error("Title + at least 3 live photos required"); return; }
+    if (!f.title || photos.length < 1) { toast.error("Title + at least 1 photo required"); return; }
     if (!f.whatsapp) { toast.error("WhatsApp number required"); return; }
     setBusy(true);
 
@@ -180,7 +180,7 @@ export const LandlordOnboarding = ({ onDone }: { onDone: () => void }) => {
       latitude: coords.lat, longitude: coords.lng,
       rent: f.rent, deposit: f.deposit > 0 ? f.deposit : null,
       billing_period: f.billing_period,
-      amenities: f.amenities.split(",").map(s => s.trim()).filter(Boolean),
+      amenities: f.amenities,
       photos: photos.map(p => p.path),
       whatsapp: f.whatsapp,
       approval_status: "pending", status: "available",
@@ -264,8 +264,8 @@ export const LandlordOnboarding = ({ onDone }: { onDone: () => void }) => {
   if (step === "photos") return (
     <Frame>
       <div className="space-y-3">
-        <h2 className="text-xl font-bold">Live property photos</h2>
-        <p className="text-sm text-muted-foreground">Take at least 3 property photos (exterior, interior, common area). JPG, PNG or WEBP, up to {MAX_PHOTO_MB} MB each.</p>
+        <h2 className="text-xl font-bold">Property photos</h2>
+        <p className="text-sm text-muted-foreground">Add at least 1 property photo. You can take a new photo or upload from your gallery. JPG, PNG or WEBP, up to {MAX_PHOTO_MB} MB each.</p>
         <div className="flex flex-wrap gap-2">
           {photos.map((p, i) => (
             <div key={i} className="relative h-24 w-24 overflow-hidden rounded-lg">
@@ -275,14 +275,14 @@ export const LandlordOnboarding = ({ onDone }: { onDone: () => void }) => {
             </div>
           ))}
           <label className="flex h-24 w-24 cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-primary/40 bg-secondary/30 text-xs text-muted-foreground hover:bg-secondary">
-            <Camera className="mb-1 h-5 w-5" />
-            Take photo
-            <input type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => { const fl = e.target.files?.[0]; if (fl) onPhotoPick(fl); e.target.value = ""; }} />
+            <ImageIcon className="mb-1 h-5 w-5" />
+            Add photo
+            <input type="file" accept="image/*" multiple className="hidden" onChange={(e) => { const files = Array.from(e.target.files ?? []); files.forEach(onPhotoPick); e.target.value = ""; }} />
           </label>
         </div>
         <div className="flex justify-between pt-2">
-          <span className="text-xs text-muted-foreground">{photos.length}/3 minimum</span>
-          <Button disabled={photos.length < 3} onClick={() => setStep("video")} className="bg-gradient-primary">Continue</Button>
+          <span className="text-xs text-muted-foreground">{photos.length}/1 minimum</span>
+          <Button disabled={photos.length < 1} onClick={() => setStep("video")} className="bg-gradient-primary">Continue</Button>
         </div>
       </div>
     </Frame>
@@ -351,7 +351,7 @@ export const LandlordOnboarding = ({ onDone }: { onDone: () => void }) => {
         <p className="text-xs text-muted-foreground">Only front of ID required. Your document is stored privately and visible to admins only.</p>
 
         <div className="flex items-center justify-between border-t pt-3">
-          <button onClick={() => setStep("id-skip")} className="text-xs text-muted-foreground underline hover:text-foreground">
+          <button onClick={submitSkip} className="text-xs text-muted-foreground underline hover:text-foreground">
             Skip this step
           </button>
           <div className="flex gap-2">
@@ -363,31 +363,6 @@ export const LandlordOnboarding = ({ onDone }: { onDone: () => void }) => {
     </Frame>
   );
 
-  if (step === "id-skip") return (
-    <Frame>
-      <div className="space-y-3">
-        <div className="flex items-center gap-2">
-          <AlertTriangle className="h-6 w-6 text-warning" />
-          <h2 className="text-xl font-bold">Why are you skipping?</h2>
-        </div>
-        <p className="text-sm text-muted-foreground">
-          Please tell us why you are skipping ID verification. This reason will be reviewed by our admin team.
-        </p>
-        <Textarea
-          value={skipReason}
-          onChange={e => setSkipReason(e.target.value)}
-          rows={4}
-          placeholder="Minimum 20 characters…"
-          maxLength={500}
-        />
-        <p className="text-xs text-muted-foreground">{skipReason.trim().length}/20 minimum</p>
-        <div className="flex justify-between pt-2">
-          <Button variant="ghost" onClick={() => setStep("id")}>Back</Button>
-          <Button disabled={skipReason.trim().length < 20} onClick={submitSkip} className="bg-warning text-warning-foreground hover:bg-warning/90">Submit and continue</Button>
-        </div>
-      </div>
-    </Frame>
-  );
 
   if (step === "details") return (
     <Frame>
@@ -438,7 +413,28 @@ export const LandlordOnboarding = ({ onDone }: { onDone: () => void }) => {
           <div><Label>WhatsApp *</Label><Input value={f.whatsapp} onChange={e => setF({ ...f, whatsapp: e.target.value })} placeholder="+254…" /></div>
           <div><Label>Google Maps link</Label><Input value={f.maps_link} onChange={e => setF({ ...f, maps_link: e.target.value })} placeholder="https://maps.google.com/…" /></div>
         </div>
-        <div><Label>Amenities (comma separated)</Label><Input value={f.amenities} onChange={e => setF({ ...f, amenities: e.target.value })} placeholder="WiFi, Water, Security" /></div>
+        <div>
+          <Label>Amenities</Label>
+          <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
+            {AMENITY_OPTIONS.map((a) => {
+              const checked = f.amenities.includes(a);
+              return (
+                <label key={a} className="flex cursor-pointer items-center gap-2 rounded-md border p-2 text-sm hover:bg-muted/50">
+                  <Checkbox
+                    checked={checked}
+                    onCheckedChange={(v) => {
+                      setF((prev) => ({
+                        ...prev,
+                        amenities: v ? [...prev.amenities, a] : prev.amenities.filter((x) => x !== a),
+                      }));
+                    }}
+                  />
+                  <span>{a}</span>
+                </label>
+              );
+            })}
+          </div>
+        </div>
         <div className="flex justify-between pt-2">
           <Button variant="ghost" onClick={() => setStep("id")}>Back</Button>
           <Button onClick={submit} disabled={busy} className="bg-gradient-primary">{busy ? "Submitting…" : "Submit for approval"}</Button>
