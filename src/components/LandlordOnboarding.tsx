@@ -165,7 +165,7 @@ export const LandlordOnboarding = ({ onDone }: { onDone: () => void }) => {
   // ------ Step 6 — submit ------
   const submit = async () => {
     if (!user || !coords) return;
-    if (!f.title || photos.length < 3) { toast.error("Title + at least 3 live photos required"); return; }
+    if (!f.title || photos.length < 1) { toast.error("Title + at least 1 photo required"); return; }
     if (!f.whatsapp) { toast.error("WhatsApp number required"); return; }
     setBusy(true);
 
