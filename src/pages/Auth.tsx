@@ -161,6 +161,11 @@ const Auth = () => {
           <div className="mb-4 text-center">
             <h1 className="text-2xl font-extrabold">Welcome to UNISTAY</h1>
             <p className="text-sm text-muted-foreground">Safer hostels & smarter roommates</p>
+            {params.get("redirect") === "houses" && (
+              <div className="mt-3 rounded-xl border border-primary/30 bg-primary/5 p-3 text-sm text-foreground">
+                Create an account or log in to view available houses.
+              </div>
+            )}
           </div>
 
           <Tabs value={tab} onValueChange={setTab}>
