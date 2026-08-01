@@ -259,6 +259,32 @@ export const AdminHostelForm = ({ open, onOpenChange, hostel, onSaved }: Props) 
           </div>
 
           <div className="md:col-span-2">
+            <Label>Booking mode <span className="text-destructive">*</span></Label>
+            <RadioGroup
+              value={bookingMode}
+              onValueChange={(v) => setBookingMode(v as "direct" | "contact_only")}
+              className="mt-1.5 grid gap-2 sm:grid-cols-2"
+            >
+              <label className={`flex cursor-pointer items-start gap-2 rounded-lg border-2 p-3 transition-colors ${bookingMode === "direct" ? "border-primary bg-secondary" : "border-border"}`}>
+                <RadioGroupItem value="direct" id="booking-direct" className="mt-0.5" />
+                <span>
+                  <span className="block font-medium">Students book directly on the platform</span>
+                  <span className="block text-xs text-muted-foreground">Reservation flow plus contact button</span>
+                </span>
+              </label>
+              <label className={`flex cursor-pointer items-start gap-2 rounded-lg border-2 p-3 transition-colors ${bookingMode === "contact_only" ? "border-primary bg-secondary" : "border-border"}`}>
+                <RadioGroupItem value="contact_only" id="booking-contact-only" className="mt-0.5" />
+                <span>
+                  <span className="block font-medium">Students only see a Contact button</span>
+                  <span className="block text-xs text-muted-foreground">No in-app booking for this listing</span>
+                </span>
+              </label>
+            </RadioGroup>
+          </div>
+
+
+
+          <div className="md:col-span-2">
             <Label>Amenities</Label>
             <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
               {AMENITY_OPTIONS.map((a) => {
