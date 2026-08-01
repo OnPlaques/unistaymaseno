@@ -809,4 +809,99 @@ const StatCard = ({ label, value, color }: { label: string; value: number | stri
   </Card>
 );
 
+type FoundUser = { id: string; email: string; full_name: string | null; phone: string | null; roles: string[] };
+
+const ManageRolesTab = ({ onChanged }: { onChanged: () => void }) => {
+  const [email, setEmail] = useState("");
+  const [searching, setSearching] = useState(false);
+  const [found, setFound] = useState<FoundUser | null>(null);
+  const [notFound, setNotFound] = useState(false);
+  const [role, setRole] = useState<Role>("agent");
+  const [assigning, setAssigning] = useState(false);
+
+  const search = async () => {
+    if (!email.trim()) return;
+    setSearching(true); setNotFound(false); setFound(null);
+    const { data, error } = await (supabase as any).rpc("admin_find_user_by_email", { _email: email.trim() });
+    setSearching(false);
+    if (error) { toast.error(error.message); return; }
+    const row = Array.isArray(data) ? data[0] : data;
+    if (!row) { setNotFound(true); return; }
+    setFound(row as FoundUser);
+  };
+
+  const assign = async () => {
+    if (!found) return;
+    setAssigning(true);
+    const { error } = await (supabase as any)
+      .from("user_roles")
+      .upsert({ user_id: found.id, role }, { onConflict: "user_id,role", ignoreDuplicates: true });
+    setAssigning(false);
+    if (error) { toast.error(error.message); return; }
+    toast.success(`${found.full_name || found.email} is now ${role === "agent" || role === "admin" ? "an" : "a"} ${role}`);
+    setFound({ ...found, roles: Array.from(new Set([...found.roles, role])) });
+    onChanged();
+  };
+
+  return (
+    <Card className="max-w-2xl space-y-4 p-5">
+      <div>
+        <h3 className="font-bold">Manage user roles</h3>
+        <p className="text-sm text-muted-foreground">
+          Find a user by the email they signed up with, then grant them a role. The new role takes effect the next time they sign in.
+        </p>
+      </div>
+
+      <div className="flex gap-2">
+        <Input
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          onKeyDown={(e) => { if (e.key === "Enter") search(); }}
+          placeholder="user@example.com"
+          type="email"
+        />
+        <Button onClick={search} disabled={searching || !email.trim()}>
+          <Search className="mr-1 h-4 w-4" />{searching ? "Searching…" : "Search"}
+        </Button>
+      </div>
+
+      {notFound && <p className="text-sm text-destructive">No user found with that email.</p>}
+
+      {found && (
+        <div className="space-y-4 rounded-lg border p-4">
+          <div className="grid gap-1 text-sm">
+            <Row label="Name" value={found.full_name || "—"} />
+            <Row label="Email" value={found.email} />
+            <Row label="Phone" value={found.phone || "—"} />
+            <div className="flex items-center justify-between gap-4 pt-1">
+              <span className="text-muted-foreground">Current role(s)</span>
+              <div className="flex flex-wrap justify-end gap-1">
+                {found.roles.length === 0
+                  ? <span className="font-medium">—</span>
+                  : found.roles.map((r) => <Badge key={r} className="capitalize">{r}</Badge>)}
+              </div>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <Select value={role} onValueChange={(v) => setRole(v as Role)}>
+              <SelectTrigger className="w-44"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="student">Student</SelectItem>
+                <SelectItem value="landlord">Landlord</SelectItem>
+                <SelectItem value="agent">Agent</SelectItem>
+                <SelectItem value="admin">Admin</SelectItem>
+              </SelectContent>
+            </Select>
+            <Button onClick={assign} disabled={assigning}>
+              {assigning ? "Assigning…" : "Assign Role"}
+            </Button>
+          </div>
+        </div>
+      )}
+    </Card>
+  );
+};
+
 export default AdminDashboard;
+
