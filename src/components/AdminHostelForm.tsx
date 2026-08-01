@@ -56,6 +56,7 @@ export const AdminHostelForm = ({ open, onOpenChange, hostel, onSaved }: Props) 
   const [description, setDescription] = useState("");
   const [services, setServices] = useState<string[]>([]);
   const [photos, setPhotos] = useState<string[]>([]);
+  const [bookingMode, setBookingMode] = useState<"direct" | "contact_only">("direct");
 
   useEffect(() => {
     if (!open) return;
@@ -76,12 +77,13 @@ export const AdminHostelForm = ({ open, onOpenChange, hostel, onSaved }: Props) 
       setDescription(hostel.description ?? "");
       setServices(((hostel as any).services ?? []) as string[]);
       setPhotos(hostel.photos ?? []);
+      setBookingMode(((hostel as any).booking_mode as "direct" | "contact_only") ?? "direct");
     } else {
       setTitle(""); setLandlordName(""); setCampus("main"); setRoomType("single_room");
       setAvailableRooms(1); setPeoplePerRoom(1); setRent(0); setDeposit(0);
       setBillingPeriod("monthly");
       setLocation(""); setLatitude(""); setLongitude(""); setWhatsapp("");
-      setDescription(""); setServices([]); setPhotos([]);
+      setDescription(""); setServices([]); setPhotos([]); setBookingMode("direct");
     }
   }, [open, hostel]);
 
@@ -136,6 +138,7 @@ export const AdminHostelForm = ({ open, onOpenChange, hostel, onSaved }: Props) 
       description: description.trim() || null,
       services,
       photos,
+      booking_mode: bookingMode,
     };
 
     let error;
