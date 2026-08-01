@@ -56,6 +56,7 @@ export const AdminHostelForm = ({ open, onOpenChange, hostel, onSaved }: Props) 
   const [description, setDescription] = useState("");
   const [services, setServices] = useState<string[]>([]);
   const [photos, setPhotos] = useState<string[]>([]);
+  const [bookingMode, setBookingMode] = useState<"direct" | "contact_only">("direct");
 
   useEffect(() => {
     if (!open) return;
@@ -76,12 +77,13 @@ export const AdminHostelForm = ({ open, onOpenChange, hostel, onSaved }: Props) 
       setDescription(hostel.description ?? "");
       setServices(((hostel as any).services ?? []) as string[]);
       setPhotos(hostel.photos ?? []);
+      setBookingMode(((hostel as any).booking_mode as "direct" | "contact_only") ?? "direct");
     } else {
       setTitle(""); setLandlordName(""); setCampus("main"); setRoomType("single_room");
       setAvailableRooms(1); setPeoplePerRoom(1); setRent(0); setDeposit(0);
       setBillingPeriod("monthly");
       setLocation(""); setLatitude(""); setLongitude(""); setWhatsapp("");
-      setDescription(""); setServices([]); setPhotos([]);
+      setDescription(""); setServices([]); setPhotos([]); setBookingMode("direct");
     }
   }, [open, hostel]);
 
@@ -136,6 +138,7 @@ export const AdminHostelForm = ({ open, onOpenChange, hostel, onSaved }: Props) 
       description: description.trim() || null,
       services,
       photos,
+      booking_mode: bookingMode,
     };
 
     let error;
@@ -254,6 +257,32 @@ export const AdminHostelForm = ({ open, onOpenChange, hostel, onSaved }: Props) 
             <Label>WhatsApp (with country code, digits only)</Label>
             <Input value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} placeholder="2547XXXXXXXX" />
           </div>
+
+          <div className="md:col-span-2">
+            <Label>Booking mode <span className="text-destructive">*</span></Label>
+            <RadioGroup
+              value={bookingMode}
+              onValueChange={(v) => setBookingMode(v as "direct" | "contact_only")}
+              className="mt-1.5 grid gap-2 sm:grid-cols-2"
+            >
+              <label className={`flex cursor-pointer items-start gap-2 rounded-lg border-2 p-3 transition-colors ${bookingMode === "direct" ? "border-primary bg-secondary" : "border-border"}`}>
+                <RadioGroupItem value="direct" id="booking-direct" className="mt-0.5" />
+                <span>
+                  <span className="block font-medium">Students book directly on the platform</span>
+                  <span className="block text-xs text-muted-foreground">Reservation flow plus contact button</span>
+                </span>
+              </label>
+              <label className={`flex cursor-pointer items-start gap-2 rounded-lg border-2 p-3 transition-colors ${bookingMode === "contact_only" ? "border-primary bg-secondary" : "border-border"}`}>
+                <RadioGroupItem value="contact_only" id="booking-contact-only" className="mt-0.5" />
+                <span>
+                  <span className="block font-medium">Students only see a Contact button</span>
+                  <span className="block text-xs text-muted-foreground">No in-app booking for this listing</span>
+                </span>
+              </label>
+            </RadioGroup>
+          </div>
+
+
 
           <div className="md:col-span-2">
             <Label>Amenities</Label>

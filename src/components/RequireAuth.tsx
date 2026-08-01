@@ -7,6 +7,8 @@ const STUDENT_ONLY_PREFIXES = ["/roommates", "/student"];
 const LANDLORD_ONLY_PREFIXES = ["/landlord"];
 // Routes only admins may visit.
 const ADMIN_ONLY_PREFIXES = ["/admin"];
+// Routes only agents may visit.
+const AGENT_ONLY_PREFIXES = ["/agent"];
 
 const matches = (path: string, prefixes: string[]) =>
   prefixes.some(p => path === p || path.startsWith(p + "/"));
@@ -17,17 +19,23 @@ export const RequireAuth = ({ children, role }: { children: JSX.Element; role?: 
   if (loading) return <div className="flex min-h-screen items-center justify-center text-muted-foreground">Loading…</div>;
   if (!user) return <Navigate to="/auth" replace />;
   if (!userRole) return <Navigate to="/auth" replace />;
-  if (role && userRole !== role) return <Navigate to="/" replace />;
+  if (role && userRole !== role) {
+    if (userRole === "agent") return <Navigate to="/agent" replace />;
+    return <Navigate to="/" replace />;
+  }
 
   // Cross-role route guards (defence-in-depth on top of role= prop)
-  if (userRole === "landlord" && (matches(pathname, STUDENT_ONLY_PREFIXES) || matches(pathname, ADMIN_ONLY_PREFIXES))) {
+  if (userRole === "landlord" && (matches(pathname, STUDENT_ONLY_PREFIXES) || matches(pathname, ADMIN_ONLY_PREFIXES) || matches(pathname, AGENT_ONLY_PREFIXES))) {
     return <Navigate to="/landlord/dashboard" replace />;
   }
-  if (userRole === "admin" && (matches(pathname, STUDENT_ONLY_PREFIXES) || matches(pathname, LANDLORD_ONLY_PREFIXES))) {
+  if (userRole === "admin" && (matches(pathname, STUDENT_ONLY_PREFIXES) || matches(pathname, LANDLORD_ONLY_PREFIXES) || matches(pathname, AGENT_ONLY_PREFIXES))) {
     return <Navigate to="/admin/dashboard" replace />;
   }
-  if (userRole === "student" && (matches(pathname, LANDLORD_ONLY_PREFIXES) || matches(pathname, ADMIN_ONLY_PREFIXES))) {
+  if (userRole === "student" && (matches(pathname, LANDLORD_ONLY_PREFIXES) || matches(pathname, ADMIN_ONLY_PREFIXES) || matches(pathname, AGENT_ONLY_PREFIXES))) {
     return <Navigate to="/student/dashboard" replace />;
+  }
+  if (userRole === "agent" && (matches(pathname, STUDENT_ONLY_PREFIXES) || matches(pathname, LANDLORD_ONLY_PREFIXES) || matches(pathname, ADMIN_ONLY_PREFIXES))) {
+    return <Navigate to="/agent" replace />;
   }
   return children;
 };

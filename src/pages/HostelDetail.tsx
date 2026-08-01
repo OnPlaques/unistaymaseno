@@ -206,10 +206,29 @@ const HostelDetail = () => {
   const isReserved = h.status === "reserved";
   const myBookingIsMine = booking && ["pending", "active"].includes(booking.status);
   const someoneElseReserved = isReserved && !myBookingIsMine;
+  const contactOnly = (h as any).booking_mode === "contact_only";
 
   // Reservation action block for premium students.
   const renderReservationBlock = () => {
     if (isFull) return <Button disabled className="w-full">Not Available</Button>;
+
+    // Listing is contact-only: no in-app booking, just the contact button.
+    if (contactOnly) {
+      if (!user) {
+        return (
+          <Button asChild className="w-full bg-gradient-primary">
+            <Link to="/auth">Sign in to contact the landlord</Link>
+          </Button>
+        );
+      }
+      return (
+        <Button className="w-full bg-gradient-primary" onClick={() => setModalOpen(true)}>
+          <Phone className="mr-1 h-4 w-4" />Contact Landlord
+        </Button>
+      );
+    }
+
+
 
     // Someone else has the pending / active reservation on this hostel.
     if (someoneElseReserved) {

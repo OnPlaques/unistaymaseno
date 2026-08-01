@@ -245,6 +245,7 @@ export type Database = {
           approval_status: Database["public"]["Enums"]["approval_status"]
           available_rooms: number
           billing_period: Database["public"]["Enums"]["billing_period"]
+          booking_mode: string
           campus: Database["public"]["Enums"]["campus"]
           created_at: string
           deposit: number | null
@@ -275,6 +276,7 @@ export type Database = {
           approval_status?: Database["public"]["Enums"]["approval_status"]
           available_rooms?: number
           billing_period?: Database["public"]["Enums"]["billing_period"]
+          booking_mode?: string
           campus: Database["public"]["Enums"]["campus"]
           created_at?: string
           deposit?: number | null
@@ -305,6 +307,7 @@ export type Database = {
           approval_status?: Database["public"]["Enums"]["approval_status"]
           available_rooms?: number
           billing_period?: Database["public"]["Enums"]["billing_period"]
+          booking_mode?: string
           campus?: Database["public"]["Enums"]["campus"]
           created_at?: string
           deposit?: number | null
@@ -338,6 +341,7 @@ export type Database = {
           approval_status: Database["public"]["Enums"]["approval_status"]
           available_rooms: number
           billing_period: Database["public"]["Enums"]["billing_period"]
+          booking_mode: string
           campus: Database["public"]["Enums"]["campus"]
           created_at: string
           deposit: number | null
@@ -366,6 +370,7 @@ export type Database = {
           approval_status: Database["public"]["Enums"]["approval_status"]
           available_rooms?: number
           billing_period: Database["public"]["Enums"]["billing_period"]
+          booking_mode?: string
           campus: Database["public"]["Enums"]["campus"]
           created_at: string
           deposit?: number | null
@@ -394,6 +399,7 @@ export type Database = {
           approval_status?: Database["public"]["Enums"]["approval_status"]
           available_rooms?: number
           billing_period?: Database["public"]["Enums"]["billing_period"]
+          booking_mode?: string
           campus?: Database["public"]["Enums"]["campus"]
           created_at?: string
           deposit?: number | null
@@ -909,6 +915,16 @@ export type Database = {
         Args: { _booking_id: string; _reason: string }
         Returns: undefined
       }
+      admin_find_user_by_email: {
+        Args: { _email: string }
+        Returns: {
+          email: string
+          full_name: string
+          id: string
+          phone: string
+          roles: string[]
+        }[]
+      }
       approve_payment_request: {
         Args: { _request_id: string }
         Returns: undefined
@@ -1004,7 +1020,7 @@ export type Database = {
       upsert_roommate_matches: { Args: { _user_id: string }; Returns: number }
     }
     Enums: {
-      app_role: "student" | "landlord" | "admin"
+      app_role: "student" | "landlord" | "admin" | "agent"
       approval_status: "pending" | "approved" | "rejected"
       billing_period: "monthly" | "semester"
       campus: "main" | "kisumu" | "yala"
@@ -1137,7 +1153,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      app_role: ["student", "landlord", "admin"],
+      app_role: ["student", "landlord", "admin", "agent"],
       approval_status: ["pending", "approved", "rejected"],
       billing_period: ["monthly", "semester"],
       campus: ["main", "kisumu", "yala"],
