@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useState, ReactNode } from "react
 import { Session, User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 
-export type Role = "student" | "landlord" | "admin";
+export type Role = "student" | "landlord" | "admin" | "agent";
 
 interface AuthCtx {
   session: Session | null;
@@ -19,7 +19,7 @@ const Ctx = createContext<AuthCtx>({
 });
 
 const normalizeRole = (value: unknown): Role | null =>
-  value === "admin" || value === "landlord" || value === "student" ? value : null;
+  value === "admin" || value === "agent" || value === "landlord" || value === "student" ? value : null;
 
 const fetchRoleFor = async (uid: string): Promise<Role | null> => {
   // SECURITY: Only trust roles from the user_roles table. Never fall back to
@@ -27,8 +27,11 @@ const fetchRoleFor = async (uid: string): Promise<Role | null> => {
   // and would allow trivial client-side privilege escalation.
   const { data, error } = await supabase.from("user_roles").select("role").eq("user_id", uid);
   if (error || !data || data.length === 0) return null;
-  const roles = data.map((r) => r.role as Role);
+  const roles = data.map((r) => normalizeRole(r.role)).filter(Boolean) as Role[];
+  if (roles.length === 0) return null;
+  // Priority: admin > agent > landlord > student
   if (roles.includes("admin")) return "admin";
+  if (roles.includes("agent")) return "agent";
   if (roles.includes("landlord")) return "landlord";
   return "student";
 };
