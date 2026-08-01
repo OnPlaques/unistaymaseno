@@ -113,10 +113,15 @@ const AdminDashboard = () => {
   };
 
   const deleteUser = async (id: string) => {
-    if (!confirm("Delete this profile? (Auth user kept.)")) return;
-    const { error } = await supabase.from("profiles").delete().eq("id", id);
-    if (error) toast.error(error.message); else { toast.success("Deleted"); loadAll(); }
+    if (!confirm("Permanently delete this user? Their account, profile and all their listings/data will be removed. This cannot be undone.")) return;
+    const { data, error } = await supabase.functions.invoke("admin-delete-user", { body: { user_id: id } });
+    const errMsg = error?.message || (data as any)?.error;
+    if (errMsg) { toast.error(errMsg); return; }
+    setUsers(prev => prev.filter(u => u.id !== id));
+    toast.success("User deleted");
+    loadAll();
   };
+
 
   const openEvidence = async (u: UserRow) => {
     const { data: media } = await supabase.from("hostel_media").select("*").eq("landlord_id", u.id);
