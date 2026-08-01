@@ -199,25 +199,29 @@ export const AdminHostelForm = ({ open, onOpenChange, hostel, onSaved }: Props) 
           <div>
             <Label>Available rooms</Label>
             <Input type="number" min={0} value={availableRooms}
-              onChange={(e) => setAvailableRooms(parseInt(e.target.value) || 0)} />
+              onChange={(e) => setAvailableRooms(parseInt(e.target.value) || 0)}
+              onFocus={(e) => e.target.select()} />
           </div>
 
           <div>
             <Label>People per room</Label>
             <Input type="number" min={1} value={peoplePerRoom}
-              onChange={(e) => setPeoplePerRoom(parseInt(e.target.value) || 1)} />
+              onChange={(e) => setPeoplePerRoom(parseInt(e.target.value) || 1)}
+              onFocus={(e) => e.target.select()} />
           </div>
 
           <div>
             <Label>Rent (KES)</Label>
             <Input type="number" min={0} value={rent}
-              onChange={(e) => setRent(parseFloat(e.target.value) || 0)} />
+              onChange={(e) => setRent(parseFloat(e.target.value) || 0)}
+              onFocus={(e) => e.target.select()} />
           </div>
 
           <div>
             <Label>Deposit (KES)</Label>
             <Input type="number" min={0} value={deposit}
-              onChange={(e) => setDeposit(parseFloat(e.target.value) || 0)} />
+              onChange={(e) => setDeposit(parseFloat(e.target.value) || 0)}
+              onFocus={(e) => e.target.select()} />
           </div>
 
           <div className="md:col-span-2">
