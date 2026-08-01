@@ -311,6 +311,13 @@ const AdminDashboard = () => {
             />
           </TabsContent>
 
+          {/* Manage User Roles */}
+          <TabsContent value="roles" className="mt-4">
+            <ManageRolesTab onChanged={loadAll} />
+          </TabsContent>
+
+
+
           {/* Reports */}
           {/* Reviews */}
           <TabsContent value="reviews" className="mt-4">
