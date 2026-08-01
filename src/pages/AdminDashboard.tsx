@@ -28,12 +28,13 @@ import { AdminNotificationsBell } from "@/components/AdminNotificationsBell";
 import { AdminHostelForm, roomTypeLabel } from "@/components/AdminHostelForm";
 import { AdminAnalytics } from "@/components/AdminAnalytics";
 import { AdminPayments } from "@/components/AdminPayments";
-import { BarChart3, DollarSign } from "lucide-react";
+import { BarChart3, DollarSign, UserCog, Search } from "lucide-react";
+import { Input } from "@/components/ui/input";
 
 type Hostel = Database["public"]["Tables"]["hostels"]["Row"];
 type Profile = Database["public"]["Tables"]["profiles"]["Row"];
 type Media = Database["public"]["Tables"]["hostel_media"]["Row"];
-type Role = "student" | "landlord" | "admin";
+type Role = "student" | "landlord" | "admin" | "agent";
 
 interface UserRow extends Profile {
   roles: Role[];
@@ -188,6 +189,7 @@ const AdminDashboard = () => {
             <TabsTrigger value="pending">Pending Hostels ({pendingHostels.length})</TabsTrigger>
             <TabsTrigger value="hostels">All Hostels</TabsTrigger>
             <TabsTrigger value="users">All Users</TabsTrigger>
+            <TabsTrigger value="roles"><UserCog className="mr-1 h-3.5 w-3.5" />Manage User Roles</TabsTrigger>
             <TabsTrigger value="reviews">Reviews ({reviews.length})</TabsTrigger>
             <TabsTrigger value="bookings">Reservations ({bookings.length})</TabsTrigger>
             <TabsTrigger value="payments"><DollarSign className="mr-1 h-3.5 w-3.5" />Payments</TabsTrigger>
