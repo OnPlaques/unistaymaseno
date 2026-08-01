@@ -51,7 +51,7 @@ const AgentDashboard = () => {
       <header className="sticky top-0 z-30 border-b bg-card">
         <div className="container flex items-center gap-3 py-3">
           <Building2 className="h-6 w-6 text-primary" />
-          <h1 className="text-lg font-extrabold">UNISTAY Agent</h1>
+          <h1 className="text-lg font-extrabold">UNISTAY Manager</h1>
           <div className="ml-auto flex items-center gap-3">
             <span className="hidden text-sm text-muted-foreground sm:block">{user?.email}</span>
             <Button variant="outline" size="sm" onClick={() => signOut()}>
