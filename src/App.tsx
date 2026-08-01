@@ -15,6 +15,7 @@ import StudentDashboard from "./pages/StudentDashboard";
 import Favorites from "./pages/Favorites";
 import LandlordDashboard from "./pages/LandlordDashboard";
 import AdminDashboard from "./pages/AdminDashboard";
+import AgentDashboard from "./pages/AgentDashboard";
 import NotFound from "./pages/NotFound";
 import OAuthConsent from "./pages/OAuthConsent";
 
@@ -29,6 +30,7 @@ const StudentOnlyPublic = ({ children }: { children: JSX.Element }) => {
     return <Navigate to={`/auth?redirect=houses&next=${next}`} replace />;
   }
   if (role === "landlord") return <Navigate to="/landlord/dashboard" replace />;
+  if (role === "agent") return <Navigate to="/agent" replace />;
   if (role === "admin") return <Navigate to="/admin/dashboard" replace />;
   return children;
 };
@@ -55,6 +57,7 @@ const App = () => (
             <Route path="/landlord/dashboard" element={<RequireAuth role="landlord"><LandlordDashboard /></RequireAuth>} />
             <Route path="/admin" element={<RequireAuth role="admin"><AdminDashboard /></RequireAuth>} />
             <Route path="/admin/dashboard" element={<RequireAuth role="admin"><AdminDashboard /></RequireAuth>} />
+            <Route path="/agent" element={<RequireAuth role="agent"><AgentDashboard /></RequireAuth>} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </AuthProvider>
