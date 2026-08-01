@@ -1004,7 +1004,7 @@ export type Database = {
       upsert_roommate_matches: { Args: { _user_id: string }; Returns: number }
     }
     Enums: {
-      app_role: "student" | "landlord" | "admin"
+      app_role: "student" | "landlord" | "admin" | "agent"
       approval_status: "pending" | "approved" | "rejected"
       billing_period: "monthly" | "semester"
       campus: "main" | "kisumu" | "yala"
@@ -1137,7 +1137,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      app_role: ["student", "landlord", "admin"],
+      app_role: ["student", "landlord", "admin", "agent"],
       approval_status: ["pending", "approved", "rejected"],
       billing_period: ["monthly", "semester"],
       campus: ["main", "kisumu", "yala"],
