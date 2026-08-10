@@ -42,7 +42,6 @@ const App = () => (
       <Sonner />
       <BrowserRouter>
         <AuthProvider>
-          <AnnouncementBanner />
           <Routes>
             <Route path="/" element={<StudentOnlyPublic><Index /></StudentOnlyPublic>} />
             <Route path="/auth" element={<Auth />} />
