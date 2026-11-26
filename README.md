@@ -173,12 +173,9 @@ Approve landlords
 Review listings
 Handle fraud detection
 Manage users
-🔑 ADMIN LOGIN (PRE-SET ACCOUNT)
-{
-  "email": "melvinsingi122@gmail.com",
-  "password": "@NapendaKenya@900!",
-  "role": "admin"
-}
+
+Admin access requires an authenticated account with a server-assigned admin role.
+Account credentials must never be included in this README or committed to the repository.
  DASHBOARD ROUTING
 Student → /student/dashboard
 Landlord → /landlord/dashboard
@@ -436,6 +433,17 @@ Continue developing this project in the [Lovable editor](https://lovable.dev/pro
 - **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
 
 ## Development
+
+### Security and credentials
+
+- Never commit passwords, personal admin login details, private API keys, service-role keys, database credentials, or private key files.
+- Store server-side secrets in Lovable Cloud Project Settings → Secrets; never put private secrets in frontend code or `VITE_` variables.
+- The platform-managed frontend configuration contains public connection values only, not administrative credentials.
+- Keep local secret files untracked. The platform manages `.gitignore`; configure repository exclusions before adding private files. Ignore rules do not remove files that are already tracked.
+- If a credential has been exposed, change or revoke it immediately. Removing it from current files does not remove it from previous Git commits, forks, or downloaded copies.
+- Historical migrations are immutable in this project. An old account-specific migration still contains a personal admin email, but no password; removing that identity and cleaning prior Git commits requires separate repository maintenance.
+
+### Local development
 
 Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
 
