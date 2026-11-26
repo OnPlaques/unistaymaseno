@@ -2,9 +2,9 @@
 
 ## Selected security fixes
 
-- [ ] Restrict review reads to the caller's own reviews, admins, and approved properties.
-- [ ] Bind approved property media reads to eligible signed-in viewers and exact approved media references.
-- [ ] Verify allowed and denied access, then update only the two selected findings.
+- [x] Restrict review reads to the caller's own reviews, admins, and approved properties.
+- [x] Bind approved property media reads to eligible signed-in viewers and exact approved media references.
+- [x] Verify four live access tests and student property preview with photos/reviews; re-scan and update only the two selected findings.
 
 ## Earlier credential cleanup
 
