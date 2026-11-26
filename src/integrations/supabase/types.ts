@@ -929,6 +929,10 @@ export type Database = {
         Args: { _request_id: string }
         Returns: undefined
       }
+      can_read_approved_hostel_media: {
+        Args: { _object_name: string; _viewer_id: string }
+        Returns: boolean
+      }
       claim_free_preview: { Args: { _hostel_id: string }; Returns: boolean }
       confirm_booking: { Args: { _booking_id: string }; Returns: Json }
       create_landlord_id_admin_alert: {
