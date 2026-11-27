@@ -13,7 +13,7 @@ export default defineConfig(({ mode }) => ({
       overlay: false,
     },
   },
-  plugins: [react(), mode === "development" && componentTagger(), mcpPlugin()].filter(Boolean),
+  plugins: [react(), ...(mode === "development" ? [componentTagger()] : []), mcpPlugin()],
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),
