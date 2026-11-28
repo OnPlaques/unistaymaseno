@@ -8,97 +8,73 @@ import { CampusSelect } from "@/components/CampusSelect";
 import { HostelCard } from "@/components/HostelCard";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { X, ChevronLeft, ChevronRight } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Campus } from "@/lib/unistay";
 import type { Database } from "@/integrations/supabase/types";
-import heroAsset from "@/assets/hero.webp.asset.json";
-const heroImg = heroAsset.url;
-import { Search, Users, ShieldCheck, Sparkles, ArrowRight, LayoutGrid, Map as MapIcon } from "lucide-react";
+import { Search, Users, ShieldCheck, MapPin, ArrowRight, ChevronLeft, ChevronRight, Home, Eye, SlidersHorizontal, LayoutGrid, Map as MapIcon } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { Skeleton } from "@/components/ui/skeleton";
 import { HostelsMap } from "@/components/HostelsMap";
-import { PremiumBanner } from "@/components/PremiumBanner";
-import { usePremium } from "@/hooks/usePremium";
-import { TeaserCard } from "@/components/TeaserCard";
 import { Footer } from "@/components/Footer";
 
-type Hostel = Omit<Database["public"]["Tables"]["hostels"]["Row"], "whatsapp"> & { whatsapp?: string | null };
-
+const heroImg = "/unistay-hero.webp";
+type Hostel = Omit<Database["public"]["Tables"]["hostels"]["Row"], "whatsapp"> & { whatsapp?: string | null; is_full?: boolean | null };
 const PAGE_SIZE = 12;
+const accommodationTypes = ["All types", "Bedsitter", "Single Room", "Shared Room", "One Bedroom"] as const;
+type AccommodationType = typeof accommodationTypes[number];
 
 const Index = () => {
   const { role, loading: authLoading } = useAuth();
-  const { isPremium, loading: premiumLoading } = usePremium();
-  const canSeeDetails = isPremium; // students only reach Index; landlords/admins redirected below
   const [campus, setCampus] = useState<Campus | "all">("all");
   const [billingPeriod, setBillingPeriod] = useState<"monthly" | "semester" | "all">("all");
+  const [accommodationType, setAccommodationType] = useState<AccommodationType>("All types");
   const [q, setQ] = useState("");
-  const [heroLoaded, setHeroLoaded] = useState(false);
-  const [view, setView] = useState<"grid" | "map">("grid");
   const [minPrice, setMinPrice] = useState("");
   const [maxPrice, setMaxPrice] = useState("");
   const [page, setPage] = useState(1);
+  const [view, setView] = useState<"grid" | "map">("grid");
 
-  useEffect(() => {
-    document.title = "UNISTAY Maseno | Student Hostels, Bedsitters & Roommate Finder";
-  }, []);
+  useEffect(() => { document.title = "UniStay | Find Student Accommodation Around Maseno University"; }, []);
+  useEffect(() => { setPage(1); }, [campus, billingPeriod, minPrice, maxPrice, q, accommodationType]);
 
-  // Reset price bounds when switching billing period so semester presets don't collide with monthly inputs.
-  useEffect(() => { setMinPrice(""); setMaxPrice(""); }, [billingPeriod]);
-
-  // Reset to page 1 whenever a filter changes.
-  useEffect(() => { setPage(1); }, [campus, billingPeriod, minPrice, maxPrice, q]);
-
-  // Cached, paginated query. React Query caches by filter key so popular
-  // searches (e.g. "monthly + Main Campus") return instantly on revisit.
-  const filterKey = { canSeeDetails, campus, billingPeriod, minPrice, maxPrice, page };
+  // Guest browsing is intentionally open. The public view supplies approved listing details
+  // without requiring an account; authentication remains necessary for protected actions.
   const { data, isLoading } = useQuery({
-    queryKey: ["hostels_browse", filterKey],
+    queryKey: ["hostels_public_browse", campus, billingPeriod, minPrice, maxPrice, page],
     placeholderData: keepPreviousData,
-    enabled: !premiumLoading,
-    staleTime: 60_000, // 1 min — treat popular searches as fresh
+    staleTime: 60_000,
     gcTime: 5 * 60_000,
     queryFn: async () => {
       const from = (page - 1) * PAGE_SIZE;
       const to = from + PAGE_SIZE - 1;
-      // Non-premium users query the locked-down teaser view which only exposes
-      // id/photos + filter columns. Premium users get the full public row.
-      const source = canSeeDetails ? "hostels_public" : "hostels_teaser";
-      let qb = (supabase as any)
-        .from(source)
-        .select("*", { count: "exact" })
+      let qb = (supabase as any).from("hostels_public").select("*", { count: "exact" })
         .eq("approval_status", "approved")
         .or(`listing_expires_at.is.null,listing_expires_at.gt.${new Date().toISOString()}`)
-        .order("created_at", { ascending: false })
-        .range(from, to);
+        .order("created_at", { ascending: false }).range(from, to);
       if (billingPeriod !== "all") qb = qb.eq("billing_period", billingPeriod);
       if (campus !== "all") qb = qb.eq("campus", campus);
       const minN = minPrice ? Number(minPrice) : NaN;
       const maxN = maxPrice ? Number(maxPrice) : NaN;
       if (!Number.isNaN(minN)) qb = qb.gte("rent", minN);
       if (!Number.isNaN(maxN)) qb = qb.lte("rent", maxN);
-      const { data, count } = await qb;
-      const list = (data ?? []) as Hostel[];
-
-      // Ratings for the current page only (premium only — free users don't see them).
-      let ratings: Record<string, { avg: number; count: number }> = {};
-      if (canSeeDetails && list.length) {
-        const ids = list.map((x) => x.id);
-        const { data: revs } = await (supabase as any)
-          .from("hostel_reviews_ratings")
-          .select("hostel_id, cleanliness, water, security, wifi, rating")
-          .in("hostel_id", ids);
-        const agg: Record<string, { sum: number; count: number }> = {};
-        for (const r of revs ?? []) {
-          const vals = [r.cleanliness, r.water, r.security, r.wifi].filter((v: any) => typeof v === "number");
-          const a = vals.length ? vals.reduce((s: number, v: number) => s + v, 0) / vals.length : (typeof r.rating === "number" ? r.rating : null);
-          if (a == null) continue;
-          (agg[r.hostel_id] ||= { sum: 0, count: 0 });
-          agg[r.hostel_id].sum += a;
-          agg[r.hostel_id].count += 1;
+      const { data: rows, count, error } = await qb;
+      if (error) throw error;
+      const list = (rows ?? []) as Hostel[];
+      const ratings: Record<string, { avg: number; count: number }> = {};
+      if (list.length) {
+        const ids = list.map((item) => item.id);
+        const { data: reviews } = await (supabase as any).from("hostel_reviews_ratings")
+          .select("hostel_id, cleanliness, water, security, wifi, rating").in("hostel_id", ids);
+        const totals: Record<string, { sum: number; count: number }> = {};
+        for (const review of reviews ?? []) {
+          const values = [review.cleanliness, review.water, review.security, review.wifi].filter((v: unknown) => typeof v === "number") as number[];
+          const average = values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : (typeof review.rating === "number" ? review.rating : null);
+          if (average == null) continue;
+          (totals[review.hostel_id] ||= { sum: 0, count: 0 });
+          totals[review.hostel_id].sum += average;
+          totals[review.hostel_id].count += 1;
         }
-        for (const id of Object.keys(agg)) ratings[id] = { avg: agg[id].sum / agg[id].count, count: agg[id].count };
+        Object.entries(totals).forEach(([id, value]) => { ratings[id] = { avg: value.sum / value.count, count: value.count }; });
       }
       return { list, count: count ?? 0, ratings };
     },
@@ -108,325 +84,140 @@ const Index = () => {
   const ratings = data?.ratings ?? {};
   const totalCount = data?.count ?? 0;
   const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
-  const loading = isLoading;
+  const filtered = useMemo(() => hostels.filter((hostel) => {
+    const text = `${hostel.title ?? ""} ${hostel.location_text ?? ""} ${hostel.room_type ?? ""}`.toLowerCase();
+    const matchesSearch = !q || text.includes(q.toLowerCase());
+    const matchesType = accommodationType === "All types" || text.includes(accommodationType.toLowerCase());
+    return matchesSearch && matchesType;
+  }).sort((a, b) => Number(!!a.is_full) - Number(!!b.is_full)), [hostels, q, accommodationType]);
 
-  // Search is client-side within the current page (title/location) — only when
-  // details are visible. For free users the teaser has no title/location.
-  const filtered = useMemo(() => hostels
-    .filter((h) => !canSeeDetails || !q || h.title?.toLowerCase().includes(q.toLowerCase()) || h.location_text?.toLowerCase().includes(q.toLowerCase()))
-    .sort((a, b) => Number((a as any).is_full ?? false) - Number((b as any).is_full ?? false)),
-  [hostels, q, canSeeDetails]);
-
-  // Route landlords/admins to their dashboards — student landing is for students/guests only.
   if (!authLoading && role === "admin") return <Navigate to="/admin/dashboard" replace />;
   if (!authLoading && role === "landlord") return <Navigate to="/landlord/dashboard" replace />;
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-white text-slate-900">
       <Helmet>
-        <title>UNISTAY Maseno | Student Hostels, Bedsitters & Roommate Finder</title>
-        <meta name="description" content="Find verified hostels, bedsitters, rentals and trusted roommates around Maseno University. UNISTAY helps students find affordable accommodation quickly and safely." />
+        <title>UniStay | Student Hostels, Bedsitters & Rooms Around Maseno</title>
+        <meta name="description" content="Explore student accommodation around Maseno Main, Kisumu City and Odera Akang’o campuses. Compare rooms, prices and amenities on UniStay." />
         <link rel="canonical" href="https://unistaymaseno.com/" />
         <link rel="preload" as="image" href={heroImg} />
-        <meta property="og:title" content="UNISTAY Maseno" />
-        <meta property="og:description" content="Find verified hostels and roommates around Maseno University." />
-        <meta property="og:url" content="https://unistaymaseno.com/" />
-        <script type="application/ld+json">{JSON.stringify({
-          "@context": "https://schema.org",
-          "@type": "WebSite",
-          name: "UNISTAY Maseno",
-          url: "https://unistaymaseno.com/",
-          potentialAction: {
-            "@type": "SearchAction",
-            target: "https://unistaymaseno.com/?q={search_term_string}",
-            "query-input": "required name=search_term_string",
-          },
-        })}</script>
+        <meta property="og:title" content="UniStay — Find Your Perfect Space" />
+        <meta property="og:description" content="Find student accommodation around Maseno University." />
+        <meta property="og:image" content="https://unistaymaseno.com/unistay-hero.webp" />
       </Helmet>
       <Header />
 
       <main>
-      {/* Hero */}
-      <section className="relative overflow-hidden bg-gradient-hero text-primary-foreground">
-        <div className="container relative grid gap-8 py-12 md:grid-cols-2 md:py-20">
-          <div className="space-y-6">
-            <span className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-medium backdrop-blur">
-              <Sparkles className="h-3.5 w-3.5" /> For Maseno University students
-            </span>
-            <h1 className="text-4xl font-extrabold leading-tight md:text-5xl">
-              Find your safe stay & perfect roommate.
-            </h1>
-            <p className="text-base text-white/90 md:text-lg">
-              Verified hostels, transparent prices, and smart roommate matching across all three Maseno campuses.
-            </p>
-
-            <Card className="space-y-3 p-4 text-foreground shadow-glow">
-              <CampusSelect value={campus} onChange={setCampus} />
-              <div className="flex gap-2">
-                <div className="relative flex-1">
-                  <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                  <Input id="hostel-search" aria-label="Search hostels" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search hostels…" className="pl-9" />
+        {/* Hero image supplied for UniStay. Its headline is already part of the artwork. */}
+        <section className="relative isolate bg-slate-950">
+          <div className="relative mx-auto max-w-[1600px]">
+            <img src={heroImg} alt="A bright, comfortable student bedroom and study space" fetchPriority="high" className="h-[390px] w-full object-cover object-left-top sm:object-center sm:object-top sm:h-[460px] lg:h-[540px]" />
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-white/5 via-transparent to-slate-950/25" />
+            <div className="absolute bottom-0 left-0 right-0 h-16 bg-gradient-to-t from-slate-950/20 to-transparent" />
+          </div>
+          <div className="relative z-10 mx-auto -mt-2 max-w-6xl px-4 pb-8 sm:px-6 lg:-mt-12 lg:pb-12">
+            <Card className="border border-slate-200/80 bg-white p-4 shadow-[0_18px_55px_rgba(15,23,42,0.16)] sm:p-5">
+              <div className="grid gap-3 lg:grid-cols-[1.2fr_.9fr_1fr_1fr_auto] lg:items-end">
+                <div className="space-y-2">
+                  <label className="flex items-center gap-2 text-xs font-semibold text-slate-600"><MapPin className="h-4 w-4 text-amber-500" />Select Campus</label>
+                  <CampusSelect value={campus} onChange={setCampus} className="h-12 rounded-xl border-slate-200 bg-slate-50" />
                 </div>
-                <Button asChild className="bg-gradient-primary"><Link to="/roommates">Find roommate</Link></Button>
+                <div className="space-y-2">
+                  <label htmlFor="accommodation-type" className="flex items-center gap-2 text-xs font-semibold text-slate-600"><Home className="h-4 w-4 text-amber-500" />Accommodation Type</label>
+                  <select id="accommodation-type" value={accommodationType} onChange={(event) => setAccommodationType(event.target.value as AccommodationType)} className="h-12 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm outline-none transition focus:border-amber-500 focus:ring-2 focus:ring-amber-100">
+                    {accommodationTypes.map((type) => <option key={type}>{type}</option>)}
+                  </select>
+                </div>
+                <div className="space-y-2">
+                  <label htmlFor="hero-budget" className="flex items-center gap-2 text-xs font-semibold text-slate-600"><SlidersHorizontal className="h-4 w-4 text-amber-500" />Budget (KES)</label>
+                  <select id="hero-budget" value={`${minPrice}:${maxPrice}`} onChange={(event) => { const [min, max] = event.target.value.split(":"); setMinPrice(min); setMaxPrice(max); }} className="h-12 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm outline-none transition focus:border-amber-500 focus:ring-2 focus:ring-amber-100">
+                    <option value=":">Any Budget</option><option value="0:3000">Under KSh 3,000</option><option value="3000:6000">KSh 3,000–6,000</option><option value="6000:10000">KSh 6,000–10,000</option><option value="10000:">KSh 10,000+</option>
+                  </select>
+                </div>
+                <div className="space-y-2">
+                  <label htmlFor="hero-search" className="flex items-center gap-2 text-xs font-semibold text-slate-600"><Search className="h-4 w-4 text-amber-500" />Search by name or location</label>
+                  <Input id="hero-search" value={q} onChange={(event) => setQ(event.target.value)} placeholder="e.g. Arude, Maseno..." className="h-12 rounded-xl border-slate-200 bg-slate-50" />
+                </div>
+                <Button onClick={() => document.getElementById("accommodation")?.scrollIntoView({ behavior: "smooth" })} className="h-12 rounded-xl bg-amber-500 px-7 font-semibold text-white hover:bg-amber-600"><Search className="mr-2 h-4 w-4" />Explore Houses</Button>
               </div>
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-medium text-muted-foreground">Billing period</span>
-                </div>
-                <div className="inline-flex w-full rounded-lg border bg-secondary/40 p-1">
-                  <button
-                    type="button"
-                    onClick={() => setBillingPeriod("all")}
-                    className={`flex-1 rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${billingPeriod === "all" ? "bg-background shadow-sm text-foreground" : "text-muted-foreground hover:text-foreground"}`}
-                    aria-pressed={billingPeriod === "all"}
-                  >
-                    All
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setBillingPeriod("monthly")}
-                    className={`flex-1 rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${billingPeriod === "monthly" ? "bg-background shadow-sm text-foreground" : "text-muted-foreground hover:text-foreground"}`}
-                    aria-pressed={billingPeriod === "monthly"}
-                  >
-                    Monthly
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setBillingPeriod("semester")}
-                    className={`flex-1 rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${billingPeriod === "semester" ? "bg-background shadow-sm text-foreground" : "text-muted-foreground hover:text-foreground"}`}
-                    aria-pressed={billingPeriod === "semester"}
-                  >
-                    Per Semester
-                  </button>
-                </div>
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
+                <p className="text-xs text-slate-500">Browse freely. No account needed to explore available homes.</p>
+                <Link to="/auth?mode=signup&role=landlord" className="inline-flex items-center gap-2 text-sm font-semibold text-slate-800 transition hover:text-amber-600"> <Home className="h-4 w-4 text-amber-500" /> List Your Property <ArrowRight className="h-4 w-4" /></Link>
               </div>
-
-              {billingPeriod !== "semester" ? (
-                <>
-                  <div className="flex gap-2">
-                    <Input
-                      type="number"
-                      min={0}
-                      value={minPrice}
-                      onChange={(e) => setMinPrice(e.target.value)}
-                      placeholder="Min (KES)"
-                      aria-label="Minimum price in KES"
-                      className="flex-1"
-                    />
-                    <Input
-                      type="number"
-                      min={0}
-                      value={maxPrice}
-                      onChange={(e) => setMaxPrice(e.target.value)}
-                      placeholder="Max (KES)"
-                      aria-label="Maximum price in KES"
-                      className="flex-1"
-                    />
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    {[
-                      { label: "Under 3K", min: "0", max: "3000" },
-                      { label: "3K–6K", min: "3000", max: "6000" },
-                      { label: "6K–10K", min: "6000", max: "10000" },
-                      { label: "10K+", min: "10000", max: "" },
-                    ].map((preset) => (
-                      <Button
-                        key={preset.label}
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        onClick={() => { setMinPrice(preset.min); setMaxPrice(preset.max); }}
-                      >
-                        {preset.label}
-                      </Button>
-                    ))}
-                    {(minPrice || maxPrice) && (
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="ghost"
-                        onClick={() => { setMinPrice(""); setMaxPrice(""); }}
-                        className="gap-1 text-muted-foreground hover:text-foreground"
-                      >
-                        <X className="h-3.5 w-3.5" /> Clear
-                      </Button>
-                    )}
-                  </div>
-                </>
-              ) : (
-                <div className="flex flex-wrap items-center gap-2">
-                  {[
-                    { label: "10K – 15K", min: "10000", max: "15000" },
-                    { label: "15K – 20K", min: "15000", max: "20000" },
-                    { label: "20K – 30K", min: "20000", max: "30000" },
-                    { label: "30K – 40K", min: "30000", max: "40000" },
-                    { label: "40K – 50K", min: "40000", max: "50000" },
-                    { label: "50K+", min: "50000", max: "" },
-                  ].map((preset) => {
-                    const active = minPrice === preset.min && maxPrice === preset.max;
-                    return (
-                      <Button
-                        key={preset.label}
-                        type="button"
-                        size="sm"
-                        variant={active ? "default" : "outline"}
-                        onClick={() => { setMinPrice(preset.min); setMaxPrice(preset.max); }}
-                      >
-                        {preset.label}
-                      </Button>
-                    );
-                  })}
-                  {(minPrice || maxPrice) && (
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => { setMinPrice(""); setMaxPrice(""); }}
-                      className="gap-1 text-muted-foreground hover:text-foreground"
-                    >
-                      <X className="h-3.5 w-3.5" /> Clear
-                    </Button>
-                  )}
-                </div>
-              )}
             </Card>
+          </div>
+        </section>
 
-            <div className="flex flex-wrap gap-4 text-sm">
-              <span className="flex items-center gap-1.5"><ShieldCheck className="h-4 w-4" /> Verified landlords</span>
-              <span className="flex items-center gap-1.5"><Users className="h-4 w-4" /> Smart matching</span>
-              <span className="flex items-center gap-1.5"><Sparkles className="h-4 w-4" /> Transparent pricing</span>
+        {/* Trust/value propositions */}
+        <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:py-16">
+          <div className="mx-auto mb-8 max-w-2xl text-center">
+            <p className="mb-2 text-xs font-bold uppercase tracking-[.2em] text-amber-600">A simpler way to settle in</p>
+            <h2 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">Find a place that feels like home.</h2>
+            <p className="mt-3 text-sm leading-6 text-slate-500 sm:text-base">Explore student-friendly accommodation around your campus, compare your options and plan your move with confidence.</p>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {[
+              { icon: ShieldCheck, title: "Verified Houses", text: "Approved listings to help you choose with more confidence." },
+              { icon: Eye, title: "Explore Before Travelling", text: "View accommodation options before you arrive on campus." },
+              { icon: Users, title: "Roommate Matching", text: "A dedicated space to discover compatible roommates." },
+              { icon: MapPin, title: "Campus-Based Search", text: "Find homes around the campus you will be attending." },
+            ].map(({ icon: Icon, title, text }) => <div key={title} className="rounded-2xl border border-slate-100 bg-slate-50/80 p-5 transition hover:-translate-y-0.5 hover:border-amber-200 hover:bg-white hover:shadow-md">
+              <span className="mb-4 inline-flex h-11 w-11 items-center justify-center rounded-xl bg-amber-50 text-amber-600"><Icon className="h-5 w-5" /></span>
+              <h3 className="font-semibold text-slate-900">{title}</h3><p className="mt-2 text-sm leading-6 text-slate-500">{text}</p>
+            </div>)}
+          </div>
+        </section>
+
+        {/* Live accommodation listings */}
+        <section id="accommodation" className="scroll-mt-24 border-y border-slate-100 bg-slate-50/70 py-12 sm:py-16">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6">
+            <div className="mb-7 flex flex-col justify-between gap-4 md:flex-row md:items-end">
+              <div><p className="mb-2 text-xs font-bold uppercase tracking-[.2em] text-amber-600">Explore available homes</p><h2 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">Available Accommodation</h2><p className="mt-2 text-sm text-slate-500">Browse approved listings around Maseno University campuses.</p></div>
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="flex rounded-full border border-slate-200 bg-white p-1">
+                  {(["all", "monthly", "semester"] as const).map((period) => <button key={period} type="button" onClick={() => setBillingPeriod(period)} className={`rounded-full px-3 py-1.5 text-xs font-medium capitalize transition ${billingPeriod === period ? "bg-slate-900 text-white" : "text-slate-600 hover:bg-slate-100"}`} aria-pressed={billingPeriod === period}>{period === "all" ? "Any period" : period === "semester" ? "Per semester" : "Monthly"}</button>)}
+                </div>
+                <div className="flex rounded-full border border-slate-200 bg-white p-1">
+                  <Button type="button" size="sm" variant={view === "grid" ? "secondary" : "ghost"} onClick={() => setView("grid")} className="h-8 rounded-full px-3"><LayoutGrid className="h-4 w-4" /><span className="sr-only">Grid view</span></Button>
+                  <Button type="button" size="sm" variant={view === "map" ? "secondary" : "ghost"} onClick={() => setView("map")} className="h-8 rounded-full px-3"><MapIcon className="h-4 w-4" /><span className="sr-only">Map view</span></Button>
+                </div>
+              </div>
             </div>
-          </div>
 
-          <div className="relative hidden md:block">
-            <div className="relative w-full overflow-hidden rounded-3xl" style={{ aspectRatio: "1536 / 1024" }}>
-              {!heroLoaded && (
-                <Skeleton className="absolute inset-0 h-full w-full rounded-3xl" />
-              )}
-              <img
-                src={heroImg}
-                alt="Maseno University students at their hostel"
-                width={1536}
-                height={1024}
-                loading="eager"
-                fetchPriority="high"
-                onLoad={() => setHeroLoaded(true)}
-                className={`h-full w-full rounded-3xl shadow-glow object-cover transition-opacity duration-700 ${heroLoaded ? "opacity-100" : "opacity-0"}`}
-              />
+            <div className="mb-6 grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:grid-cols-[1fr_1fr_1.4fr_auto] sm:items-end">
+              <div className="space-y-1.5"><label className="text-xs font-semibold text-slate-600">Campus</label><CampusSelect value={campus} onChange={setCampus} className="h-10" /></div>
+              <div className="space-y-1.5"><label className="text-xs font-semibold text-slate-600">Accommodation</label><select value={accommodationType} onChange={(event) => setAccommodationType(event.target.value as AccommodationType)} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm">{accommodationTypes.map((type) => <option key={type}>{type}</option>)}</select></div>
+              <div className="grid grid-cols-2 gap-2"><div className="space-y-1.5"><label htmlFor="min-rent" className="text-xs font-semibold text-slate-600">Min budget (KES)</label><Input id="min-rent" type="number" min="0" value={minPrice} onChange={(event) => setMinPrice(event.target.value)} placeholder="No minimum" className="h-10" /></div><div className="space-y-1.5"><label htmlFor="max-rent" className="text-xs font-semibold text-slate-600">Max budget (KES)</label><Input id="max-rent" type="number" min="0" value={maxPrice} onChange={(event) => setMaxPrice(event.target.value)} placeholder="No maximum" className="h-10" /></div></div>
+              <Button variant="outline" className="h-10" onClick={() => { setCampus("all"); setAccommodationType("All types"); setBillingPeriod("all"); setMinPrice(""); setMaxPrice(""); setQ(""); }}><SlidersHorizontal className="mr-2 h-4 w-4" />Clear filters</Button>
             </div>
-          </div>
-        </div>
-      </section>
 
-      {/* Listings */}
-      <section className="container py-12">
-        <PremiumBanner />
-        <div className="mb-6 flex items-end justify-between gap-4">
-          <div>
-            <h2 className="text-2xl font-extrabold md:text-3xl">Featured hostels</h2>
-            <p className="text-sm text-muted-foreground">Approved & verified listings near campus</p>
-          </div>
-          <div className="flex items-center gap-2">
-            <div className="inline-flex rounded-lg border bg-card p-1">
-              <Button
-                type="button"
-                size="sm"
-                variant={view === "grid" ? "default" : "ghost"}
-                onClick={() => setView("grid")}
-                className="h-8 gap-1.5"
-              >
-                <LayoutGrid className="h-4 w-4" /> Grid
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                variant={view === "map" ? "default" : "ghost"}
-                onClick={() => setView("map")}
-                className="h-8 gap-1.5"
-              >
-                <MapIcon className="h-4 w-4" /> Map
-              </Button>
-            </div>
-            <Link to="/roommates" className="hidden text-sm font-semibold text-primary hover:underline md:flex md:items-center">
-              Browse roommates <ArrowRight className="ml-1 h-4 w-4" />
-            </Link>
-          </div>
-        </div>
-
-        {loading ? (
-          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {Array.from({ length: 6 }).map((_, i) => (
-              <div key={i} className="aspect-[4/3] animate-pulse rounded-2xl bg-muted" />
-            ))}
-          </div>
-        ) : filtered.length === 0 ? (
-          <Card className="p-12 text-center">
-            {(minPrice || maxPrice) ? (
-              <p className="text-muted-foreground">No hostels found in this price range. Try adjusting your budget.</p>
-            ) : (
-              <>
-                <p className="text-muted-foreground">No hostels yet for this campus. Check back soon!</p>
-                <Button asChild variant="link" className="mt-2"><Link to="/auth?mode=signup&role=landlord">Are you a landlord? List a hostel →</Link></Button>
-              </>
+            <div className="mb-4 flex items-center justify-between"><p className="text-sm text-slate-500">{totalCount} {totalCount === 1 ? "listing" : "listings"} found</p><Link to="/roommates" className="inline-flex items-center gap-1 text-sm font-semibold text-slate-700 hover:text-amber-600">Explore roommates <ArrowRight className="h-4 w-4" /></Link></div>
+            {isLoading ? <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{Array.from({ length: 6 }).map((_, index) => <Skeleton key={index} className="aspect-[4/3] rounded-2xl" />)}</div> : filtered.length === 0 ? (
+              <Card className="border-dashed bg-white px-6 py-14 text-center"><span className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-slate-500"><Search className="h-5 w-5" /></span><h3 className="font-semibold text-slate-900">No accommodation found</h3><p className="mt-2 text-sm text-slate-500">Try another campus or adjust your search filters.</p><Button variant="outline" className="mt-5" onClick={() => { setCampus("all"); setAccommodationType("All types"); setBillingPeriod("all"); setMinPrice(""); setMaxPrice(""); setQ(""); }}>Reset search</Button><p className="mt-5 text-xs text-slate-500">Are you a landlord? <Link className="font-semibold text-amber-600 hover:underline" to="/auth?mode=signup&role=landlord">List your property</Link></p></Card>
+            ) : view === "map" ? <HostelsMap hostels={filtered as any} campus={campus} /> : (
+              <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{filtered.map((hostel) => <HostelCard key={hostel.id} h={hostel as any} rating={ratings[hostel.id]} />)}</div>
             )}
-          </Card>
-        ) : view === "map" && canSeeDetails ? (
-          <HostelsMap hostels={filtered as any} campus={campus} />
-        ) : (
-          <>
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {filtered.map((h) => canSeeDetails
-                ? <HostelCard key={h.id} h={h as any} rating={ratings[h.id]} />
-                : <TeaserCard key={h.id} h={h as any} />)}
-            </div>
+            {totalPages > 1 && <nav className="mt-9 flex flex-wrap items-center justify-center gap-2" aria-label="Accommodation pages"><Button variant="outline" size="sm" disabled={page === 1} onClick={() => setPage((current) => Math.max(1, current - 1))}><ChevronLeft className="h-4 w-4" />Previous</Button><span className="px-3 text-xs text-slate-500">Page {page} of {totalPages}</span><Button variant="outline" size="sm" disabled={page === totalPages} onClick={() => setPage((current) => Math.min(totalPages, current + 1))}>Next<ChevronRight className="h-4 w-4" /></Button></nav>}
+          </div>
+        </section>
 
-            {totalPages > 1 && (
-              <nav className="mt-8 flex flex-wrap items-center justify-center gap-2" aria-label="Pagination">
-                <Button
-                  variant="outline" size="sm"
-                  onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  disabled={page === 1}
-                >
-                  <ChevronLeft className="h-4 w-4" /> Prev
-                </Button>
-                {Array.from({ length: totalPages }).map((_, i) => {
-                  const n = i + 1;
-                  // Compact window: first, last, current +/-1
-                  const show = n === 1 || n === totalPages || Math.abs(n - page) <= 1;
-                  const showEllipsis = !show && (n === 2 || n === totalPages - 1);
-                  if (showEllipsis) return <span key={n} className="px-1 text-muted-foreground">…</span>;
-                  if (!show) return null;
-                  return (
-                    <Button
-                      key={n}
-                      size="sm"
-                      variant={n === page ? "default" : "outline"}
-                      onClick={() => setPage(n)}
-                      aria-current={n === page ? "page" : undefined}
-                      className="min-w-9"
-                    >
-                      {n}
-                    </Button>
-                  );
-                })}
-                <Button
-                  variant="outline" size="sm"
-                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                  disabled={page === totalPages}
-                >
-                  Next <ChevronRight className="h-4 w-4" />
-                </Button>
-                <span className="ml-2 text-xs text-muted-foreground">
-                  Page {page} of {totalPages} · {totalCount} listings
-                </span>
-              </nav>
-            )}
-          </>
-        )}
-      </section>
+        {/* Three simple steps */}
+        <section id="how-it-works" className="scroll-mt-24 mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:py-16">
+          <div className="mb-10 text-center"><p className="mb-2 text-xs font-bold uppercase tracking-[.2em] text-amber-600">A straightforward process</p><h2 className="text-2xl font-bold tracking-tight sm:text-3xl">How UniStay Works</h2></div>
+          <div className="grid gap-8 md:grid-cols-3">
+            {[{ n: "01", icon: Search, title: "Explore", text: "Browse accommodation around your selected campus." }, { n: "02", icon: SlidersHorizontal, title: "Compare", text: "Review photos, prices, amenities and locations." }, { n: "03", icon: Home, title: "Find Your Space", text: "Choose a home that suits your needs and connect." }].map(({ n, icon: Icon, title, text }) => <div key={n} className="relative flex flex-col items-center text-center"><span className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-50 text-slate-900"><Icon className="h-6 w-6" /></span><span className="mb-2 text-[11px] font-bold tracking-widest text-amber-600">STEP {n}</span><h3 className="font-semibold">{title}</h3><p className="mt-2 max-w-xs text-sm leading-6 text-slate-500">{text}</p></div>)}
+          </div>
+        </section>
+
+        {/* Landlord callout */}
+        <section className="mx-auto max-w-7xl px-4 pb-14 sm:px-6 lg:pb-16">
+          <div className="relative overflow-hidden rounded-3xl bg-slate-900 px-6 py-9 text-white sm:px-10 lg:flex lg:items-center lg:justify-between lg:px-14">
+            <div className="pointer-events-none absolute -right-16 -top-24 h-72 w-72 rounded-full border-[35px] border-white/5" />
+            <div className="relative max-w-2xl"><p className="mb-2 text-xs font-bold uppercase tracking-[.2em] text-amber-400">For property owners</p><h2 className="text-2xl font-bold tracking-tight sm:text-3xl">Own rental property near campus?</h2><p className="mt-3 text-sm leading-6 text-slate-300 sm:text-base">Reach students actively searching for accommodation around Maseno University.</p></div>
+            <Button asChild className="relative mt-6 h-12 rounded-full bg-amber-500 px-7 font-semibold text-slate-950 hover:bg-amber-400 lg:mt-0"><Link to="/auth?mode=signup&role=landlord">List Your Property <ArrowRight className="ml-2 h-4 w-4" /></Link></Button>
+          </div>
+        </section>
       </main>
-
-
       <Footer />
     </div>
   );

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import { supabase } from "@/integrations/supabase/client";
@@ -19,9 +19,6 @@ import { BookingRequestModal } from "@/components/BookingRequestModal";
 import { FavoriteButton } from "@/components/FavoriteButton";
 import { WaitingListButton } from "@/components/WaitingListButton";
 import { pushRecentlyViewed, pushContactedLandlord } from "@/lib/localTracking";
-import { PremiumBanner } from "@/components/PremiumBanner";
-import { usePremium } from "@/hooks/usePremium";
-import { PremiumGate } from "@/components/PremiumGate";
 import {
   requestReservation,
   cancelReservation,
@@ -35,10 +32,6 @@ type Hostel = Database["public"]["Tables"]["hostels"]["Row"];
 const HostelDetail = () => {
   const { id } = useParams();
   const { user, role } = useAuth();
-  const { isPremium, loading: premiumLoading, freePreviewHostelId, refresh: refreshPremium } = usePremium();
-  const [previewDenied, setPreviewDenied] = useState(false);
-  const isFreePreview = !isPremium && role === "student" && freePreviewHostelId === id;
-  const locked = !premiumLoading && role !== "landlord" && role !== "admin" && !isPremium && (previewDenied || !user);
   const [h, setH] = useState<Hostel | null>(null);
   const [booking, setBooking] = useState<any | null>(null);
   const [waitingCount, setWaitingCount] = useState(0);
@@ -83,55 +76,22 @@ const HostelDetail = () => {
     setWaitingCount(count ?? 0);
   }, [id]);
 
-  const claimedForRef = useRef<string | null>(null);
-
   useEffect(() => {
     if (!id) return;
-    if (premiumLoading) return;
     let cancelled = false;
     (async () => {
       setLoading(true);
-      setPreviewDenied(false);
-      const { data: { session } } = await supabase.auth.getSession();
-      let canReadFull = !!session && (role === "landlord" || role === "admin" || isPremium);
-
-      // Free student: try to claim (or re-use) the single free preview — once per hostel id.
-      if (!canReadFull && session && role === "student") {
-        if (claimedForRef.current !== id) {
-          claimedForRef.current = id;
-          const { data: allowed, error } = await (supabase as any).rpc("claim_free_preview", { _hostel_id: id });
-          if (!error && allowed === true) {
-            canReadFull = true;
-            // Fire and forget — don't await, so we don't retrigger this effect via premiumLoading.
-            refreshPremium();
-          } else {
-            setPreviewDenied(true);
-          }
-        } else {
-          // Already attempted this hostel in this mount; use current known state.
-          canReadFull = freePreviewHostelId === id;
-          if (!canReadFull) setPreviewDenied(true);
-        }
-      } else if (!canReadFull) {
-        // Signed-out guest — always show the paywall/sign-up prompt.
-        setPreviewDenied(true);
-      }
-
-      if (cancelled) return;
-      if (canReadFull) {
-        const { data } = await supabase.from("hostels").select("*").eq("id", id).maybeSingle();
-        if (!cancelled) setH(data as Hostel | null);
-      } else {
-        const { data } = await (supabase as any).from("hostels_teaser").select("*").eq("id", id).maybeSingle();
-        if (!cancelled) setH(data ? ({ ...data, whatsapp: null } as any) : null);
-      }
+      // Publicly approved listings are fully viewable without an account.
+      // Actions such as reserving or contacting a landlord can still request sign-in.
+      const { data } = await (supabase as any).from("hostels_public").select("*").eq("id", id).maybeSingle();
+      if (!cancelled) setH(data as Hostel | null);
       if (cancelled) return;
       setLoading(false);
       loadBooking();
       loadWaitingCount();
     })();
     return () => { cancelled = true; };
-  }, [id, role, isPremium, premiumLoading, loadBooking, loadWaitingCount]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [id, loadBooking, loadWaitingCount]); // eslint-disable-line react-hooks/exhaustive-deps
 
 
   useEffect(() => {
@@ -193,22 +153,13 @@ const HostelDetail = () => {
 
   const total = Number(h.rent) + Number(h.deposit ?? 0);
 
-  if (locked) {
-    return (
-      <div className="min-h-screen bg-background">
-        <Header />
-        <PremiumGate guest={!user} />
-      </div>
-    );
-  }
-
   const isFull = !!(h as any).is_full || h.status === "booked";
   const isReserved = h.status === "reserved";
   const myBookingIsMine = booking && ["pending", "active"].includes(booking.status);
   const someoneElseReserved = isReserved && !myBookingIsMine;
   const contactOnly = (h as any).booking_mode === "contact_only";
 
-  // Reservation action block for premium students.
+  // Reservation and landlord-contact actions require an authenticated student account.
   const renderReservationBlock = () => {
     if (isFull) return <Button disabled className="w-full">Not Available</Button>;
 
@@ -311,14 +262,6 @@ const HostelDetail = () => {
       <Header />
       <main className="container max-w-5xl py-6">
         <Button asChild variant="ghost" size="sm" className="mb-4"><Link to="/"><ArrowLeft className="mr-1 h-4 w-4" />Back</Link></Button>
-        <PremiumBanner />
-        {isFreePreview && (
-          <div className="mb-4 rounded-2xl border border-success/40 bg-success/10 px-4 py-3 text-sm font-medium text-success-foreground shadow-card">
-            🎁 Your free preview — every other listing needs UniStay+ Premium to view.
-          </div>
-        )}
-
-
         {isFull && (
           <div className="mb-4 rounded-2xl bg-destructive px-4 py-3 text-center text-sm font-bold text-destructive-foreground shadow-card">
             This hostel is currently full — check back later
