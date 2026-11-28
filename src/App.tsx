@@ -1,11 +1,10 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { RequireAuth } from "@/components/RequireAuth";
-import { useAuth } from "@/contexts/AuthContext";
 import Index from "./pages/Index";
 import Auth from "./pages/Auth";
 import HostelDetail from "./pages/HostelDetail";
@@ -20,20 +19,6 @@ import OAuthConsent from "./pages/OAuthConsent";
 
 const queryClient = new QueryClient();
 
-const StudentOnlyPublic = ({ children }: { children: JSX.Element }) => {
-  const { user, role, loading } = useAuth();
-  const location = useLocation();
-  if (loading) return <div className="flex min-h-screen items-center justify-center text-muted-foreground">Loading…</div>;
-  if (!user) {
-    const next = encodeURIComponent(location.pathname + location.search);
-    return <Navigate to={`/auth?redirect=houses&next=${next}`} replace />;
-  }
-  if (role === "landlord") return <Navigate to="/landlord/dashboard" replace />;
-  if (role === "agent") return <Navigate to="/agent" replace />;
-  if (role === "admin") return <Navigate to="/admin/dashboard" replace />;
-  return children;
-};
-
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>
@@ -42,11 +27,11 @@ const App = () => (
       <BrowserRouter>
         <AuthProvider>
           <Routes>
-            <Route path="/" element={<StudentOnlyPublic><Index /></StudentOnlyPublic>} />
+            <Route path="/" element={<Index />} />
             <Route path="/auth" element={<Auth />} />
             <Route path="/.lovable/oauth/consent" element={<OAuthConsent />} />
-            <Route path="/hostels/:id" element={<StudentOnlyPublic><HostelDetail /></StudentOnlyPublic>} />
-            <Route path="/roommates" element={<StudentOnlyPublic><Roommates /></StudentOnlyPublic>} />
+            <Route path="/hostels/:id" element={<HostelDetail />} />
+            <Route path="/roommates" element={<RequireAuth role="student"><Roommates /></RequireAuth>} />
             <Route path="/student" element={<RequireAuth role="student"><StudentDashboard /></RequireAuth>} />
             <Route path="/student/dashboard" element={<RequireAuth role="student"><StudentDashboard /></RequireAuth>} />
             <Route path="/student/favorites" element={<RequireAuth role="student"><Favorites /></RequireAuth>} />
