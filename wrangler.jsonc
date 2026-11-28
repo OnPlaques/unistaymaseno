@@ -1,0 +1,16 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "unistaymasen0",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./dist",
+    // Single-page app: any path that isn't a real file serves index.html,
+    // so refreshing /auth, /hostel/... etc. no longer returns a 404.
+    "not_found_handling": "single-page-application"
+  },
+  // Keep the workers.dev address until unistaymaseno.com is attached to this worker.
+  "workers_dev": true,
+  "preview_urls": false,
+  // Required by `wrangler preview`, which Cloudflare runs for non-production branch builds.
+  "previews": {}
+}
