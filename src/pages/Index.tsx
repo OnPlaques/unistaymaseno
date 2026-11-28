@@ -108,12 +108,20 @@ const Index = () => {
       <Header />
 
       <main>
-        {/* Hero image supplied for UniStay. Its headline is already part of the artwork. */}
+        {/* Hero photo is text-free; the headline below is real, responsive page text. */}
         <section className="relative isolate bg-slate-950">
           <div className="relative mx-auto max-w-[1600px]">
-            <img src={heroImg} alt="A bright, comfortable student bedroom and study space" fetchPriority="high" className="h-[390px] w-full object-cover object-left-top sm:object-center sm:object-top sm:h-[460px] lg:h-[540px]" />
+            <img src={heroImg} alt="A bright, comfortable student bedroom and study space" fetchPriority="high" className="h-[390px] w-full object-cover object-[30%_center] sm:object-center sm:h-[460px] lg:h-[540px]" />
             <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-white/5 via-transparent to-slate-950/25" />
             <div className="absolute bottom-0 left-0 right-0 h-16 bg-gradient-to-t from-slate-950/20 to-transparent" />
+            <div className="absolute inset-x-0 top-0 mx-auto flex h-[65%] max-w-6xl flex-col justify-center px-5 sm:px-8 lg:h-[70%]">
+              <h1 className="max-w-[16ch] text-4xl font-extrabold leading-[1.05] tracking-tight text-[#0b1f4d] sm:max-w-[20ch] sm:text-5xl lg:text-6xl">
+                Find Your <span className="block text-[#0a1a6b]">Perfect Space</span>
+              </h1>
+              <p className="mt-3 max-w-[26ch] text-sm font-medium leading-snug text-slate-700 sm:max-w-md sm:text-lg lg:text-xl">
+                Hostels, rooms &amp; roommates for Maseno University students
+              </p>
+            </div>
           </div>
           <div className="relative z-10 mx-auto -mt-2 max-w-6xl px-4 pb-8 sm:px-6 lg:-mt-12 lg:pb-12">
             <Card className="border border-slate-200/80 bg-white p-4 shadow-[0_18px_55px_rgba(15,23,42,0.16)] sm:p-5">
