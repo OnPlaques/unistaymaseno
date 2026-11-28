@@ -10,5 +10,7 @@
   },
   // Keep the workers.dev address until unistaymaseno.com is attached to this worker.
   "workers_dev": true,
-  "preview_urls": false
+  "preview_urls": false,
+  // Required by `wrangler preview`, which Cloudflare runs for non-production branch builds.
+  "previews": {}
 }
