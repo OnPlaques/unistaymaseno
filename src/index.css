@@ -1,4 +1,12 @@
-@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap');
+/* Metric-matched stand-in for Manrope, so text does not jump when the web font swaps in. */
+@font-face {
+  font-family: "Manrope Fallback";
+  src: local("Arial"), local("Helvetica Neue"), local("Liberation Sans");
+  size-adjust: 102%;
+  ascent-override: 104.5%;
+  descent-override: 29.4%;
+  line-gap-override: 0%;
+}
 
 @tailwind base;
 @tailwind components;
@@ -78,8 +86,8 @@
 
 @layer base {
   * { @apply border-border; }
-  html { font-family: 'Manrope', system-ui, sans-serif; }
-  body { @apply bg-background text-foreground antialiased; font-family: 'Manrope', system-ui, sans-serif; }
+  html { font-family: 'Manrope', 'Manrope Fallback', system-ui, sans-serif; }
+  body { @apply bg-background text-foreground antialiased; font-family: 'Manrope', 'Manrope Fallback', system-ui, sans-serif; }
   h1, h2, h3, h4 { @apply font-bold tracking-tight; }
 }
 
@@ -93,3 +101,44 @@
   .shadow-glow { box-shadow: var(--shadow-glow); }
   .transition-base { transition: var(--transition-base); }
 }
+
+
+/* ---------- Smoothness & native-app feel ---------- */
+@layer base {
+  /* Keep the scrollbar's space reserved so menus/modals opening never shift the page sideways. */
+  html { scrollbar-gutter: stable; scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+  body { overflow-x: clip; }
+  * { -webkit-tap-highlight-color: transparent; }
+
+  /* No 300ms tap delay / double-tap zoom on interactive elements. */
+  a, button, [role="button"], [role="tab"], [role="menuitem"], input, select, textarea, label, summary {
+    touch-action: manipulation;
+  }
+
+  /* Instant press feedback: transform only, so it never triggers layout. */
+  button:not(:disabled), [role="tab"], [role="button"] {
+    transition-property: transform, opacity, background-color, border-color, color, box-shadow;
+    transition-duration: 150ms;
+    transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  button:not(:disabled):active, [role="tab"]:active, [role="button"]:active {
+    transform: scale(0.97);
+  }
+
+  /* The scrollbar gutter is already reserved above, so cancel the scroll-lock library's extra compensation. */
+  html body[data-scroll-locked] { margin-right: 0 !important; padding-right: 0 !important; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Page area sits between the persistent header and footer. */
+.layout-page { display: flex; flex-direction: column; flex: 1 1 auto; }
+.layout-page > * { flex: 1 1 auto; min-height: 0 !important; }

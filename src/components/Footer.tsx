@@ -17,34 +17,34 @@ export const Footer = () => (
         </Link>
         <p className="mt-5 max-w-xs text-sm leading-6 text-slate-400">A simpler way for Maseno University students to discover accommodation and plan their next move.</p>
         <div className="mt-5 flex items-center gap-2">
-          <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" aria-label="UniStay on Instagram" className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 text-slate-300 transition hover:border-amber-400 hover:text-amber-400"><Instagram className="h-4 w-4" /></a>
-          <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" aria-label="Contact UniStay on WhatsApp" className="flex h-9 w-9 items-center justify-center rounded-full border border-white/15 text-slate-300 transition hover:border-amber-400 hover:text-amber-400"><MessageCircle className="h-4 w-4" /></a>
+          <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" aria-label="UniStay on Instagram" className="flex h-9 w-9 items-center justify-center [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11 rounded-full border border-white/15 text-slate-300 transition hover:border-amber-400 hover:text-amber-400"><Instagram className="h-4 w-4" /></a>
+          <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" aria-label="Contact UniStay on WhatsApp" className="flex h-9 w-9 items-center justify-center [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11 rounded-full border border-white/15 text-slate-300 transition hover:border-amber-400 hover:text-amber-400"><MessageCircle className="h-4 w-4" /></a>
         </div>
       </div>
       <div>
         <h3 className="text-sm font-semibold">Explore</h3>
         <ul className="mt-4 space-y-3 text-sm text-slate-400">
-          <li><Link className="transition hover:text-white" to="/">Home</Link></li>
-          <li><Link className="transition hover:text-white" to="/#accommodation">Find Houses</Link></li>
-          <li><Link className="transition hover:text-white" to="/roommates">Roommates</Link></li>
-          <li><Link className="transition hover:text-white" to="/#how-it-works">How It Works</Link></li>
+          <li><Link className="inline-flex [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:items-center transition hover:text-white" to="/">Home</Link></li>
+          <li><Link className="inline-flex [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:items-center transition hover:text-white" to="/#accommodation">Find Houses</Link></li>
+          <li><Link className="inline-flex [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:items-center transition hover:text-white" to="/roommates">Roommates</Link></li>
+          <li><Link className="inline-flex [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:items-center transition hover:text-white" to="/#how-it-works">How It Works</Link></li>
         </ul>
       </div>
       <div>
         <h3 className="text-sm font-semibold">For the community</h3>
         <ul className="mt-4 space-y-3 text-sm text-slate-400">
-          <li><Link className="transition hover:text-white" to="/auth?mode=signup&role=landlord">List Your Property</Link></li>
-          <li><Link className="transition hover:text-white" to="/auth">Sign In</Link></li>
-          <li><a className="transition hover:text-white" href={`mailto:${EMAIL}`}>Contact Us</a></li>
+          <li><Link className="inline-flex [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:items-center transition hover:text-white" to="/auth?mode=signup&role=landlord">List Your Property</Link></li>
+          <li><Link className="inline-flex [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:items-center transition hover:text-white" to="/auth">Sign In</Link></li>
+          <li><a className="inline-flex [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:items-center transition hover:text-white" href={`mailto:${EMAIL}`}>Contact Us</a></li>
         </ul>
       </div>
       <div>
         <h3 className="text-sm font-semibold">Get in touch</h3>
         <ul className="mt-4 space-y-4 text-sm text-slate-400">
           <li className="flex items-center gap-3"><MapPin className="h-4 w-4 shrink-0 text-amber-400" />Maseno, Kenya</li>
-          <li><a href={`tel:${PHONE_TEL}`} className="flex items-center gap-3 transition hover:text-white"><Phone className="h-4 w-4 shrink-0 text-amber-400" />{PHONE_DISPLAY}</a></li>
-          <li><a href={`mailto:${EMAIL}`} className="flex items-center gap-3 transition hover:text-white"><Mail className="h-4 w-4 shrink-0 text-amber-400" />{EMAIL}</a></li>
-          <li><a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-semibold text-amber-400 transition hover:text-amber-300">Chat with us <ArrowUpRight className="h-4 w-4" /></a></li>
+          <li><a href={`tel:${PHONE_TEL}`} className="flex min-h-6 items-center gap-3 transition hover:text-white [@media(pointer:coarse)]:min-h-11"><Phone className="h-4 w-4 shrink-0 text-amber-400" />{PHONE_DISPLAY}</a></li>
+          <li><a href={`mailto:${EMAIL}`} className="flex min-h-6 items-center gap-3 transition hover:text-white [@media(pointer:coarse)]:min-h-11"><Mail className="h-4 w-4 shrink-0 text-amber-400" />{EMAIL}</a></li>
+          <li><a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-semibold [@media(pointer:coarse)]:min-h-11 text-amber-400 transition hover:text-amber-300">Chat with us <ArrowUpRight className="h-4 w-4" /></a></li>
         </ul>
       </div>
     </div>

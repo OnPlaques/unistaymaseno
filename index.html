@@ -3,7 +3,23 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="icon" href="/favicon.png" type="image/png" />
+    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32" />
+    <link rel="apple-touch-icon" href="/favicon-192.png" />
+    <meta name="theme-color" content="#ffffff" />
+
+    <!-- Fonts: connect early, load without blocking first paint (font-display: swap) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'" />
+    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" /></noscript>
+    <script>
+      // The landing page hero is the largest paint on "/": start fetching it before the app boots.
+      if (location.pathname === "/") {
+        var l = document.createElement("link");
+        l.rel = "preload"; l.as = "image"; l.href = "/unistay-hero.webp"; l.setAttribute("fetchpriority", "high");
+        document.head.appendChild(l);
+      }
+    </script>
     <title>UNISTAY Maseno | Student Hostels, Bedsitters & Roommate Finder</title>
     <meta name="description" content="Find verified hostels, bedsitters, rentals and trusted roommates around Maseno University. UNISTAY helps students find affordable accommodation quickly and safely." />
     <meta name="author" content="UNISTAY Maseno" />

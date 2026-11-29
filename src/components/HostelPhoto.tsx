@@ -37,6 +37,14 @@ export function getHostelPhotoUrl(src?: string | null): string | null {
   return data.publicUrl;
 }
 
+// Signed URLs are cached for 50 minutes so remounting a card never re-signs (no flash, no extra requests).
+const signedCache = new Map<string, { url: string; at: number }>();
+const SIGN_TTL = 50 * 60 * 1000;
+const cachedSigned = (key: string) => {
+  const c = signedCache.get(key);
+  return c && Date.now() - c.at < SIGN_TTL ? c.url : null;
+};
+
 interface Props extends React.ImgHTMLAttributes<HTMLImageElement> {
   src?: string | null;
 }
@@ -45,7 +53,7 @@ export function HostelPhoto({ src, alt = "", loading = "lazy", decoding = "async
   const [url, setUrl] = useState<string | null>(() => {
     if (!src) return null;
     const { bucket, path } = resolveSource(src);
-    if (bucket === "hostel-media") return null;
+    if (bucket === "hostel-media") return cachedSigned(`${bucket}/${path}`);
     return supabase.storage.from(bucket).getPublicUrl(path).data.publicUrl;
   });
 
@@ -57,8 +65,12 @@ export function HostelPhoto({ src, alt = "", loading = "lazy", decoding = "async
       setUrl(supabase.storage.from(bucket).getPublicUrl(path).data.publicUrl);
       return;
     }
-    // Private bucket — sign for 1 hour
+    // Private bucket — sign for 1 hour (cached)
+    const key = `${bucket}/${path}`;
+    const hit = cachedSigned(key);
+    if (hit) { setUrl(hit); return; }
     supabase.storage.from(bucket).createSignedUrl(path, 60 * 60).then(({ data }) => {
+      if (data?.signedUrl) signedCache.set(key, { url: data.signedUrl, at: Date.now() });
       if (!cancelled) setUrl(data?.signedUrl ?? null);
     });
     return () => { cancelled = true; };

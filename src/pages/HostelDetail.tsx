@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { hostelQuery } from "@/lib/hostelQueries";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useParams, Link } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-import { Header } from "@/components/Header";
-import { Footer } from "@/components/Footer";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -14,7 +15,9 @@ import { campusLabel, formatKES } from "@/lib/unistay";
 import type { Database } from "@/integrations/supabase/types";
 import { MapPin, ShieldCheck, ArrowLeft, Check, Phone, Clock, Users, XCircle } from "lucide-react";
 import { HostelPhoto } from "@/components/HostelPhoto";
-import { HostelReviews } from "@/components/HostelReviews";
+import { lazyNamed } from "@/lib/lazy";
+
+const HostelReviews = lazyNamed(() => import("@/components/HostelReviews"), "HostelReviews");
 import { BookingRequestModal } from "@/components/BookingRequestModal";
 import { FavoriteButton } from "@/components/FavoriteButton";
 import { WaitingListButton } from "@/components/WaitingListButton";
@@ -32,13 +35,16 @@ type Hostel = Database["public"]["Tables"]["hostels"]["Row"];
 const HostelDetail = () => {
   const { id } = useParams();
   const { user, role } = useAuth();
-  const [h, setH] = useState<Hostel | null>(null);
+  const queryClient = useQueryClient();
+  // Cached per listing: revisiting a hostel (or arriving from a prefetched card) shows it instantly.
+  const { data: hostelData, isLoading: loading } = useQuery({ ...hostelQuery(id ?? ""), enabled: !!id });
+  const h = (hostelData ?? null) as Hostel | null;
+  const setH = (next: Hostel | null) => queryClient.setQueryData(["hostel", id], next);
   const [booking, setBooking] = useState<any | null>(null);
   const [waitingCount, setWaitingCount] = useState(0);
   const [modalOpen, setModalOpen] = useState(false);
   const [contacted, setContacted] = useState(false);
   const [active, setActive] = useState(0);
-  const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
   const [cancelReason, setCancelReason] = useState("");
@@ -78,21 +84,9 @@ const HostelDetail = () => {
 
   useEffect(() => {
     if (!id) return;
-    let cancelled = false;
-    (async () => {
-      setLoading(true);
-      // Publicly approved listings are fully viewable without an account.
-      // Actions such as reserving or contacting a landlord can still request sign-in.
-      const { data } = await (supabase as any).from("hostels_public").select("*").eq("id", id).maybeSingle();
-      if (!cancelled) setH(data as Hostel | null);
-      if (cancelled) return;
-      setLoading(false);
-      loadBooking();
-      loadWaitingCount();
-    })();
-    return () => { cancelled = true; };
-  }, [id, loadBooking, loadWaitingCount]); // eslint-disable-line react-hooks/exhaustive-deps
-
+    loadBooking();
+    loadWaitingCount();
+  }, [id, loadBooking, loadWaitingCount]);
 
   useEffect(() => {
     if (!h) return;
@@ -135,15 +129,19 @@ const HostelDetail = () => {
   };
 
   if (loading) return (
-    <div className="min-h-screen bg-background">
-      <Header />
-      <div className="container py-20 text-center text-muted-foreground">Loading…</div>
+    <div className="container grid gap-8 py-8 lg:grid-cols-[2fr_1fr]" aria-busy="true" aria-label="Loading">
+      <div className="space-y-4">
+        <Skeleton className="aspect-[16/10] w-full rounded-2xl" />
+        <Skeleton className="h-8 w-2/3" />
+        <Skeleton className="h-4 w-1/3" />
+        <Skeleton className="h-32 w-full" />
+      </div>
+      <Skeleton className="h-72 w-full rounded-2xl" />
     </div>
   );
 
   if (!h) return (
     <div className="min-h-screen bg-background">
-      <Header />
       <div className="container py-20 text-center">
         <p className="mb-4 text-muted-foreground">Hostel not found or no longer available.</p>
         <Button asChild variant="outline"><Link to="/"><ArrowLeft className="mr-1 h-4 w-4" />Back to listings</Link></Button>
@@ -259,7 +257,6 @@ const HostelDetail = () => {
         <meta property="og:url" content={`https://unistaymaseno.com/hostels/${h.id}`} />
         {h.photos?.[0] && <meta property="og:image" content={h.photos[0]} />}
       </Helmet>
-      <Header />
       <main className="container max-w-5xl py-6">
         <Button asChild variant="ghost" size="sm" className="mb-4"><Link to="/"><ArrowLeft className="mr-1 h-4 w-4" />Back</Link></Button>
         {isFull && (
@@ -354,7 +351,7 @@ const HostelDetail = () => {
           </div>
         </div>
 
-        <HostelReviews hostelId={h.id} />
+        <Suspense fallback={<Skeleton className="h-40 w-full rounded-xl" />}><HostelReviews hostelId={h.id} /></Suspense>
       </main>
 
       {user && (
@@ -390,7 +387,6 @@ const HostelDetail = () => {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-      <Footer />
     </div>
   );
 };

@@ -1,9 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
-import { Header } from "@/components/Header";
-import { Footer } from "@/components/Footer";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -18,7 +16,9 @@ import {
 import { campusLabel, formatKES } from "@/lib/unistay";
 import type { Database } from "@/integrations/supabase/types";
 import { HostelPhoto } from "@/components/HostelPhoto";
-import { LandlordOnboarding } from "@/components/LandlordOnboarding";
+import { lazyNamed } from "@/lib/lazy";
+
+const LandlordOnboarding = lazyNamed(() => import("@/components/LandlordOnboarding"), "LandlordOnboarding");
 import {
   landlordConfirmReservation, landlordDeclineReservation, landlordMarkMovedIn,
   formatCountdown,
@@ -117,7 +117,6 @@ const LandlordDashboard = () => {
   if (profile?.banned) {
     return (
       <div className="min-h-screen bg-background">
-        <Header />
         <div className="container py-20 text-center">
           <ShieldAlert className="mx-auto mb-3 h-10 w-10 text-destructive" />
           <h1 className="text-2xl font-bold">Account suspended</h1>
@@ -138,17 +137,16 @@ const LandlordDashboard = () => {
     </Button>
   );
 
-  const navClass = "flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium hover:bg-muted";
+  const navClass = "flex shrink-0 items-center [@media(pointer:coarse)]:min-h-11 gap-2 rounded-lg px-3 py-2 text-sm font-medium hover:bg-muted";
 
   return (
     <div className="min-h-screen bg-background">
-      <Header />
-      {onboardOpen && <LandlordOnboarding onDone={() => { setOnboardOpen(false); load(); }} />}
+      {onboardOpen && <Suspense fallback={null}><LandlordOnboarding onDone={() => { setOnboardOpen(false); load(); }} /></Suspense>}
       <EditListingDialog hostel={editing} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); load(); }} />
 
       <div id="top" className="container grid gap-6 py-8 md:grid-cols-[220px_1fr]">
         {/* Menu: sidebar on desktop, scrollable row on phones */}
-        <aside>
+        <aside className="min-w-0">
           <Card className="top-20 flex gap-1 overflow-x-auto p-2 md:sticky md:flex-col md:overflow-visible">
             <a href="#top" className={`${navClass} bg-secondary font-bold text-primary`}><LayoutGrid className="h-4 w-4" />Overview</a>
             <a href="#properties" className={navClass}><Home className="h-4 w-4" />My properties</a>
@@ -393,7 +391,6 @@ const LandlordDashboard = () => {
         </div>
       </div>
 
-      <Footer />
     </div>
   );
 };

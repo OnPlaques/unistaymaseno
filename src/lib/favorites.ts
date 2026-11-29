@@ -8,8 +8,12 @@ import { toast } from "sonner";
 type Listener = (ids: Set<string>) => void;
 const listeners = new Set<Listener>();
 let cache: Set<string> | null = null;
+let cacheUser: string | null = null;
+let cacheAt = 0;
+const FRESH_MS = 60_000;
+const inflight = new Map<string, Promise<Set<string>>>();
 
-const emit = (ids: Set<string>) => { cache = ids; listeners.forEach(l => l(new Set(ids))); };
+const emit = (ids: Set<string>) => { cache = ids; cacheAt = Date.now(); listeners.forEach(l => l(new Set(ids))); };
 
 const loadIds = async (userId: string) => {
   const { data, error } = await (supabase as any)
@@ -20,28 +24,49 @@ const loadIds = async (userId: string) => {
   return new Set<string>((data ?? []).map((r: any) => r.hostel_id as string));
 };
 
+// Every card on a page mounts this hook; they now share one request instead of one each.
+const fetchIds = (userId: string) => {
+  let p = inflight.get(userId);
+  if (!p) {
+    p = loadIds(userId).finally(() => inflight.delete(userId));
+    inflight.set(userId, p);
+  }
+  return p;
+};
+
 export const useFavorites = () => {
   const { user, role } = useAuth();
-  const [ids, setIds] = useState<Set<string>>(cache ?? new Set());
-  const [loading, setLoading] = useState(!cache);
+  const [ids, setIds] = useState<Set<string>>(() => (cache && cacheUser === user?.id ? cache : new Set()));
+  const [loading, setLoading] = useState(() => !(cache && cacheUser === user?.id));
 
   useEffect(() => {
     if (!user || role !== "student") {
       cache = new Set();
+      cacheUser = null;
       setIds(new Set());
       setLoading(false);
       return;
     }
     let cancelled = false;
-    setLoading(true);
-    loadIds(user.id).then(s => {
+    const listener: Listener = (next) => setIds(next);
+    listeners.add(listener);
+
+    if (cache && cacheUser === user.id) {
+      // Show what we already have instantly; refresh quietly only if it has gone stale.
+      setIds(cache);
+      setLoading(false);
+      if (Date.now() - cacheAt < FRESH_MS) return () => { cancelled = true; listeners.delete(listener); };
+    } else {
+      setLoading(true);
+    }
+    fetchIds(user.id).then(s => {
       if (cancelled) return;
       cache = s;
+      cacheUser = user.id;
+      cacheAt = Date.now();
       setIds(s);
       setLoading(false);
     });
-    const listener: Listener = (next) => setIds(next);
-    listeners.add(listener);
     return () => { cancelled = true; listeners.delete(listener); };
   }, [user?.id, role]);
 

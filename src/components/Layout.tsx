@@ -1,0 +1,32 @@
+import { Suspense } from "react";
+import { Outlet, useLocation } from "react-router-dom";
+import { Header } from "@/components/Header";
+import { Footer } from "@/components/Footer";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { DelayedFallback } from "@/components/DelayedFallback";
+
+const isDashboard = (path: string) => /^\/(student\/dashboard|student$|landlord|admin|agent)/.test(path);
+
+/**
+ * Persistent shell: the header and footer stay mounted while pages change, so the top of the screen
+ * never blinks. Only the page area suspends or shows an error, and an error in one page never
+ * takes the header down or blanks the whole app.
+ */
+export const Layout = ({ chrome = true }: { chrome?: boolean }) => {
+  const { pathname } = useLocation();
+  const page = (
+    <ErrorBoundary resetKey={pathname} inline>
+      <Suspense fallback={<DelayedFallback variant={isDashboard(pathname) ? "dashboard" : "cards"} />}>
+        <Outlet />
+      </Suspense>
+    </ErrorBoundary>
+  );
+  if (!chrome) return page;
+  return (
+    <div className="flex min-h-screen flex-col">
+      <Header />
+      <div className="layout-page">{page}</div>
+      <Footer />
+    </div>
+  );
+};

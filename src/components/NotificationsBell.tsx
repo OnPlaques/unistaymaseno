@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bell } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -14,42 +15,48 @@ type Notification = {
   created_at: string;
 };
 
+const fetchNotifications = async (userId: string): Promise<Notification[]> => {
+  const { data } = await (supabase as any)
+    .from("notifications")
+    .select("*")
+    .eq("user_id", userId)
+    .order("created_at", { ascending: false })
+    .limit(20);
+  return (data as Notification[]) ?? [];
+};
+
 export const NotificationsBell = () => {
   const { user } = useAuth();
-  const [items, setItems] = useState<Notification[]>([]);
+  const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
-  // Header renders this bell more than once (desktop + mobile). Realtime channels are keyed by
-  // name, so each instance needs its own, or the second `.on()` after `.subscribe()` throws.
-  const instanceId = useRef(Math.random().toString(36).slice(2, 10));
+  const key = ["notifications", user?.id] as const;
 
-  const load = async () => {
-    if (!user) return;
-    const { data } = await (supabase as any)
-      .from("notifications")
-      .select("*")
-      .eq("user_id", user.id)
-      .order("created_at", { ascending: false })
-      .limit(20);
-    setItems((data as Notification[]) ?? []);
-  };
+  // Cached: opening the popover shows data instantly, and it refreshes quietly in the background.
+  const { data: items = [] } = useQuery({
+    queryKey: key,
+    queryFn: () => fetchNotifications(user!.id),
+    enabled: !!user,
+    staleTime: 30_000,
+  });
 
+  // Live updates just refresh the cache; no component re-fetches on its own.
   useEffect(() => {
     if (!user) return;
-    load();
     const ch = supabase
-      .channel(`notif-${user.id}-${instanceId.current}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "notifications", filter: `user_id=eq.${user.id}` }, () => load())
+      .channel(`notif-${user.id}-${Math.random().toString(36).slice(2, 8)}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "notifications", filter: `user_id=eq.${user.id}` },
+        () => queryClient.invalidateQueries({ queryKey: ["notifications", user.id] }))
       .subscribe();
     return () => { supabase.removeChannel(ch); };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user?.id]);
+  }, [user?.id, queryClient]);
 
-  const unread = items.filter(n => !n.read).length;
+  const unread = useMemo(() => items.filter(n => !n.read).length, [items]);
 
   const markAllRead = async () => {
     if (!user) return;
+    // Optimistic: the badge clears immediately.
+    queryClient.setQueryData<Notification[]>(key, (old) => (old ?? []).map(n => ({ ...n, read: true })));
     await (supabase as any).from("notifications").update({ read: true }).eq("user_id", user.id).eq("read", false);
-    load();
   };
 
   if (!user) return null;

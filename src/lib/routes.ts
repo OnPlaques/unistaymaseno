@@ -1,0 +1,54 @@
+import { lazy } from "react";
+
+// One loader per page. The same function feeds React.lazy and route prefetching, so a prefetched
+// page is already in cache by the time the user taps its link.
+export const loaders = {
+  Index: () => import("@/pages/Index"),
+  Auth: () => import("@/pages/Auth"),
+  HostelDetail: () => import("@/pages/HostelDetail"),
+  Roommates: () => import("@/pages/Roommates"),
+  StudentDashboard: () => import("@/pages/StudentDashboard"),
+  Favorites: () => import("@/pages/Favorites"),
+  LandlordDashboard: () => import("@/pages/LandlordDashboard"),
+  AdminDashboard: () => import("@/pages/AdminDashboard"),
+  AgentDashboard: () => import("@/pages/AgentDashboard"),
+  NotFound: () => import("@/pages/NotFound"),
+  OAuthConsent: () => import("@/pages/OAuthConsent"),
+} as const;
+
+export const pages = {
+  Index: lazy(loaders.Index),
+  Auth: lazy(loaders.Auth),
+  HostelDetail: lazy(loaders.HostelDetail),
+  Roommates: lazy(loaders.Roommates),
+  StudentDashboard: lazy(loaders.StudentDashboard),
+  Favorites: lazy(loaders.Favorites),
+  LandlordDashboard: lazy(loaders.LandlordDashboard),
+  AdminDashboard: lazy(loaders.AdminDashboard),
+  AgentDashboard: lazy(loaders.AgentDashboard),
+  NotFound: lazy(loaders.NotFound),
+  OAuthConsent: lazy(loaders.OAuthConsent),
+};
+
+const pathToLoader: Array<[RegExp, keyof typeof loaders]> = [
+  [/^\/$/, "Index"],
+  [/^\/auth/, "Auth"],
+  [/^\/hostels\//, "HostelDetail"],
+  [/^\/roommates/, "Roommates"],
+  [/^\/(student\/favorites|favorites)/, "Favorites"],
+  [/^\/student/, "StudentDashboard"],
+  [/^\/landlord/, "LandlordDashboard"],
+  [/^\/admin/, "AdminDashboard"],
+  [/^\/agent/, "AgentDashboard"],
+];
+
+const warmed = new Set<string>();
+
+/** Start downloading a page's code ahead of time (on hover, focus or touch-start of a link). */
+export const prefetchRoute = (to: string) => {
+  const path = to.split(/[?#]/)[0] || "/";
+  const hit = pathToLoader.find(([re]) => re.test(path));
+  if (!hit || warmed.has(hit[1])) return;
+  warmed.add(hit[1]);
+  loaders[hit[1]]().catch(() => warmed.delete(hit[1]));
+};

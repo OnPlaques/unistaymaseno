@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { Card } from "@/components/ui/card";
@@ -18,16 +18,18 @@ import {
 } from "recharts";
 import { ShieldAlert, Check, X, Eye, Download, Ban, Trash2, LogOut, MapPin, Star, Plus, Pencil } from "lucide-react";
 import { campusLabel, formatKES, nearestCampus } from "@/lib/unistay";
-import { Footer } from "@/components/Footer";
 import { downloadCSV } from "@/lib/csv";
 import { toast } from "sonner";
 import type { Database } from "@/integrations/supabase/types";
 import { HostelPhoto } from "@/components/HostelPhoto";
-import { EvidenceMap } from "@/components/EvidenceMap";
+import { lazyNamed } from "@/lib/lazy";
+import { Skeleton } from "@/components/ui/skeleton";
+
+const EvidenceMap = lazyNamed(() => import("@/components/EvidenceMap"), "EvidenceMap");
+const AdminAnalytics = lazyNamed(() => import("@/components/AdminAnalytics"), "AdminAnalytics");
+const AdminPayments = lazyNamed(() => import("@/components/AdminPayments"), "AdminPayments");
 import { AdminNotificationsBell } from "@/components/AdminNotificationsBell";
 import { AdminHostelForm, roomTypeLabel } from "@/components/AdminHostelForm";
-import { AdminAnalytics } from "@/components/AdminAnalytics";
-import { AdminPayments } from "@/components/AdminPayments";
 import { BarChart3, DollarSign, UserCog, Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
 
@@ -439,19 +441,23 @@ const AdminDashboard = () => {
           {/* Analytics */}
           {/* Payments */}
           <TabsContent value="payments" className="mt-4">
-            <AdminPayments
-              userName={(id) => users.find(u => u.id === id)?.full_name || "—"}
-              hostelTitle={(id) => hostels.find(h => h.id === id)?.title || "—"}
-            />
+            <Suspense fallback={<Skeleton className="h-96 w-full rounded-xl" />}>
+              <AdminPayments
+                userName={(id) => users.find(u => u.id === id)?.full_name || "—"}
+                hostelTitle={(id) => hostels.find(h => h.id === id)?.title || "—"}
+              />
+            </Suspense>
           </TabsContent>
 
           {/* Analytics */}
           <TabsContent value="analytics" className="mt-4">
-            <AdminAnalytics
-              hostels={hostels as any}
-              profiles={users as any}
-              userRoles={users.reduce((acc, u) => { acc[u.id] = u.roles; return acc; }, {} as Record<string, any>)}
-            />
+            <Suspense fallback={<Skeleton className="h-96 w-full rounded-xl" />}>
+              <AdminAnalytics
+                hostels={hostels as any}
+                profiles={users as any}
+                userRoles={users.reduce((acc, u) => { acc[u.id] = u.roles; return acc; }, {} as Record<string, any>)}
+              />
+            </Suspense>
           </TabsContent>
 
           {/* Reports */}
@@ -514,10 +520,12 @@ const AdminDashboard = () => {
           {evidence && (
             <div className="space-y-3">
               {evidence.profile.onboarding_lat && evidence.profile.onboarding_lng && (
-                <EvidenceMap pins={[
-                  { lat: evidence.profile.onboarding_lat, lng: evidence.profile.onboarding_lng, label: "Reported location" },
-                  ...evidence.media.filter(m => m.exif_lat && m.exif_lng).map(m => ({ lat: m.exif_lat!, lng: m.exif_lng!, label: `${m.media_type} EXIF` })),
-                ]} />
+                <Suspense fallback={<Skeleton className="h-60 w-full rounded-lg" />}>
+                  <EvidenceMap pins={[
+                    { lat: evidence.profile.onboarding_lat, lng: evidence.profile.onboarding_lng, label: "Reported location" },
+                    ...evidence.media.filter(m => m.exif_lat && m.exif_lng).map(m => ({ lat: m.exif_lat!, lng: m.exif_lng!, label: `${m.media_type} EXIF` })),
+                  ]} />
+                </Suspense>
               )}
               <div className="grid grid-cols-2 gap-2 md:grid-cols-3">
                 {evidence.media.map(m => (
@@ -560,7 +568,9 @@ const AdminDashboard = () => {
               )}
               <p className="whitespace-pre-line text-sm text-muted-foreground">{listingPreview.description}</p>
               {listingPreview.latitude && listingPreview.longitude && (
-                <EvidenceMap pins={[{ lat: listingPreview.latitude, lng: listingPreview.longitude, label: listingPreview.title }]} />
+                <Suspense fallback={<Skeleton className="h-60 w-full rounded-lg" />}>
+                  <EvidenceMap pins={[{ lat: listingPreview.latitude, lng: listingPreview.longitude, label: listingPreview.title }]} />
+                </Suspense>
               )}
             </div>
           )}
@@ -730,7 +740,6 @@ const AllHostelsTab = ({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-      <Footer />
     </div>
   );
 };
