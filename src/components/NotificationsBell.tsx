@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Bell } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -18,6 +18,9 @@ export const NotificationsBell = () => {
   const { user } = useAuth();
   const [items, setItems] = useState<Notification[]>([]);
   const [open, setOpen] = useState(false);
+  // Header renders this bell more than once (desktop + mobile). Realtime channels are keyed by
+  // name, so each instance needs its own, or the second `.on()` after `.subscribe()` throws.
+  const instanceId = useRef(Math.random().toString(36).slice(2, 10));
 
   const load = async () => {
     if (!user) return;
@@ -34,7 +37,7 @@ export const NotificationsBell = () => {
     if (!user) return;
     load();
     const ch = supabase
-      .channel(`notif-${user.id}`)
+      .channel(`notif-${user.id}-${instanceId.current}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "notifications", filter: `user_id=eq.${user.id}` }, () => load())
       .subscribe();
     return () => { supabase.removeChannel(ch); };
