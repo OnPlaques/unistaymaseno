@@ -53,8 +53,8 @@ export const LandlordOnboarding = ({ onDone }: { onDone: () => void }) => {
     });
   }, [user]);
 
-  const stepIndex = ["loc", "photos", "video", "id", "details", "submit"].indexOf(step);
-  const progress = stepIndex >= 0 ? ((stepIndex + 1) / 6) * 100 : 100;
+  const stepIndex = ["loc", "photos", "details"].indexOf(step);
+  const progress = stepIndex >= 0 ? ((stepIndex + 1) / 3) * 100 : 100;
 
 
   // Step 1 — request geolocation immediately
@@ -218,7 +218,7 @@ export const LandlordOnboarding = ({ onDone }: { onDone: () => void }) => {
         {stepIndex >= 0 && step !== "geo-fail" && step !== "flagged" && step !== "done" && (
           <>
             <div className="flex items-center justify-between text-xs text-muted-foreground">
-              <span>Landlord verification</span><span>Step {stepIndex + 1} of 6</span>
+              <span>Landlord verification</span><span>Step {stepIndex + 1} of 3</span>
             </div>
             <Progress value={progress} />
           </>
@@ -282,7 +282,7 @@ export const LandlordOnboarding = ({ onDone }: { onDone: () => void }) => {
         </div>
         <div className="flex justify-between pt-2">
           <span className="text-xs text-muted-foreground">{photos.length}/1 minimum</span>
-          <Button disabled={photos.length < 1} onClick={() => setStep("video")} className="bg-gradient-primary">Continue</Button>
+          <Button disabled={photos.length < 1} onClick={() => setStep("details")} className="bg-gradient-primary">Continue</Button>
         </div>
       </div>
     </Frame>
@@ -436,7 +436,7 @@ export const LandlordOnboarding = ({ onDone }: { onDone: () => void }) => {
           </div>
         </div>
         <div className="flex justify-between pt-2">
-          <Button variant="ghost" onClick={() => setStep("id")}>Back</Button>
+          <Button variant="ghost" onClick={() => setStep("photos")}>Back</Button>
           <Button onClick={submit} disabled={busy} className="bg-gradient-primary">{busy ? "Submitting…" : "Submit for approval"}</Button>
         </div>
       </div>
