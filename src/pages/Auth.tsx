@@ -2,8 +2,6 @@ import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable";
-import { Header } from "@/components/Header";
-import { Footer } from "@/components/Footer";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -155,7 +153,6 @@ const Auth = () => {
 
   return (
     <div className="min-h-screen bg-gradient-soft">
-      <Header />
       <main className="container flex items-center justify-center py-10">
         <Card className="w-full max-w-md p-6 shadow-card">
           <div className="mb-4 text-center">
@@ -230,11 +227,10 @@ const Auth = () => {
           <Button variant="outline" className="w-full" onClick={handleGoogle} disabled={busy}>Continue with Google</Button>
 
           <p className="mt-4 text-center text-xs text-muted-foreground">
-            <Link to="/" className="hover:underline">← Back to home</Link>
+            <Link to="/" className="inline-flex [@media(pointer:coarse)]:min-h-11 items-center hover:underline">← Back to home</Link>
           </p>
         </Card>
       </main>
-      <Footer />
     </div>
   );
 };

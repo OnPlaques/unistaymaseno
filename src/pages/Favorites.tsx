@@ -2,8 +2,6 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-import { Header } from "@/components/Header";
-import { Footer } from "@/components/Footer";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -48,7 +46,6 @@ const Favorites = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      <Header />
       <div className="container py-8">
         <Button asChild variant="ghost" size="sm" className="mb-4">
           <Link to="/student/dashboard"><ArrowLeft className="mr-1 h-4 w-4" />Back to dashboard</Link>
@@ -133,7 +130,6 @@ const Favorites = () => {
           </>
         )}
       </div>
-      <Footer />
     </div>
   );
 };

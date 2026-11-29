@@ -1,5 +1,6 @@
 import { Navigate, useLocation } from "react-router-dom";
 import { useAuth, Role } from "@/contexts/AuthContext";
+import { DelayedFallback } from "@/components/DelayedFallback";
 
 // Routes that students may visit but landlords/admins must not.
 const STUDENT_ONLY_PREFIXES = ["/roommates", "/student"];
@@ -16,7 +17,8 @@ const matches = (path: string, prefixes: string[]) =>
 export const RequireAuth = ({ children, role }: { children: JSX.Element; role?: Role }) => {
   const { user, role: userRole, loading } = useAuth();
   const { pathname } = useLocation();
-  if (loading) return <div className="flex min-h-screen items-center justify-center text-muted-foreground">Loading…</div>;
+  // Wait for auth before showing anything protected; show a skeleton only if it takes longer than ~300ms.
+  if (loading) return <DelayedFallback variant={pathname.startsWith("/roommates") ? "cards" : "dashboard"} />;
   if (!user) return <Navigate to="/auth" replace />;
   if (!userRole) return <Navigate to="/auth" replace />;
   if (role && userRole !== role) {

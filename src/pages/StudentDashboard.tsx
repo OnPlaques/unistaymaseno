@@ -2,8 +2,6 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
-import { Header } from "@/components/Header";
-import { Footer } from "@/components/Footer";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -82,7 +80,6 @@ const StudentDashboard = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      <Header />
       <div className="container py-8">
         <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
           <div>
@@ -296,7 +293,6 @@ const StudentDashboard = () => {
           </div>
         </div>
       </div>
-      <Footer />
     </div>
   );
 };

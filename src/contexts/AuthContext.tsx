@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, ReactNode } from "react";
 import { Session, User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -36,72 +36,89 @@ const fetchRoleFor = async (uid: string): Promise<Role | null> => {
   return "student";
 };
 
+// One role lookup per user, shared by every caller. Auth events (token refresh, tab refocus, the
+// startup session check) all ask for the role; they now share a single request instead of each
+// firing their own and flipping the whole app back to "Loading…".
+const roleByUid = new Map<string, Promise<Role | null>>();
+const getRole = (uid: string, force = false) => {
+  if (force) roleByUid.delete(uid);
+  let p = roleByUid.get(uid);
+  if (!p) {
+    p = fetchRoleFor(uid);
+    roleByUid.set(uid, p);
+    // Never cache "no role yet": a brand-new account's role row can arrive a moment late.
+    p.then((r) => { if (r == null) roleByUid.delete(uid); }, () => roleByUid.delete(uid));
+  }
+  return p;
+};
+
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [session, setSession] = useState<Session | null>(null);
   const [user, setUser] = useState<User | null>(null);
   const [role, setRole] = useState<Role | null>(null);
   const [loading, setLoading] = useState(true);
+  const loadedFor = useRef<string | null>(null);
 
   useEffect(() => {
     let mounted = true;
     let roleRequest = 0;
 
-    // Subscribe FIRST, but never await inside the callback (avoid deadlocks).
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, sess) => {
+    const apply = (sess: Session | null) => {
       if (!mounted) return;
-      setSession(sess);
-      setUser(sess?.user ?? null);
       if (!sess?.user) {
+        loadedFor.current = null;
+        roleByUid.clear();
+        setSession(null);
+        setUser(null);
         setRole(null);
         setLoading(false);
         return;
       }
-      // Mark loading and fetch role in a deferred microtask.
+      const uid = sess.user.id;
+      setSession(sess);
+      // Keep the same user object while the person is unchanged, so effects that depend on `user`
+      // do not re-run (and refetch everything) on every token refresh or tab refocus.
+      setUser((prev) => (prev?.id === uid ? prev : sess.user));
+      // Same person, role already known: nothing to reload, and no "Loading…" flash.
+      if (loadedFor.current === uid) return;
+
       setLoading(true);
       setRole(null);
       const requestId = ++roleRequest;
+      // Deferred so we never await Supabase calls inside the auth callback (avoids deadlocks).
       setTimeout(() => {
-        fetchRoleFor(sess.user.id).then((r) => {
+        getRole(uid).then((r) => {
           if (!mounted || requestId !== roleRequest) return;
+          if (r) loadedFor.current = uid;
           setRole(r);
           setLoading(false);
         });
       }, 0);
-    });
+    };
 
-    // Then check existing session.
-    supabase.auth.getSession().then(async ({ data: { session: sess } }) => {
-      if (!mounted) return;
-      setSession(sess);
-      setUser(sess?.user ?? null);
-      if (!sess?.user) {
-        setLoading(false);
-        return;
-      }
-      const requestId = ++roleRequest;
-      const r = await fetchRoleFor(sess.user.id);
-      if (!mounted || requestId !== roleRequest) return;
-      setRole(r);
-      setLoading(false);
-    });
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, sess) => apply(sess));
+    supabase.auth.getSession().then(({ data: { session: sess } }) => apply(sess));
 
     return () => { mounted = false; sub.subscription.unsubscribe(); };
   }, []);
 
-  const refreshRole = async () => {
-    if (user) setRole(await fetchRoleFor(user.id));
-  };
+  const refreshRole = useCallback(async () => {
+    if (user) setRole(await getRole(user.id, true));
+  }, [user]);
 
-  const signOut = async () => {
+  const signOut = useCallback(async () => {
     await supabase.auth.signOut();
+    loadedFor.current = null;
+    roleByUid.clear();
     setRole(null);
-  };
+  }, []);
 
-  return (
-    <Ctx.Provider value={{ session, user, role, loading, signOut, refreshRole }}>
-      {children}
-    </Ctx.Provider>
+  const value = useMemo(
+    () => ({ session, user, role, loading, signOut, refreshRole }),
+    [session, user, role, loading, signOut, refreshRole],
   );
+
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 };
 
 export const useAuth = () => useContext(Ctx);

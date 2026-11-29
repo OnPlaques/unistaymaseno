@@ -1,5 +1,7 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Check, Clock } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -19,23 +21,29 @@ export const WaitingListButton = ({
   onChange?: (onList: boolean) => void;
 }) => {
   const { user, role } = useAuth();
-  const [onList, setOnList] = useState(false);
+  const queryClient = useQueryClient();
   const [busy, setBusy] = useState(false);
-  const [loaded, setLoaded] = useState(false);
+  const isStudent = !!user && role === "student";
+  const key = ["waiting_list", user?.id] as const;
 
-  useEffect(() => {
-    if (!user || role !== "student") { setLoaded(true); return; }
-    (async () => {
-      const { data } = await supabase
-        .from("waiting_list" as any)
-        .select("id")
-        .eq("hostel_id", hostelId)
-        .eq("student_id", user.id)
-        .maybeSingle();
-      setOnList(!!data);
-      setLoaded(true);
-    })();
-  }, [user, role, hostelId]);
+  // One request for the whole page instead of one per card.
+  const { data: listed, isSuccess } = useQuery({
+    queryKey: key,
+    enabled: isStudent,
+    staleTime: 60_000,
+    queryFn: async () => {
+      const { data } = await supabase.from("waiting_list" as any).select("hostel_id").eq("student_id", user!.id);
+      return new Set<string>(((data as any[]) ?? []).map((r) => r.hostel_id as string));
+    },
+  });
+  const onList = !!listed?.has(hostelId);
+  const loaded = !isStudent || isSuccess;
+  const setOnList = (value: boolean) =>
+    queryClient.setQueryData<Set<string>>(key, (old) => {
+      const next = new Set(old ?? []);
+      if (value) next.add(hostelId); else next.delete(hostelId);
+      return next;
+    });
 
   const toggle = async (e: React.MouseEvent) => {
     e.preventDefault();
@@ -64,7 +72,7 @@ export const WaitingListButton = ({
     }
   };
 
-  if (!loaded) return null;
+  if (!loaded) return <Skeleton className={`h-9 w-36 rounded-md ${className}`} aria-hidden />;
 
   return (
     <Button

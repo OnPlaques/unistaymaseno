@@ -1,4 +1,8 @@
+import { memo } from "react";
 import { Link } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
+import { hostelQuery } from "@/lib/hostelQueries";
+import { prefetchRoute } from "@/lib/routes";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -23,7 +27,8 @@ const statusLabel: Record<string, string> = {
   booked: "Fully Booked",
 };
 
-export const HostelCard = ({ h, rating }: { h: Hostel; rating?: { avg: number; count: number } }) => {
+const HostelCardImpl = ({ h, rating }: { h: Hostel; rating?: { avg: number; count: number } }) => {
+  const queryClient = useQueryClient();
   const isFull = !!h.is_full || h.status === "booked";
   const isReserved = h.status === "reserved" && !isFull;
   const isAvailable = h.status === "available" && !isFull;
@@ -37,7 +42,7 @@ export const HostelCard = ({ h, rating }: { h: Hostel; rating?: { avg: number; c
       )}
       <div className="relative aspect-[4/3] overflow-hidden bg-muted">
         {h.photos?.[0] ? (
-          <HostelPhoto src={h.photos[0]} alt={h.title} loading="lazy" className={`h-full w-full object-cover transition-base ${isFull ? "grayscale" : "group-hover:scale-105"}`} />
+          <HostelPhoto src={h.photos[0]} alt={h.title} loading="lazy" width={400} height={300} className={`h-full w-full object-cover transition-base ${isFull ? "grayscale" : "group-hover:scale-105"}`} />
         ) : (
           <div className="flex h-full items-center justify-center bg-gradient-soft text-muted-foreground">No photo</div>
         )}
@@ -119,5 +124,15 @@ export const HostelCard = ({ h, rating }: { h: Hostel; rating?: { avg: number; c
 
   // Fully-booked cards aren't clickable. Reserved & available link to detail.
   if (isFull) return body;
-  return <Link to={`/hostels/${h.id}`}>{body}</Link>;
+  const warm = () => {
+    prefetchRoute(`/hostels/${h.id}`);
+    queryClient.prefetchQuery(hostelQuery(h.id));
+  };
+  return (
+    <Link to={`/hostels/${h.id}`} onPointerEnter={warm} onTouchStart={warm} onFocus={warm} className="block">
+      {body}
+    </Link>
+  );
 };
+
+export const HostelCard = memo(HostelCardImpl);

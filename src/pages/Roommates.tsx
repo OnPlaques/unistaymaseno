@@ -3,8 +3,6 @@ import { Link, Navigate } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-import { Header } from "@/components/Header";
-import { Footer } from "@/components/Footer";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -18,6 +16,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { Campus, campusLabel, CAMPUSES, telLink, waLink, maskPhone, displayKenyanPhone } from "@/lib/unistay";
 import { Lock, Phone, MessageCircle, Sparkles, Users, MapPin, User as UserIcon, AlertCircle } from "lucide-react";
 import { toast } from "sonner";
+import { PageSkeleton } from "@/components/PageSkeleton";
 import type { Database } from "@/integrations/supabase/types";
 import { PremiumBanner } from "@/components/PremiumBanner";
 import { PremiumUpgradeModal } from "@/components/PremiumUpgradeModal";
@@ -89,7 +88,7 @@ const Roommates = () => {
       .sort((a, b) => b.s - a.s);
   }, [profiles, mine, user, scores]);
 
-  if (authLoading || profileLoading) return <div className="flex min-h-screen items-center justify-center text-muted-foreground">Loading…</div>;
+  if (authLoading || profileLoading) return <PageSkeleton variant="cards" />;
   if (role === "landlord") return <Navigate to="/landlord/dashboard" replace />;
   if (role === "admin") return <Navigate to="/admin/dashboard" replace />;
 
@@ -97,7 +96,6 @@ const Roommates = () => {
   if (!user) {
     return (
       <div className="min-h-screen bg-background">
-        <Header />
         <div className="container py-16">
           <Card className="mx-auto max-w-lg p-8 text-center">
             <AlertCircle className="mx-auto mb-3 h-10 w-10 text-warning" />
@@ -112,7 +110,6 @@ const Roommates = () => {
   if (!myCampus || !myGender) {
     return (
       <div className="min-h-screen bg-background">
-        <Header />
         <div className="container py-16">
           <Card className="mx-auto max-w-lg p-8 text-center">
             <AlertCircle className="mx-auto mb-3 h-10 w-10 text-warning" />
@@ -132,7 +129,6 @@ const Roommates = () => {
         <meta name="description" content="Smart roommate matching for Maseno University students at your campus." />
         <link rel="canonical" href="https://unistaymaseno.com/roommates" />
       </Helmet>
-      <Header />
       <main>
         <section className="bg-gradient-soft">
           <div className="container py-10">
@@ -164,7 +160,6 @@ const Roommates = () => {
           )}
         </section>
       </main>
-      <Footer />
     </div>
   );
 };

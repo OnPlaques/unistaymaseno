@@ -3,7 +3,31 @@ import * as TabsPrimitive from "@radix-ui/react-tabs";
 
 import { cn } from "@/lib/utils";
 
-const Tabs = TabsPrimitive.Root;
+// Tracks which tab is active so TabsContent can keep panels mounted once they have been opened.
+const ActiveTabContext = React.createContext<string | undefined>(undefined);
+
+const Tabs = React.forwardRef<
+  React.ElementRef<typeof TabsPrimitive.Root>,
+  React.ComponentPropsWithoutRef<typeof TabsPrimitive.Root>
+>(({ value, defaultValue, onValueChange, children, ...props }, ref) => {
+  const [inner, setInner] = React.useState<string | undefined>(defaultValue);
+  const current = value ?? inner;
+  const handleChange = React.useCallback(
+    (next: string) => {
+      if (value === undefined) setInner(next);
+      onValueChange?.(next);
+    },
+    [value, onValueChange],
+  );
+  return (
+    <ActiveTabContext.Provider value={current}>
+      <TabsPrimitive.Root ref={ref} value={current} onValueChange={handleChange} {...props}>
+        {children}
+      </TabsPrimitive.Root>
+    </ActiveTabContext.Provider>
+  );
+});
+Tabs.displayName = TabsPrimitive.Root.displayName;
 
 const TabsList = React.forwardRef<
   React.ElementRef<typeof TabsPrimitive.List>,
@@ -27,7 +51,7 @@ const TabsTrigger = React.forwardRef<
   <TabsPrimitive.Trigger
     ref={ref}
     className={cn(
-      "inline-flex items-center justify-center whitespace-nowrap rounded-sm px-3 py-1.5 text-sm font-medium ring-offset-background transition-all data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
+      "inline-flex items-center justify-center whitespace-nowrap rounded-sm px-3 py-1.5 text-sm font-medium ring-offset-background transition-[color,background-color,box-shadow,transform] duration-150 ease-out data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [@media(pointer:coarse)]:min-h-11",
       className,
     )}
     {...props}
@@ -35,19 +59,36 @@ const TabsTrigger = React.forwardRef<
 ));
 TabsTrigger.displayName = TabsPrimitive.Trigger.displayName;
 
+/**
+ * A panel mounts the first time its tab is opened and then STAYS mounted, only hidden when another
+ * tab is active. Switching back is instant and keeps scroll position, form input and loaded data.
+ */
 const TabsContent = React.forwardRef<
   React.ElementRef<typeof TabsPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof TabsPrimitive.Content>
->(({ className, ...props }, ref) => (
-  <TabsPrimitive.Content
-    ref={ref}
-    className={cn(
-      "mt-2 ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
-      className,
-    )}
-    {...props}
-  />
-));
+>(({ className, children, value, ...props }, ref) => {
+  const current = React.useContext(ActiveTabContext);
+  const active = current === value;
+  const [visited, setVisited] = React.useState(active);
+  React.useEffect(() => {
+    if (active) setVisited(true);
+  }, [active]);
+
+  return (
+    <TabsPrimitive.Content
+      ref={ref}
+      value={value}
+      forceMount
+      className={cn(
+        "mt-2 ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 data-[state=inactive]:hidden",
+        className,
+      )}
+      {...props}
+    >
+      {active || visited ? children : null}
+    </TabsPrimitive.Content>
+  );
+});
 TabsContent.displayName = TabsPrimitive.Content.displayName;
 
 export { Tabs, TabsList, TabsTrigger, TabsContent };
