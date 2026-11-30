@@ -1,5 +1,6 @@
 import { Mail, Phone, Instagram, MessageCircle, MapPin, Building2, ArrowUpRight } from "lucide-react";
 import { Link } from "react-router-dom";
+import { useAuth } from "@/contexts/AuthContext";
 
 const EMAIL = "unistaymaseno@gmail.com";
 const PHONE_DISPLAY = "+254 107 774 680";
@@ -7,7 +8,10 @@ const PHONE_TEL = "+254107774680";
 const WHATSAPP_URL = "https://wa.me/254107774680";
 const INSTAGRAM_URL = "https://www.instagram.com/unistaymaseno_";
 
-export const Footer = () => (
+export const Footer = () => {
+  const { user, role } = useAuth();
+  const dash = role === "admin" ? "/admin/dashboard" : role === "landlord" ? "/landlord/dashboard" : "/student/dashboard";
+  return (
   <footer className="bg-slate-950 text-white">
     <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1.2fr] lg:py-14">
       <div>
@@ -33,8 +37,14 @@ export const Footer = () => (
       <div>
         <h3 className="text-sm font-semibold">For the community</h3>
         <ul className="mt-4 space-y-3 text-sm text-slate-400">
-          <li><Link className="inline-flex [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:items-center transition hover:text-white" to="/auth?mode=signup&role=landlord">List Your Property</Link></li>
-          <li><Link className="inline-flex [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:items-center transition hover:text-white" to="/auth">Sign In</Link></li>
+          {user ? (
+            <li><Link className="inline-flex [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:items-center transition hover:text-white" to={dash}>My Dashboard</Link></li>
+          ) : (
+            <>
+              <li><Link className="inline-flex [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:items-center transition hover:text-white" to="/auth?mode=signup&role=landlord">List Your Property</Link></li>
+              <li><Link className="inline-flex [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:items-center transition hover:text-white" to="/auth">Sign In</Link></li>
+            </>
+          )}
           <li><a className="inline-flex [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:items-center transition hover:text-white" href={`mailto:${EMAIL}`}>Contact Us</a></li>
         </ul>
       </div>
@@ -52,6 +62,7 @@ export const Footer = () => (
       <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-5 text-xs text-slate-500 sm:px-6 md:flex-row md:items-center md:justify-between"><span>© {new Date().getFullYear()} UniStay. All rights reserved.</span><span>Student life, made easier.</span></div>
     </div>
   </footer>
-);
+  );
+};
 
 export default Footer;

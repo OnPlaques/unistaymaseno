@@ -29,6 +29,8 @@ const Header = () => {
   const { pathname } = useLocation();
   // Local state: opening the menu re-renders only the header, never the page below it.
   const [mobileOpen, setMobileOpen] = useState(false);
+  // Landlords/admins already have an account, so never ask them to sign up again.
+  const isStaff = !!user && (role === "landlord" || role === "admin");
   const dashPath = role === "admin" ? "/admin" : role === "landlord" ? "/landlord" : "/student";
 
   useEffect(() => { setMobileOpen(false); }, [pathname]);
@@ -52,7 +54,7 @@ const Header = () => {
           {link("/#accommodation", "Find Houses", <Search className="h-4 w-4" />)}
           {(!user || role === "student") && link("/roommates", "Roommates", <Users className="h-4 w-4" />)}
           {link("/#how-it-works", "How It Works")}
-          {link("/auth?mode=signup&role=landlord", "For Landlords", <Building className="h-4 w-4" />)}
+          {!isStaff && link("/auth?mode=signup&role=landlord", "For Landlords", <Building className="h-4 w-4" />)}
           {user && role === "student" && link("/student/favorites", "Favorites", <Heart className="h-4 w-4" />)}
           {user && link(dashPath, "Dashboard", <LayoutDashboard className="h-4 w-4" />)}
         </nav>
@@ -83,7 +85,7 @@ const Header = () => {
           {link("/#accommodation", "Find Houses", <Search className="h-4 w-4" />, close)}
           {(!user || role === "student") && link("/roommates", "Roommates", <Users className="h-4 w-4" />, close)}
           {link("/#how-it-works", "How It Works", undefined, close)}
-          {link("/auth?mode=signup&role=landlord", "For Landlords", <Building className="h-4 w-4" />, close)}
+          {!isStaff && link("/auth?mode=signup&role=landlord", "For Landlords", <Building className="h-4 w-4" />, close)}
           {user && role === "student" && link("/student/favorites", "Favorites", <Heart className="h-4 w-4" />, close)}
           {user && link(dashPath, "Dashboard", <LayoutDashboard className="h-4 w-4" />, close)}
           {user ? <Button variant="outline" onClick={() => { close(); signOut(); }} className="mt-2 w-full"><LogOut className="mr-2 h-4 w-4" />Sign out</Button> : <div className="mt-2 grid grid-cols-2 gap-2"><Button asChild variant="outline"><Link to="/auth" onClick={close}>Sign In</Link></Button><Button asChild className="bg-amber-500 hover:bg-amber-600"><Link to="/auth?mode=signup" onClick={close}>Create Account</Link></Button></div>}

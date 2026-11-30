@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useMemo } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -167,8 +167,10 @@ export const LandlordOnboarding = ({ onDone }: { onDone: () => void }) => {
   // ------ Step 6 — submit ------
   const submit = async () => {
     if (!user || !coords) return;
-    if (!f.title || photos.length < 1) { toast.error("Title + at least 1 photo required"); return; }
-    if (!f.whatsapp) { toast.error("WhatsApp number required"); return; }
+    if (!f.title.trim()) { toast.error("Add a title for your property"); return; }
+    if (photos.length < 1) { toast.error("Add at least 1 photo"); return; }
+    if (!f.rent) { toast.error("Enter the rent"); return; }
+    if (!f.whatsapp.trim()) { toast.error("Add your WhatsApp number so students can reach you"); return; }
     setBusy(true);
 
     const description = [f.description, f.maps_link ? `Map: ${f.maps_link}` : "", `Rooms: ${f.rooms}`].filter(Boolean).join("\n");
@@ -212,21 +214,25 @@ export const LandlordOnboarding = ({ onDone }: { onDone: () => void }) => {
   };
 
   // ====== UI ======
-  const Frame = ({ children }: { children: React.ReactNode }) => (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/95 backdrop-blur">
-      <Card className="m-4 w-full max-w-2xl space-y-5 p-6 shadow-glow">
-        {stepIndex >= 0 && step !== "geo-fail" && step !== "flagged" && step !== "done" && (
-          <>
-            <div className="flex items-center justify-between text-xs text-muted-foreground">
-              <span>Landlord verification</span><span>Step {stepIndex + 1} of 3</span>
-            </div>
-            <Progress value={progress} />
-          </>
-        )}
-        {children}
-      </Card>
+  // Memoized so typing in a field never remounts the form (that was dropping focus and jumping the scroll).
+  const Frame = useMemo(() => ({ children }: { children: React.ReactNode }) => (
+    <div className="fixed inset-0 z-50 overflow-y-auto overscroll-contain bg-background/95 backdrop-blur">
+      <div className="flex min-h-full items-start justify-center sm:items-center">
+        <Card className="m-3 w-full max-w-2xl space-y-5 p-4 shadow-glow sm:m-4 sm:p-6">
+          {stepIndex >= 0 && step !== "geo-fail" && step !== "flagged" && step !== "done" && (
+            <>
+              <div className="flex items-center justify-between text-xs text-muted-foreground">
+                <span>Landlord verification</span><span>Step {stepIndex + 1} of 3</span>
+              </div>
+              <Progress value={progress} />
+            </>
+          )}
+          {children}
+        </Card>
+      </div>
     </div>
-  );
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  ), [step, stepIndex, progress]);
 
   if (step === "loc") return (
     <Frame>
@@ -366,78 +372,72 @@ export const LandlordOnboarding = ({ onDone }: { onDone: () => void }) => {
 
   if (step === "details") return (
     <Frame>
-      <div className="space-y-3">
-        <h2 className="text-xl font-bold">Property details</h2>
-        <div><Label>Title *</Label><Input value={f.title} onChange={e => setF({ ...f, title: e.target.value })} maxLength={120} /></div>
-        <div><Label>Description</Label><Textarea value={f.description} onChange={e => setF({ ...f, description: e.target.value })} maxLength={1000} rows={3} /></div>
-        <div className="grid grid-cols-2 gap-2">
-          <div>
+      <div className="space-y-4">
+        <div>
+          <h2 className="text-xl font-bold">Property details</h2>
+          <p className="text-sm text-muted-foreground">Fields marked * are required.</p>
+        </div>
+        <div className="space-y-1.5"><Label htmlFor="ll-title">Title *</Label><Input id="ll-title" value={f.title} onChange={e => setF({ ...f, title: e.target.value })} maxLength={120} placeholder="e.g. Sunrise Hostel, single room" /></div>
+        <div className="space-y-1.5"><Label htmlFor="ll-desc">Description</Label><Textarea id="ll-desc" value={f.description} onChange={e => setF({ ...f, description: e.target.value })} maxLength={1000} rows={3} placeholder="What makes it a good place to stay?" /></div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="space-y-1.5">
             <Label>Campus *</Label>
             <Select value={f.campus} onValueChange={v => setF({ ...f, campus: v as Campus })} disabled={campusLocked}>
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>{CAMPUSES.map(c => <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>)}</SelectContent>
             </Select>
-            {campusLocked && <p className="mt-1 text-xs text-muted-foreground">Set from your landlord profile</p>}
+            {campusLocked && <p className="text-xs text-muted-foreground">Set from your landlord profile</p>}
           </div>
-          <div><Label>Area / street</Label><Input value={f.location_text} onChange={e => setF({ ...f, location_text: e.target.value })} /></div>
-          <div><Label>Rent (KES/{f.billing_period === "semester" ? "semester" : "month"}) *</Label><Input type="number" value={f.rent} onChange={e => setF({ ...f, rent: +e.target.value })} /></div>
-          <div><Label>Deposit (KES)</Label><Input type="number" value={f.deposit} onChange={e => setF({ ...f, deposit: +e.target.value })} /></div>
-          <div className="col-span-2">
-            <Label>Billing period <span className="text-destructive">*</span></Label>
-            <div className="mt-1.5 grid grid-cols-2 gap-2">
-              <label className={`flex cursor-pointer items-center gap-2 rounded-lg border-2 p-3 transition-colors ${f.billing_period === "monthly" ? "border-primary bg-secondary" : "border-border"}`}>
-                <input
-                  type="radio"
-                  name="landlord-billing"
-                  value="monthly"
-                  checked={f.billing_period === "monthly"}
-                  onChange={() => setF({ ...f, billing_period: "monthly" })}
-                  className="h-4 w-4 accent-primary"
-                />
-                <span className="font-medium">Monthly</span>
-              </label>
-              <label className={`flex cursor-pointer items-center gap-2 rounded-lg border-2 p-3 transition-colors ${f.billing_period === "semester" ? "border-primary bg-secondary" : "border-border"}`}>
-                <input
-                  type="radio"
-                  name="landlord-billing"
-                  value="semester"
-                  checked={f.billing_period === "semester"}
-                  onChange={() => setF({ ...f, billing_period: "semester" })}
-                  className="h-4 w-4 accent-primary"
-                />
-                <span className="font-medium">Per Semester</span>
-              </label>
-            </div>
-          </div>
-          <div><Label>Number of rooms</Label><Input type="number" min={1} value={f.rooms} onChange={e => setF({ ...f, rooms: +e.target.value })} /></div>
-          <div><Label>WhatsApp *</Label><Input value={f.whatsapp} onChange={e => setF({ ...f, whatsapp: e.target.value })} placeholder="+254…" /></div>
-          <div><Label>Google Maps link</Label><Input value={f.maps_link} onChange={e => setF({ ...f, maps_link: e.target.value })} placeholder="https://maps.google.com/…" /></div>
+          <div className="space-y-1.5"><Label htmlFor="ll-area">Area / street</Label><Input id="ll-area" value={f.location_text} onChange={e => setF({ ...f, location_text: e.target.value })} placeholder="e.g. Kisumu-Busia road" /></div>
         </div>
-        <div>
-          <Label>Amenities</Label>
-          <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
+
+        <div className="space-y-1.5">
+          <Label>Rent is charged *</Label>
+          <div role="radiogroup" aria-label="Billing period" className="grid grid-cols-2 gap-1 rounded-xl bg-muted p-1">
+            {([["monthly", "Per month"], ["semester", "Per semester"]] as const).map(([v, label]) => (
+              <button key={v} type="button" role="radio" aria-checked={f.billing_period === v}
+                onClick={() => setF({ ...f, billing_period: v })}
+                className={`min-h-11 whitespace-nowrap rounded-lg px-3 text-sm font-semibold transition-colors ${f.billing_period === v ? "bg-white text-primary shadow-sm" : "text-muted-foreground"}`}>
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3">
+          <div className="space-y-1.5"><Label htmlFor="ll-rent">Rent (KES) *</Label><Input id="ll-rent" type="text" inputMode="numeric" value={f.rent ? String(f.rent) : ""} onChange={e => setF({ ...f, rent: Number(e.target.value.replace(/\D/g, "")) })} placeholder="5000" /></div>
+          <div className="space-y-1.5"><Label htmlFor="ll-dep">Deposit (KES)</Label><Input id="ll-dep" type="text" inputMode="numeric" value={f.deposit ? String(f.deposit) : ""} onChange={e => setF({ ...f, deposit: Number(e.target.value.replace(/\D/g, "")) })} placeholder="None" /></div>
+          <div className="space-y-1.5"><Label htmlFor="ll-rooms">Rooms available</Label><Input id="ll-rooms" type="text" inputMode="numeric" value={f.rooms ? String(f.rooms) : ""} onChange={e => setF({ ...f, rooms: Number(e.target.value.replace(/\D/g, "")) })} placeholder="1" /></div>
+          <div className="space-y-1.5"><Label htmlFor="ll-wa">WhatsApp *</Label><Input id="ll-wa" type="tel" inputMode="tel" value={f.whatsapp} onChange={e => setF({ ...f, whatsapp: e.target.value })} placeholder="+254…" /></div>
+        </div>
+
+        <div className="space-y-1.5">
+          <Label htmlFor="ll-map">Google Maps link <span className="font-normal text-muted-foreground">(optional)</span></Label>
+          <Input id="ll-map" type="url" inputMode="url" value={f.maps_link} onChange={e => setF({ ...f, maps_link: e.target.value })} placeholder="Paste the link from Google Maps" />
+        </div>
+
+        <div className="space-y-2">
+          <Label>What does it have? <span className="font-normal text-muted-foreground">(tap all that apply)</span></Label>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {AMENITY_OPTIONS.map((a) => {
               const checked = f.amenities.includes(a);
               return (
-                <label key={a} className="flex cursor-pointer items-center gap-2 rounded-md border p-2 text-sm hover:bg-muted/50">
-                  <Checkbox
-                    checked={checked}
-                    onCheckedChange={(v) => {
-                      setF((prev) => ({
-                        ...prev,
-                        amenities: v ? [...prev.amenities, a] : prev.amenities.filter((x) => x !== a),
-                      }));
-                    }}
-                  />
-                  <span>{a}</span>
-                </label>
+                <button key={a} type="button" role="checkbox" aria-checked={checked}
+                  onClick={() => setF((prev) => ({ ...prev, amenities: checked ? prev.amenities.filter((x) => x !== a) : [...prev.amenities, a] }))}
+                  className={`flex min-h-11 items-center gap-2 rounded-lg border-2 px-3 py-2 text-left text-sm transition-colors ${checked ? "border-primary bg-secondary font-semibold text-primary" : "border-border"}`}>
+                  <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border-2 ${checked ? "border-primary bg-primary text-primary-foreground" : "border-muted-foreground/40"}`}>
+                    {checked && <Check className="h-3.5 w-3.5" />}
+                  </span>
+                  <span className="leading-tight">{a}</span>
+                </button>
               );
             })}
           </div>
         </div>
-        <div className="flex justify-between pt-2">
+
+        <div className="sticky bottom-0 -mx-4 flex items-center justify-between gap-3 border-t bg-card px-4 py-3 sm:-mx-6 sm:px-6">
           <Button variant="ghost" onClick={() => setStep("photos")}>Back</Button>
-          <Button onClick={submit} disabled={busy} className="bg-gradient-primary">{busy ? "Submitting…" : "Submit for approval"}</Button>
+          <Button onClick={submit} disabled={busy} className="flex-1 bg-gradient-primary sm:flex-none">{busy ? "Submitting…" : "Submit for approval"}</Button>
         </div>
       </div>
     </Frame>
