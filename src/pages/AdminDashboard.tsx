@@ -191,7 +191,7 @@ const AdminDashboard = () => {
 
       <div className="container py-6">
         <Tabs defaultValue="flagged">
-          <TabsList className="flex flex-wrap">
+          <TabsList className="flex h-auto flex-wrap justify-start gap-1">
             <TabsTrigger value="flagged">Flagged Landlords ({flaggedLandlords.length})</TabsTrigger>
             <TabsTrigger value="pending">Pending Hostels ({pendingHostels.length})</TabsTrigger>
             <TabsTrigger value="hostels">All Hostels</TabsTrigger>

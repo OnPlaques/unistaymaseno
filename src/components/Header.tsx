@@ -47,7 +47,7 @@ const Header = () => {
         </Link>
 
         {/* Links that depend on who you are fade in once auth is known, so the bar never reshuffles. */}
-        <nav className={`hidden items-center gap-1 transition-opacity duration-200 lg:flex ${loading ? "opacity-0" : "opacity-100"}`} aria-label="Main navigation">
+        <nav className={`hidden items-center gap-1 transition-opacity duration-200 lg:flex lg:[&_a]:px-2 lg:[&_svg]:hidden xl:[&_a]:px-3 xl:[&_svg]:block ${loading ? "opacity-0" : "opacity-100"}`} aria-label="Main navigation">
           {link("/", "Home", <Home className="h-4 w-4" />)}
           {link("/#accommodation", "Find Houses", <Search className="h-4 w-4" />)}
           {(!user || role === "student") && link("/roommates", "Roommates", <Users className="h-4 w-4" />)}
