@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -43,6 +43,12 @@ const App = () => (
               <Route path="/landlord/dashboard" element={<RequireAuth role="landlord"><LandlordDashboard /></RequireAuth>} />
               <Route path="/admin" element={<RequireAuth role="admin"><AdminDashboard /></RequireAuth>} />
               <Route path="/admin/dashboard" element={<RequireAuth role="admin"><AdminDashboard /></RequireAuth>} />
+              {/* Common admin addresses: sign in first, then land on the dashboard. */}
+              <Route path="/admin/login" element={<Navigate to="/auth?next=/admin/dashboard" replace />} />
+              <Route path="/admin-login" element={<Navigate to="/auth?next=/admin/dashboard" replace />} />
+              <Route path="/login" element={<Navigate to="/auth" replace />} />
+              {/* Any other /admin/... address opens the dashboard instead of a 404. */}
+              <Route path="/admin/*" element={<Navigate to="/admin/dashboard" replace />} />
             </Route>
             <Route element={<Layout chrome={false} />}>
               <Route path="/.lovable/oauth/consent" element={<OAuthConsent />} />
