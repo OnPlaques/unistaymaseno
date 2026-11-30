@@ -106,7 +106,8 @@
 /* ---------- Smoothness & native-app feel ---------- */
 @layer base {
   /* Keep the scrollbar's space reserved so menus/modals opening never shift the page sideways. */
-  html { scrollbar-gutter: stable; scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+  html { scrollbar-gutter: stable; scroll-behavior: smooth;
+  scroll-padding-top: 5rem; /* anchors and focused items never hide under the sticky header */ -webkit-text-size-adjust: 100%; }
   body { overflow-x: clip; }
   * { -webkit-tap-highlight-color: transparent; }
 

@@ -190,32 +190,21 @@ const LandlordDashboard = () => {
           {firstLogin && (
             <div className="grid gap-5 lg:grid-cols-[1fr_300px]">
               <Card className="space-y-2 p-6 shadow-card">
-                <div className="flex items-center justify-between gap-3">
-                  <h2 className="text-xl font-bold">Get your first property live</h2>
-                  <span className="text-xs font-semibold text-muted-foreground">1 of 4 done</span>
-                </div>
-                <div className="h-2 overflow-hidden rounded-full bg-muted"><div className="h-2 w-1/4 rounded-full bg-primary" /></div>
-
-                <Step done title="Create your account" text="Done. Your WhatsApp number is saved so students can reach you." />
+                <h2 className="text-xl font-bold">Get your first property live</h2>
 
                 <div className="flex gap-4 rounded-2xl border-2 border-primary bg-secondary/40 p-5">
-                  <StepDot n={2} active />
+                  <StepDot n={1} active />
                   <div className="min-w-0 flex-1 space-y-3">
                     <div>
                       <div className="text-lg font-bold">Add your first property</div>
                       <p className="mt-1 text-sm text-muted-foreground">Takes about 5 minutes. We check that the property is near a Maseno campus, so keep your phone's location on.</p>
                     </div>
-                    <div className="flex flex-wrap gap-2 text-xs font-semibold">
-                      {["1 Location", "2 Photos", "3 Details"].map(s => (
-                        <span key={s} className="rounded-full border border-primary/40 bg-background px-3 py-1">{s}</span>
-                      ))}
-                    </div>
                     <AddButton />
                   </div>
                 </div>
 
-                <Step n={3} title="We review it" text="An admin checks your photos and location, usually within a day." />
-                <Step n={4} title="You go live" text="Students can find your property, save it and send reservation requests." />
+                <Step n={2} title="We review it" text="An admin checks your photos and location, usually within a day." />
+                <Step n={3} title="You go live" text="Students can find your property, save it and send reservation requests." />
               </Card>
 
               <div className="space-y-4">
