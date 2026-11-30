@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
-import { lovable } from "@/integrations/lovable";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -142,12 +141,14 @@ const Auth = () => {
       else sessionStorage.removeItem("unistay:postAuthNext");
     } catch { /* ignore storage errors */ }
 
-    const result = await lovable.auth.signInWithOAuth("google", {
-      redirect_uri: window.location.origin,
+    // Native Supabase Google sign-in (works on any domain, including Cloudflare).
+    // Supabase sends the browser to Google, then back here with the session in the URL.
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: { redirectTo: `${window.location.origin}/auth` },
     });
-    if (result.error) { toast.error("Google sign-in failed"); setBusy(false); return; }
-    if (result.redirected) return; // browser is navigating away
-    // Popup path: session is set, onAuthStateChange will route us.
+    if (error) { toast.error("Google sign-in failed. Please try again or use email."); setBusy(false); }
+    // On success the browser is navigating away to Google; onAuthStateChange routes us after we return.
   };
 
 
