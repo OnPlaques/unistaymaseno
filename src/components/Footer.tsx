@@ -59,7 +59,7 @@ export const Footer = () => {
       </div>
     </div>
     <div className="border-t border-white/10">
-      <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-5 text-xs text-slate-500 sm:px-6 md:flex-row md:items-center md:justify-between"><span>© {new Date().getFullYear()} UniStay. All rights reserved.</span><span>Student life, made easier.</span></div>
+      <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-5 text-xs text-slate-500 sm:px-6 md:flex-row md:items-center md:justify-between"><span>© {new Date().getFullYear()} UniStay. All rights reserved.</span><span className="flex flex-wrap gap-x-4 gap-y-1"><Link className="underline-offset-2 hover:text-white hover:underline" to="/privacy">Privacy</Link><Link className="underline-offset-2 hover:text-white hover:underline" to="/terms">Terms</Link><span>Student life, made easier.</span></span></div>
     </div>
   </footer>
   );
