@@ -3,7 +3,7 @@ import { LegalPage, LEGAL_EMAIL } from "@/components/LegalPage";
 const Terms = () => (
   <LegalPage title="Terms of Service">
     <section>
-      <p>These terms govern your use of UniStay, a platform that helps Maseno University students find accommodation and roommates and helps landlords list properties. By creating an account or using the site you agree to them.</p>
+      <p>UniStay exists to help Maseno University students find safe, verified accommodation and compatible roommates, and to help landlords reach students looking for a place to stay. These terms govern your use of the platform. By creating an account or using the site you agree to them.</p>
     </section>
     <section>
       <h2>Your account</h2>
@@ -25,13 +25,12 @@ const Terms = () => (
       <ul>
         <li>You must own the property or have authority to list it, and listings must be accurate and current, including photos, rent and availability.</li>
         <li>Listings are reviewed and may be approved, rejected or removed by UniStay.</li>
-        <li>Some features, such as publishing beyond the free listing allowance, may require a fee. Fees are shown before you pay and are paid through M-Pesa.</li>
         <li>You must mark a property as full when it has no vacancies.</li>
       </ul>
     </section>
     <section>
-      <h2>Payments</h2>
-      <p>Payments to UniStay are confirmed by an administrator after you submit your M-Pesa transaction code. Fees already approved are generally non-refundable unless we made an error. Rent, deposits and other payments between students and landlords are agreed directly between them and are not handled by UniStay.</p>
+      <h2>Rent and agreements</h2>
+      <p>Rent, deposits and tenancy terms are agreed directly between students and landlords. UniStay does not handle these arrangements.</p>
     </section>
     <section>
       <h2>Acceptable use</h2>
