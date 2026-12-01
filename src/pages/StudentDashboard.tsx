@@ -9,7 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   Heart, Users, Building2, UserCircle, Clock, MessageSquare,
-  Bell, Settings, Crown, ArrowRight, Eye, Sparkles, RefreshCw
+  Bell, Settings, ArrowRight, Eye, Sparkles
 } from "lucide-react";
 import { CAMPUSES, Campus, formatKES, campusLabel } from "@/lib/unistay";
 import { toast } from "sonner";
@@ -19,13 +19,13 @@ import {
   getContactedLandlords, ContactedItem,
 } from "@/lib/localTracking";
 import { HostelPhoto } from "@/components/HostelPhoto";
-import { usePremium } from "@/hooks/usePremium";
-import { PremiumUpgradeModal } from "@/components/PremiumUpgradeModal";
-import { STUDENT_PREMIUM_PRICE } from "@/lib/payments";
 
 const StudentDashboard = () => {
   const { user } = useAuth();
   const { count: favCount } = useFavorites();
+  const [fullName, setFullName] = useState("");
+  const meta: any = user?.user_metadata ?? {};
+  const firstName = ((fullName || meta.full_name || meta.name || "").trim().split(/\s+/)[0]) || (user?.email?.split("@")[0] ?? "");
 
   const [count, setCount] = useState(0);
   const [campus, setCampus] = useState<Campus | "">("");
@@ -42,8 +42,9 @@ const StudentDashboard = () => {
 
   useEffect(() => {
     if (!user) return;
-    supabase.from("profiles").select("campus,gender").eq("id", user.id).maybeSingle()
+    supabase.from("profiles").select("campus,gender,full_name").eq("id", user.id).maybeSingle()
       .then(({ data }) => {
+        if (data?.full_name) setFullName(data.full_name);
         if (data?.campus) setCampus(data.campus as Campus);
         if (data?.gender === "male" || data?.gender === "female") setGender(data.gender);
       });
@@ -68,13 +69,6 @@ const StudentDashboard = () => {
     toast.success("Profile updated");
   };
 
-  const { isPremium, daysLeft, refresh: refreshPremium } = usePremium();
-  const [upgradeOpen, setUpgradeOpen] = useState(false);
-  const subscription = {
-    plan: isPremium ? ("Premium" as const) : ("Free" as const),
-    daysLeft,
-    active: isPremium,
-  };
 
   const complete = !!campus && !!gender;
 
@@ -83,40 +77,11 @@ const StudentDashboard = () => {
       <div className="container py-8">
         <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h1 className="text-3xl font-extrabold">Welcome back 👋</h1>
+            <h1 className="text-3xl font-extrabold">Welcome back{firstName ? `, ${firstName}` : ""} 👋</h1>
             <p className="text-sm text-muted-foreground">{user?.email}</p>
           </div>
         </div>
 
-        {/* Subscription banner */}
-        <Card className="mb-6 overflow-hidden border-0 shadow-card">
-          <div className="flex flex-col gap-3 bg-gradient-primary p-5 text-primary-foreground sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-center gap-3">
-              <div className="flex h-11 w-11 items-center justify-center rounded-full bg-white/20">
-                <Crown className="h-5 w-5" />
-              </div>
-              <div>
-                <div className="text-xs uppercase tracking-wider opacity-90">Subscription</div>
-                <div className="text-lg font-bold">
-                  {subscription.plan} plan
-                  {subscription.active && subscription.daysLeft > 0 && (
-                    <span className="ml-2 text-sm font-normal opacity-90">· {subscription.daysLeft}d left</span>
-                  )}
-                </div>
-                <p className="text-xs opacity-90">
-                  {subscription.plan === "Premium"
-                    ? "Full listings, unlimited roommate matches unlocked."
-                    : `Upgrade for KES ${STUDENT_PREMIUM_PRICE}/month to unlock rent, contacts, and all roommate matches.`}
-                </p>
-              </div>
-            </div>
-            <Button size="sm" variant="secondary" onClick={() => setUpgradeOpen(true)}>
-              <RefreshCw className="mr-1.5 h-4 w-4" />
-              {subscription.active ? "Renew subscription" : "Upgrade to Premium"}
-            </Button>
-          </div>
-        </Card>
-        <PremiumUpgradeModal open={upgradeOpen} onOpenChange={setUpgradeOpen} onSubmitted={refreshPremium} />
 
         {/* Quick stats */}
         <div className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">

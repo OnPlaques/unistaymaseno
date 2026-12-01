@@ -27,10 +27,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 const EvidenceMap = lazyNamed(() => import("@/components/EvidenceMap"), "EvidenceMap");
 const AdminAnalytics = lazyNamed(() => import("@/components/AdminAnalytics"), "AdminAnalytics");
-const AdminPayments = lazyNamed(() => import("@/components/AdminPayments"), "AdminPayments");
 import { AdminNotificationsBell } from "@/components/AdminNotificationsBell";
 import { AdminHostelForm, roomTypeLabel } from "@/components/AdminHostelForm";
-import { BarChart3, DollarSign, UserCog, Search } from "lucide-react";
+import { BarChart3, UserCog, Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
 
 type Hostel = Database["public"]["Tables"]["hostels"]["Row"];
@@ -199,7 +198,6 @@ const AdminDashboard = () => {
             <TabsTrigger value="roles"><UserCog className="mr-1 h-3.5 w-3.5" />Manage User Roles</TabsTrigger>
             <TabsTrigger value="reviews">Reviews ({reviews.length})</TabsTrigger>
             <TabsTrigger value="bookings">Reservations ({bookings.length})</TabsTrigger>
-            <TabsTrigger value="payments"><DollarSign className="mr-1 h-3.5 w-3.5" />Payments</TabsTrigger>
             <TabsTrigger value="analytics"><BarChart3 className="mr-1 h-3.5 w-3.5" />Analytics</TabsTrigger>
             <TabsTrigger value="reports">Reports</TabsTrigger>
           </TabsList>
@@ -439,16 +437,6 @@ const AdminDashboard = () => {
 
 
           {/* Analytics */}
-          {/* Payments */}
-          <TabsContent value="payments" className="mt-4">
-            <Suspense fallback={<Skeleton className="h-96 w-full rounded-xl" />}>
-              <AdminPayments
-                userName={(id) => users.find(u => u.id === id)?.full_name || "—"}
-                hostelTitle={(id) => hostels.find(h => h.id === id)?.title || "—"}
-              />
-            </Suspense>
-          </TabsContent>
-
           {/* Analytics */}
           <TabsContent value="analytics" className="mt-4">
             <Suspense fallback={<Skeleton className="h-96 w-full rounded-xl" />}>
