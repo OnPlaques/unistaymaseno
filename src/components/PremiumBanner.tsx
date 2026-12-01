@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Crown, Sparkles } from "lucide-react";
-import { usePremium } from "@/hooks/usePremium";
+import { usePremium, FREE_MODE } from "@/hooks/usePremium";
 import { useAuth } from "@/contexts/AuthContext";
 import { PremiumUpgradeModal } from "@/components/PremiumUpgradeModal";
 import { STUDENT_PREMIUM_PRICE } from "@/lib/payments";
@@ -13,6 +13,7 @@ export const PremiumBanner = ({ compact = false }: { compact?: boolean }) => {
   const { isPremium, loading, refresh, daysLeft } = usePremium();
   const [open, setOpen] = useState(false);
 
+  if (FREE_MODE) return null;
   if (role !== "student") return null;
   if (loading) return null;
 

@@ -141,19 +141,6 @@ export const AdminAnalytics = ({ hostels, profiles, userRoles }: Props) => {
         </div>
       </section>
 
-      {/* Revenue & subscriptions (placeholders) */}
-      <section>
-        <h2 className="mb-3 flex items-center gap-2 text-lg font-bold">
-          <DollarSign className="h-5 w-5 text-primary" /> Revenue &amp; subscriptions
-        </h2>
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <PlaceholderMetric icon={<DollarSign className="h-5 w-5" />} label="Today's revenue" hint={formatKES(0)} />
-          <PlaceholderMetric icon={<CalendarClock className="h-5 w-5" />} label="Weekly revenue" hint={formatKES(0)} />
-          <PlaceholderMetric icon={<TrendingUp className="h-5 w-5" />} label="Monthly revenue" hint={formatKES(0)} />
-          <PlaceholderMetric icon={<Crown className="h-5 w-5" />} label="Expired premium users" />
-        </div>
-      </section>
-
       {/* Charts row */}
       <section className="grid gap-4 lg:grid-cols-2">
         <Card className="p-4">
@@ -243,13 +230,11 @@ export const AdminAnalytics = ({ hostels, profiles, userRoles }: Props) => {
       </section>
 
       {/* Placeholders for tracking-dependent widgets */}
-      <section className="grid gap-4 lg:grid-cols-3">
+      <section className="grid gap-4 lg:grid-cols-2">
         <PlaceholderCard icon={<Eye className="h-5 w-5" />} title="Most viewed houses"
           note="Requires listing-view tracking. Enable analytics to populate this." />
         <PlaceholderCard icon={<Search className="h-5 w-5" />} title="Most searched universities"
           note="Requires search-query logging. Enable analytics to populate this." />
-        <PlaceholderCard icon={<TrendingUp className="h-5 w-5" />} title="Subscription growth"
-          note="Awaiting billing integration. Charts will appear once subscriptions ship." />
       </section>
     </div>
   );

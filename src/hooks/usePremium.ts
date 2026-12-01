@@ -3,6 +3,9 @@ import { supabase } from "@/integrations/supabase/client";
 
 import { useAuth } from "@/contexts/AuthContext";
 
+/** No payments are collected for now. Flip to false to bring the paid tiers back. */
+export const FREE_MODE = true;
+
 export interface PremiumState {
   loading: boolean;
   isPremium: boolean;
@@ -23,6 +26,12 @@ export const usePremium = (): PremiumState => {
   const [freePreviewHostelId, setFreePreviewHostelId] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
+    // Free mode: UniStay charges nothing, so every signed-in student has full access.
+    if (FREE_MODE) {
+      setLoading(false); setIsPremium(!!user); setExpiresAt(null);
+      setFreePreviewUsed(false); setFreePreviewHostelId(null);
+      return;
+    }
     if (!user || role !== "student") {
       setLoading(false); setIsPremium(false); setExpiresAt(null);
       setFreePreviewUsed(false); setFreePreviewHostelId(null);
