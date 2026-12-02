@@ -19,8 +19,8 @@ export const RequireAuth = ({ children, role }: { children: JSX.Element; role?: 
   const { pathname } = useLocation();
   // Wait for auth before showing anything protected; show a skeleton only if it takes longer than ~300ms.
   if (loading) return <DelayedFallback variant={pathname.startsWith("/roommates") ? "cards" : "dashboard"} />;
-  if (!user) return <Navigate to="/auth" replace />;
-  if (!userRole) return <Navigate to="/auth" replace />;
+  if (!user) return <Navigate to={role === "admin" ? "/admin" : "/auth"} replace />;
+  if (!userRole) return <Navigate to={role === "admin" ? "/admin" : "/auth"} replace />;
   if (role && userRole !== role) {
     if (userRole === "agent") return <Navigate to="/agent" replace />;
     return <Navigate to="/" replace />;

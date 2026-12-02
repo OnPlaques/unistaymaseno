@@ -14,6 +14,7 @@ export const loaders = {
   AgentDashboard: () => import("@/pages/AgentDashboard"),
   NotFound: () => import("@/pages/NotFound"),
   OAuthConsent: () => import("@/pages/OAuthConsent"),
+  AdminLogin: () => import("@/pages/AdminLogin"),
   Privacy: () => import("@/pages/Privacy"),
   Terms: () => import("@/pages/Terms"),
 } as const;
@@ -30,6 +31,7 @@ export const pages = {
   AgentDashboard: lazy(loaders.AgentDashboard),
   NotFound: lazy(loaders.NotFound),
   OAuthConsent: lazy(loaders.OAuthConsent),
+  AdminLogin: lazy(loaders.AdminLogin),
   Privacy: lazy(loaders.Privacy),
   Terms: lazy(loaders.Terms),
 };
@@ -37,6 +39,7 @@ export const pages = {
 const pathToLoader: Array<[RegExp, keyof typeof loaders]> = [
   [/^\/$/, "Index"],
   [/^\/auth/, "Auth"],
+  [/^\/admin\/?$/, "AdminLogin"],
   [/^\/privacy/, "Privacy"],
   [/^\/terms/, "Terms"],
   [/^\/hostels\//, "HostelDetail"],

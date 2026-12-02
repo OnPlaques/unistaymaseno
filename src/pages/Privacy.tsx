@@ -3,7 +3,7 @@ import { LegalPage, LEGAL_EMAIL } from "@/components/LegalPage";
 const Privacy = () => (
   <LegalPage title="Privacy Policy">
     <section>
-      <p>UniStay ("we", "us") is a student housing platform serving Maseno University students and landlords in Kenya. This policy explains what personal data we collect, why, and the choices you have. We handle your data in line with the Kenya Data Protection Act, 2019.</p>
+      <p>UniStay ("we", "us") exists to help Maseno University students find safe, verified accommodation and compatible roommates, and to help landlords reach students looking for a place to stay. This policy explains what personal data we collect, why, and the choices you have. We handle your data in line with the Kenya Data Protection Act, 2019.</p>
     </section>
     <section>
       <h2>What we collect</h2>
@@ -12,7 +12,6 @@ const Privacy = () => (
         <li><b>Student profile:</b> roommate preferences and details you choose to add to find a roommate.</li>
         <li><b>Landlord details:</b> property listings, photos, rent and location, WhatsApp number, and identity or verification documents you upload so we can verify you.</li>
         <li><b>Activity:</b> favourites, bookings, reservations, waiting-list entries, reviews and notifications.</li>
-        <li><b>Payments:</b> M-Pesa transaction codes you submit when paying for a listing or subscription. We do not receive or store your M-Pesa PIN or card details.</li>
         <li><b>Technical data:</b> basic device and log information needed to keep the site secure and working.</li>
       </ul>
     </section>
@@ -21,7 +20,7 @@ const Privacy = () => (
       <ul>
         <li>To create and secure your account and sign you in.</li>
         <li>To show listings, connect students with landlords and roommates, and process bookings.</li>
-        <li>To verify landlords and approve listings and payments.</li>
+        <li>To verify landlords and approve listings.</li>
         <li>To send service notifications about your bookings, listings and account.</li>
         <li>To prevent fraud and abuse, and to improve the platform.</li>
       </ul>
@@ -33,7 +32,7 @@ const Privacy = () => (
         <li>Landlord phone and WhatsApp numbers are shown to signed-in students only as the platform allows.</li>
         <li>Roommate profiles are visible to other signed-in students; your phone number is shared only as the platform allows.</li>
         <li>Identity documents are visible only to you and UniStay administrators.</li>
-        <li>Administrators can access account and payment information to run and protect the service.</li>
+        <li>Administrators can access account information to run and protect the service.</li>
       </ul>
     </section>
     <section>

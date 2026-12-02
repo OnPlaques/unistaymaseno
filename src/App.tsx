@@ -8,7 +8,7 @@ import { RequireAuth } from "@/components/RequireAuth";
 import { Layout } from "@/components/Layout";
 import { pages } from "@/lib/routes";
 
-const { Index, Auth, HostelDetail, Roommates, StudentDashboard, Favorites, LandlordDashboard, AdminDashboard, AgentDashboard, NotFound, OAuthConsent, Privacy, Terms } = pages;
+const { Index, Auth, HostelDetail, Roommates, StudentDashboard, Favorites, LandlordDashboard, AdminDashboard, AgentDashboard, NotFound, OAuthConsent, Privacy, Terms, AdminLogin } = pages;
 
 // Cached data shows instantly when you revisit a page or tab, and refreshes quietly in the background.
 const queryClient = new QueryClient({
@@ -43,16 +43,16 @@ const App = () => (
               <Route path="/favorites" element={<RequireAuth role="student"><Favorites /></RequireAuth>} />
               <Route path="/landlord" element={<RequireAuth role="landlord"><LandlordDashboard /></RequireAuth>} />
               <Route path="/landlord/dashboard" element={<RequireAuth role="landlord"><LandlordDashboard /></RequireAuth>} />
-              <Route path="/admin" element={<RequireAuth role="admin"><AdminDashboard /></RequireAuth>} />
               <Route path="/admin/dashboard" element={<RequireAuth role="admin"><AdminDashboard /></RequireAuth>} />
               {/* Common admin addresses: sign in first, then land on the dashboard. */}
-              <Route path="/admin/login" element={<Navigate to="/auth?next=/admin/dashboard" replace />} />
-              <Route path="/admin-login" element={<Navigate to="/auth?next=/admin/dashboard" replace />} />
+              <Route path="/admin/login" element={<Navigate to="/admin" replace />} />
+              <Route path="/admin-login" element={<Navigate to="/admin" replace />} />
               <Route path="/login" element={<Navigate to="/auth" replace />} />
               {/* Any other /admin/... address opens the dashboard instead of a 404. */}
               <Route path="/admin/*" element={<Navigate to="/admin/dashboard" replace />} />
             </Route>
             <Route element={<Layout chrome={false} />}>
+              <Route path="/admin" element={<AdminLogin />} />
               <Route path="/.lovable/oauth/consent" element={<OAuthConsent />} />
               <Route path="/agent" element={<RequireAuth role="agent"><AgentDashboard /></RequireAuth>} />
               <Route path="*" element={<NotFound />} />
