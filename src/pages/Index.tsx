@@ -9,12 +9,13 @@ import { HostelCard } from "@/components/HostelCard";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
-import { Campus } from "@/lib/unistay";
+import { Campus, campusLabel } from "@/lib/unistay";
 import type { Database } from "@/integrations/supabase/types";
-import { Search, Users, ShieldCheck, MapPin, ArrowRight, ChevronLeft, ChevronRight, Home, Eye, SlidersHorizontal, LayoutGrid, Map as MapIcon } from "lucide-react";
+import { Search, Users, ShieldCheck, MapPin, ArrowRight, ChevronLeft, ChevronRight, Home, Eye, SlidersHorizontal, LayoutGrid, Map as MapIcon, X } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { Skeleton } from "@/components/ui/skeleton";
 import { lazyNamed } from "@/lib/lazy";
+import { Reveal } from "@/components/Reveal";
 
 // Leaflet is heavy and only needed when the map view is opened.
 const HostelsMap = lazyNamed(() => import("@/components/HostelsMap"), "HostelsMap");
@@ -93,6 +94,16 @@ const Index = () => {
     return matchesSearch && matchesType;
   }).sort((a, b) => Number(!!a.is_full) - Number(!!b.is_full)), [hostels, q, accommodationType]);
 
+  const resetFilters = () => { setCampus("all"); setAccommodationType("All types"); setBillingPeriod("all"); setMinPrice(""); setMaxPrice(""); setQ(""); };
+  const budgetLabel = minPrice && maxPrice ? `KSh ${Number(minPrice).toLocaleString()}–${Number(maxPrice).toLocaleString()}` : maxPrice ? `Under KSh ${Number(maxPrice).toLocaleString()}` : minPrice ? `KSh ${Number(minPrice).toLocaleString()}+` : "";
+  const chips = [
+    campus !== "all" && { key: "campus", label: campusLabel(campus), clear: () => setCampus("all") },
+    accommodationType !== "All types" && { key: "type", label: accommodationType, clear: () => setAccommodationType("All types") },
+    budgetLabel && { key: "budget", label: budgetLabel, clear: () => { setMinPrice(""); setMaxPrice(""); } },
+    q && { key: "q", label: `"${q}"`, clear: () => setQ("") },
+    billingPeriod !== "all" && { key: "period", label: billingPeriod === "semester" ? "Per semester" : "Monthly", clear: () => setBillingPeriod("all") },
+  ].filter(Boolean) as { key: string; label: string; clear: () => void }[];
+
   // A returning landlord/admin would otherwise see the student home page flash before being redirected.
   if (authLoading && hasStoredSession()) return <PageSkeleton variant="cards" />;
   if (!authLoading && role === "admin") return <Navigate to="/admin/dashboard" replace />;
@@ -112,9 +123,9 @@ const Index = () => {
 
       <main>
         {/* Hero photo is text-free; the headline below is real, responsive page text. */}
-        <section className="relative isolate bg-slate-950">
-          <div className="relative mx-auto max-w-[1600px]">
-            <img src={heroImg} alt="A bright, comfortable student bedroom and study space" fetchPriority="high" className="h-[390px] w-full object-cover object-[30%_center] sm:object-center sm:h-[460px] lg:h-[540px]" />
+        <section className="relative isolate bg-gradient-to-b from-slate-100 to-white">
+          <div className="relative mx-auto max-w-[1600px] overflow-hidden">
+            <img src={heroImg} alt="A bright, comfortable student bedroom and study space" fetchPriority="high" className="h-[390px] w-full animate-hero-zoom object-cover object-[30%_center] sm:object-center sm:h-[460px] lg:h-[540px]" />
             <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-white/5 via-transparent to-slate-950/25" />
             <div className="absolute bottom-0 left-0 right-0 h-16 bg-gradient-to-t from-slate-950/20 to-transparent" />
             <div className="absolute inset-x-0 top-0 mx-auto flex h-[65%] max-w-6xl flex-col justify-center px-5 sm:px-8 lg:h-[70%]">
@@ -127,7 +138,7 @@ const Index = () => {
             </div>
           </div>
           <div className="relative z-10 mx-auto -mt-2 max-w-6xl px-4 pb-8 sm:px-6 lg:-mt-12 lg:pb-12">
-            <Card className="border border-slate-200/80 bg-white p-4 shadow-[0_18px_55px_rgba(15,23,42,0.16)] sm:p-5">
+            <Card className="border border-slate-200/80 bg-white p-4 shadow-[0_18px_55px_rgba(15,23,42,0.16)] transition-shadow duration-300 focus-within:shadow-[0_22px_65px_rgba(15,23,42,0.24)] sm:p-5">
               <div className="grid gap-3 lg:grid-cols-[1.2fr_.9fr_1fr_1fr_auto] lg:items-end">
                 <div className="space-y-2">
                   <label className="flex items-center gap-2 text-xs font-semibold text-slate-600"><MapPin className="h-4 w-4 text-amber-500" />Select Campus</label>
@@ -159,30 +170,10 @@ const Index = () => {
           </div>
         </section>
 
-        {/* Trust/value propositions */}
-        <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:py-16">
-          <div className="mx-auto mb-8 max-w-2xl text-center">
-            <p className="mb-2 text-xs font-bold uppercase tracking-[.2em] text-amber-600">A simpler way to settle in</p>
-            <h2 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">Find a place that feels like home.</h2>
-            <p className="mt-3 text-sm leading-6 text-slate-500 sm:text-base">Explore student-friendly accommodation around your campus, compare your options and plan your move with confidence.</p>
-          </div>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {[
-              { icon: ShieldCheck, title: "Verified Houses", text: "Approved listings to help you choose with more confidence." },
-              { icon: Eye, title: "Explore Before Travelling", text: "View accommodation options before you arrive on campus." },
-              { icon: Users, title: "Roommate Matching", text: "A dedicated space to discover compatible roommates." },
-              { icon: MapPin, title: "Campus-Based Search", text: "Find homes around the campus you will be attending." },
-            ].map(({ icon: Icon, title, text }) => <div key={title} className="rounded-2xl border border-slate-100 bg-slate-50/80 p-5 transition hover:-translate-y-0.5 hover:border-amber-200 hover:bg-white hover:shadow-md">
-              <span className="mb-4 inline-flex h-11 w-11 items-center justify-center rounded-xl bg-amber-50 text-amber-600"><Icon className="h-5 w-5" /></span>
-              <h3 className="font-semibold text-slate-900">{title}</h3><p className="mt-2 text-sm leading-6 text-slate-500">{text}</p>
-            </div>)}
-          </div>
-        </section>
-
         {/* Live accommodation listings */}
         <section id="accommodation" className="scroll-mt-24 border-y border-slate-100 bg-slate-50/70 py-12 sm:py-16">
           <div className="mx-auto max-w-7xl px-4 sm:px-6">
-            <div className="mb-7 flex flex-col justify-between gap-4 md:flex-row md:items-end">
+            <Reveal className="mb-7 flex flex-col justify-between gap-4 md:flex-row md:items-end">
               <div><p className="mb-2 text-xs font-bold uppercase tracking-[.2em] text-amber-600">Explore available homes</p><h2 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">Available Accommodation</h2><p className="mt-2 text-sm text-slate-500">Browse approved listings around Maseno University campuses.</p></div>
               <div className="flex flex-wrap items-center gap-2">
                 <div className="flex rounded-full border border-slate-200 bg-white p-1">
@@ -193,40 +184,62 @@ const Index = () => {
                   <Button type="button" size="sm" variant={view === "map" ? "secondary" : "ghost"} onClick={() => setView("map")} className="h-8 rounded-full px-3"><MapIcon className="h-4 w-4" /><span className="sr-only">Map view</span></Button>
                 </div>
               </div>
-            </div>
+            </Reveal>
 
-            <div className="mb-6 grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:grid-cols-[1fr_1fr_1.4fr_auto] sm:items-end">
-              <div className="space-y-1.5"><label className="text-xs font-semibold text-slate-600">Campus</label><CampusSelect value={campus} onChange={setCampus} className="h-10" /></div>
-              <div className="space-y-1.5"><label className="text-xs font-semibold text-slate-600">Accommodation</label><select value={accommodationType} onChange={(event) => setAccommodationType(event.target.value as AccommodationType)} className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm">{accommodationTypes.map((type) => <option key={type}>{type}</option>)}</select></div>
-              <div className="grid grid-cols-2 gap-2"><div className="space-y-1.5"><label htmlFor="min-rent" className="text-xs font-semibold text-slate-600">Min budget (KES)</label><Input id="min-rent" type="number" min="0" value={minPrice} onChange={(event) => setMinPrice(event.target.value)} placeholder="No minimum" className="h-10" /></div><div className="space-y-1.5"><label htmlFor="max-rent" className="text-xs font-semibold text-slate-600">Max budget (KES)</label><Input id="max-rent" type="number" min="0" value={maxPrice} onChange={(event) => setMaxPrice(event.target.value)} placeholder="No maximum" className="h-10" /></div></div>
-              <Button variant="outline" className="h-10" onClick={() => { setCampus("all"); setAccommodationType("All types"); setBillingPeriod("all"); setMinPrice(""); setMaxPrice(""); setQ(""); }}><SlidersHorizontal className="mr-2 h-4 w-4" />Clear filters</Button>
+            <div className="mb-5 flex flex-wrap items-center gap-2">
+              <p className="mr-1 text-sm font-medium text-slate-600" aria-live="polite">{totalCount} {totalCount === 1 ? "listing" : "listings"} found</p>
+              {chips.map((c) => (
+                <button key={c.key} type="button" onClick={c.clear} className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-3 text-xs font-semibold text-amber-800 transition hover:bg-amber-100">
+                  {c.label}<X className="h-3.5 w-3.5" /><span className="sr-only">Remove filter</span>
+                </button>
+              ))}
+              {chips.length > 0 && <button type="button" onClick={resetFilters} className="text-xs font-semibold text-slate-500 underline-offset-2 hover:text-slate-800 hover:underline">Clear all</button>}
+              <Link to="/roommates" className="ml-auto inline-flex [@media(pointer:coarse)]:min-h-11 items-center gap-1 text-sm font-semibold text-slate-700 transition hover:text-amber-600">Explore roommates <ArrowRight className="h-4 w-4" /></Link>
             </div>
-
-            <div className="mb-4 flex items-center justify-between"><p className="text-sm text-slate-500">{totalCount} {totalCount === 1 ? "listing" : "listings"} found</p><Link to="/roommates" className="inline-flex [@media(pointer:coarse)]:min-h-11 items-center gap-1 text-sm font-semibold text-slate-700 hover:text-amber-600">Explore roommates <ArrowRight className="h-4 w-4" /></Link></div>
             {isLoading ? <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{Array.from({ length: 6 }).map((_, index) => <Skeleton key={index} className="aspect-[4/3] rounded-2xl" />)}</div> : filtered.length === 0 ? (
-              <Card className="border-dashed bg-white px-6 py-14 text-center"><span className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-slate-500"><Search className="h-5 w-5" /></span><h3 className="font-semibold text-slate-900">No accommodation found</h3><p className="mt-2 text-sm text-slate-500">Try another campus or adjust your search filters.</p><Button variant="outline" className="mt-5" onClick={() => { setCampus("all"); setAccommodationType("All types"); setBillingPeriod("all"); setMinPrice(""); setMaxPrice(""); setQ(""); }}>Reset search</Button><p className="mt-5 text-xs text-slate-500">Are you a landlord? <Link className="font-semibold text-amber-600 hover:underline" to="/auth?mode=signup&role=landlord">List your property</Link></p></Card>
+              <Card className="border-dashed bg-white px-6 py-14 text-center"><span className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-slate-500"><Search className="h-5 w-5" /></span><h3 className="font-semibold text-slate-900">No accommodation found</h3><p className="mt-2 text-sm text-slate-500">Try another campus or adjust your search filters.</p><Button variant="outline" className="mt-5" onClick={resetFilters}>Reset search</Button><p className="mt-5 text-xs text-slate-500">Are you a landlord? <Link className="font-semibold text-amber-600 hover:underline" to="/auth?mode=signup&role=landlord">List your property</Link></p></Card>
             ) : view === "map" ? <Suspense fallback={<Skeleton className="h-[520px] w-full rounded-2xl" />}><HostelsMap hostels={filtered as any} campus={campus} /></Suspense> : (
-              <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{filtered.map((hostel) => <HostelCard key={hostel.id} h={hostel as any} rating={ratings[hostel.id]} />)}</div>
+              <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{filtered.map((hostel, i) => <Reveal key={hostel.id} delay={(i % 3) * 80}><HostelCard h={hostel as any} rating={ratings[hostel.id]} /></Reveal>)}</div>
             )}
             {totalPages > 1 && <nav className="mt-9 flex flex-wrap items-center justify-center gap-2" aria-label="Accommodation pages"><Button variant="outline" size="sm" disabled={page === 1} onClick={() => setPage((current) => Math.max(1, current - 1))}><ChevronLeft className="h-4 w-4" />Previous</Button><span className="px-3 text-xs text-slate-500">Page {page} of {totalPages}</span><Button variant="outline" size="sm" disabled={page === totalPages} onClick={() => setPage((current) => Math.min(totalPages, current + 1))}>Next<ChevronRight className="h-4 w-4" /></Button></nav>}
           </div>
         </section>
 
-        {/* Three simple steps */}
-        <section id="how-it-works" className="scroll-mt-24 mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:py-16">
-          <div className="mb-10 text-center"><p className="mb-2 text-xs font-bold uppercase tracking-[.2em] text-amber-600">A straightforward process</p><h2 className="text-2xl font-bold tracking-tight sm:text-3xl">How UniStay Works</h2></div>
-          <div className="grid gap-8 md:grid-cols-3">
-            {[{ n: "01", icon: Search, title: "Explore", text: "Browse accommodation around your selected campus." }, { n: "02", icon: SlidersHorizontal, title: "Compare", text: "Review photos, prices, amenities and locations." }, { n: "03", icon: Home, title: "Find Your Space", text: "Choose a home that suits your needs and connect." }].map(({ n, icon: Icon, title, text }) => <div key={n} className="relative flex flex-col items-center text-center"><span className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-50 text-slate-900"><Icon className="h-6 w-6" /></span><span className="mb-2 text-[11px] font-bold tracking-widest text-amber-600">STEP {n}</span><h3 className="font-semibold">{title}</h3><p className="mt-2 max-w-xs text-sm leading-6 text-slate-500">{text}</p></div>)}
+        {/* One combined "how it works / why UniStay" section */}
+        <section id="how-it-works" className="mx-auto max-w-7xl scroll-mt-24 px-4 py-14 sm:px-6 lg:py-20">
+          <Reveal className="mx-auto mb-10 max-w-2xl text-center">
+            <p className="mb-2 text-xs font-bold uppercase tracking-[.2em] text-amber-600">How UniStay works</p>
+            <h2 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">Find a place that feels like home.</h2>
+            <p className="mt-3 text-sm leading-6 text-slate-500 sm:text-base">Explore student accommodation around your campus, compare your options and settle in with confidence.</p>
+          </Reveal>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {[
+              { n: "01", icon: Search, title: "Search by campus", text: "Pick your campus and budget. Results update as you type.", to: "/#accommodation" },
+              { n: "02", icon: Eye, title: "Compare before you travel", text: "Real photos, prices and amenities, so you can decide from home.", to: "/#accommodation" },
+              { n: "03", icon: ShieldCheck, title: "Choose verified homes", text: "Every listing is approved before it appears on UniStay.", to: "/#accommodation" },
+              { n: "04", icon: Users, title: "Find a roommate", text: "Match with students who share your campus and habits.", to: "/roommates" },
+            ].map(({ n, icon: Icon, title, text, to }, i) => (
+              <Reveal key={n} delay={i * 90}>
+                <Link to={to} className="group flex h-full flex-col rounded-2xl border border-slate-100 bg-slate-50/80 p-6 transition duration-300 hover:-translate-y-1.5 hover:scale-[1.02] hover:border-amber-200 hover:bg-white hover:shadow-xl">
+                  <div className="mb-5 flex items-center justify-between">
+                    <span className="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-amber-50 text-amber-600 transition duration-300 group-hover:rotate-6 group-hover:bg-amber-500 group-hover:text-white"><Icon className="h-5 w-5" /></span>
+                    <span className="text-[11px] font-bold tracking-widest text-slate-300">{n}</span>
+                  </div>
+                  <h3 className="font-semibold text-slate-900">{title}</h3>
+                  <p className="mt-2 text-sm leading-6 text-slate-500">{text}</p>
+                </Link>
+              </Reveal>
+            ))}
           </div>
         </section>
 
         {/* Landlord callout */}
         <section className="mx-auto max-w-7xl px-4 pb-14 sm:px-6 lg:pb-16">
-          <div className="relative overflow-hidden rounded-3xl bg-slate-900 px-6 py-9 text-white sm:px-10 lg:flex lg:items-center lg:justify-between lg:px-14">
+          <Reveal><div className="relative overflow-hidden rounded-3xl bg-slate-900 px-6 py-9 text-white sm:px-10 lg:flex lg:items-center lg:justify-between lg:px-14">
             <div className="pointer-events-none absolute -right-16 -top-24 h-72 w-72 rounded-full border-[35px] border-white/5" />
             <div className="relative max-w-2xl"><p className="mb-2 text-xs font-bold uppercase tracking-[.2em] text-amber-400">For property owners</p><h2 className="text-2xl font-bold tracking-tight sm:text-3xl">Own rental property near campus?</h2><p className="mt-3 text-sm leading-6 text-slate-300 sm:text-base">Reach students actively searching for accommodation around Maseno University.</p></div>
             <Button asChild className="relative mt-6 h-12 rounded-full bg-amber-500 px-7 font-semibold text-slate-950 hover:bg-amber-400 lg:mt-0"><Link to="/auth?mode=signup&role=landlord">List Your Property <ArrowRight className="ml-2 h-4 w-4" /></Link></Button>
-          </div>
+          </div></Reveal>
         </section>
       </main>
     </div>
