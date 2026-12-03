@@ -3,9 +3,14 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32" />
-    <link rel="apple-touch-icon" href="/favicon-192.png" />
-    <meta name="theme-color" content="#ffffff" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon-48.png" type="image/png" sizes="48x48" />
+    <link rel="icon" href="/favicon-96.png" type="image/png" sizes="96x96" />
+    <link rel="icon" href="/favicon-192.png" type="image/png" sizes="192x192" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="canonical" href="https://unistaymaseno.com/" />
+    <meta name="theme-color" content="#0f2740" />
 
     <!-- Fonts: connect early, load without blocking first paint (font-display: swap) -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -20,29 +25,54 @@
         document.head.appendChild(l);
       }
     </script>
-    <title>UNISTAY Maseno | Student Hostels, Bedsitters & Roommate Finder</title>
-    <meta name="description" content="Find verified hostels, bedsitters, rentals and trusted roommates around Maseno University. UNISTAY helps students find affordable accommodation quickly and safely." />
-    <meta name="author" content="UNISTAY Maseno" />
+    <title>UniStay Maseno | Student Hostels, Bedsitters & Roommate Finder</title>
+    <meta name="description" content="UniStay helps Maseno University students find verified hostels, bedsitters and rental houses near campus, and match with trusted roommates. Browse real photos, rent prices and locations, then reserve a room." />
+    <meta name="keywords" content="UniStay, UniStay Maseno, Maseno University hostels, Maseno hostels, student hostels Maseno, bedsitters Maseno, rental houses Maseno, student accommodation Kenya, roommate finder, Maseno University accommodation, hostels near Maseno University, Kisumu student housing" />
+    <meta name="author" content="UniStay Maseno" />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
 
     <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="UNISTAY Maseno" />
-    <meta property="og:title" content="UNISTAY Maseno" />
-    <meta property="og:description" content="Find verified hostels and roommates around Maseno University." />
+    <meta property="og:site_name" content="UniStay" />
+    <meta property="og:title" content="UniStay Maseno | Verified student hostels and roommates" />
+    <meta property="og:description" content="Find verified hostels, bedsitters and trusted roommates around Maseno University." />
     <meta property="og:url" content="https://unistaymaseno.com/" />
-    <meta property="og:image" content="https://unistaymaseno.com/favicon.png" />
+    <meta property="og:image" content="https://unistaymaseno.com/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="UniStay logo with the words Verified student hostels and trusted roommates, Maseno University" />
 
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="UNISTAY Maseno" />
-    <meta name="twitter:description" content="Find verified hostels and roommates around Maseno University." />
-    <meta name="twitter:image" content="https://unistaymaseno.com/favicon.png" />
+    <meta name="twitter:title" content="UniStay Maseno | Verified student hostels and roommates" />
+    <meta name="twitter:description" content="Find verified hostels, bedsitters and trusted roommates around Maseno University." />
+    <meta name="twitter:image" content="https://unistaymaseno.com/og-image.png" />
 
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
-        "@type": "Organization",
-        "name": "UNISTAY Maseno",
-        "url": "https://unistaymaseno.com/",
-        "description": "Verified hostels and roommate matching for Maseno University students."
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "@id": "https://unistaymaseno.com/#website",
+            "url": "https://unistaymaseno.com/",
+            "name": "UniStay",
+            "alternateName": ["UniStay Maseno", "UNISTAY Maseno"],
+            "description": "Verified student hostels, bedsitters and roommate matching for Maseno University students.",
+            "inLanguage": "en-KE",
+            "publisher": { "@id": "https://unistaymaseno.com/#organization" }
+          },
+          {
+            "@type": "Organization",
+            "@id": "https://unistaymaseno.com/#organization",
+            "name": "UniStay",
+            "alternateName": "UniStay Maseno",
+            "url": "https://unistaymaseno.com/",
+            "logo": { "@type": "ImageObject", "url": "https://unistaymaseno.com/logo-512.png", "width": 512, "height": 512 },
+            "image": "https://unistaymaseno.com/og-image.png",
+            "description": "UniStay helps Maseno University students find verified hostels, bedsitters and trusted roommates, and helps landlords reach students.",
+            "email": "unistaymaseno@gmail.com",
+            "areaServed": { "@type": "Place", "name": "Maseno, Kisumu County, Kenya" }
+          }
+        ]
       }
     </script>
 
