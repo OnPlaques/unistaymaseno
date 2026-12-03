@@ -77,6 +77,7 @@ export default {
         sm: "calc(var(--radius) - 4px)",
       },
       keyframes: {
+        "hero-zoom": { from: { transform: "scale(1.08)" }, to: { transform: "scale(1)" } },
         "accordion-down": {
           from: {
             height: "0",
@@ -95,6 +96,7 @@ export default {
         },
       },
       animation: {
+        "hero-zoom": "hero-zoom 1.8s cubic-bezier(0.16, 1, 0.3, 1) both",
         "accordion-down": "accordion-down 0.2s ease-out",
         "accordion-up": "accordion-up 0.2s ease-out",
       },
