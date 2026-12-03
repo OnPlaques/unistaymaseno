@@ -43,7 +43,6 @@ const App = () => (
               <Route path="/favorites" element={<RequireAuth role="student"><Favorites /></RequireAuth>} />
               <Route path="/landlord" element={<RequireAuth role="landlord"><LandlordDashboard /></RequireAuth>} />
               <Route path="/landlord/dashboard" element={<RequireAuth role="landlord"><LandlordDashboard /></RequireAuth>} />
-              <Route path="/admin/dashboard" element={<RequireAuth role="admin"><AdminDashboard /></RequireAuth>} />
               {/* Common admin addresses: sign in first, then land on the dashboard. */}
               <Route path="/admin/login" element={<Navigate to="/admin" replace />} />
               <Route path="/admin-login" element={<Navigate to="/admin" replace />} />
@@ -53,6 +52,7 @@ const App = () => (
             </Route>
             <Route element={<Layout chrome={false} />}>
               <Route path="/admin" element={<AdminLogin />} />
+              <Route path="/admin/dashboard" element={<RequireAuth role="admin"><AdminDashboard /></RequireAuth>} />
               <Route path="/.lovable/oauth/consent" element={<OAuthConsent />} />
               <Route path="/agent" element={<RequireAuth role="agent"><AgentDashboard /></RequireAuth>} />
               <Route path="*" element={<NotFound />} />

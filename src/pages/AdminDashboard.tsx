@@ -28,6 +28,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 const EvidenceMap = lazyNamed(() => import("@/components/EvidenceMap"), "EvidenceMap");
 const AdminAnalytics = lazyNamed(() => import("@/components/AdminAnalytics"), "AdminAnalytics");
 import { AdminNotificationsBell } from "@/components/AdminNotificationsBell";
+import { AdminSidebar, ADMIN_TITLES, type AdminTab } from "@/components/AdminSidebar";
+import { AdminOverview } from "@/components/AdminOverview";
 import { AdminHostelForm, roomTypeLabel } from "@/components/AdminHostelForm";
 import { BarChart3, UserCog, Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
@@ -52,6 +54,13 @@ const statusBadge = (s: string) => {
 
 const AdminDashboard = () => {
   const { user, signOut } = useAuth();
+  const [tab, setTab] = useState<AdminTab>(() => {
+    try { const h = window.location.hash.slice(1) as AdminTab; return h in ADMIN_TITLES ? h : "overview"; } catch { return "overview"; }
+  });
+  const goTab = (t: AdminTab) => {
+    setTab(t);
+    try { window.history.replaceState(null, "", `#${t}`); window.scrollTo({ top: 0 }); } catch { /* ignore */ }
+  };
   const [hostels, setHostels] = useState<Hostel[]>([]);
   const [users, setUsers] = useState<UserRow[]>([]);
   const [reviews, setReviews] = useState<any[]>([]);
@@ -88,6 +97,11 @@ const AdminDashboard = () => {
     const { error } = await supabase.from("hostel_reviews").delete().eq("id", id);
     if (error) toast.error(error.message); else { toast.success("Review deleted"); loadAll(); }
   };
+
+  const me = users.find(u => u.id === user?.id);
+  const meta: any = user?.user_metadata ?? {};
+  const adminName = ((me?.full_name || meta.full_name || meta.name || "") as string).trim();
+  const firstName = adminName.split(/\s+/)[0] || "";
 
   const flaggedLandlords = useMemo(() => users.filter(u => u.flagged && u.roles.includes("landlord")), [users]);
   const pendingHostels = useMemo(() => hostels.filter(h => h.approval_status === "pending"), [hostels]);
@@ -166,12 +180,19 @@ const AdminDashboard = () => {
   }, [hostels]);
 
   return (
-    <div className="min-h-screen bg-background">
-      {/* Top navbar */}
-      <header className="sticky top-0 z-30 border-b bg-card">
-        <div className="container flex items-center gap-3 py-3">
-          <ShieldAlert className="h-6 w-6 text-primary" />
-          <h1 className="text-lg font-extrabold">UNISTAY Admin</h1>
+    <div className="min-h-screen bg-[#f4f5f9] text-[#101828] lg:flex">
+      <AdminSidebar
+        tab={tab}
+        onSelect={goTab}
+        counts={{ pending: pendingHostels.length, flagged: flaggedLandlords.length, bookings: bookings.filter((b: any) => b.status === "active" || b.status === "pending").length }}
+        email={user?.email}
+        name={firstName}
+        onSignOut={() => signOut()}
+      />
+
+      <main className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-9 lg:py-8">
+        <div className="mb-5 hidden items-center gap-3 lg:flex">
+          <h1 className="text-[30px] font-extrabold tracking-tight">{ADMIN_TITLES[tab]}</h1>
           <div className="ml-auto flex items-center gap-3">
             <AdminNotificationsBell onOpenLink={(link) => {
               const m = link.match(/user=([^&]+)/);
@@ -180,30 +201,28 @@ const AdminDashboard = () => {
                 if (u) setUserPreview(u);
               }
             }} />
-            <span className="hidden text-sm text-muted-foreground sm:block">{user?.email}</span>
-            <Button variant="outline" size="sm" onClick={() => signOut()}>
-              <LogOut className="mr-1 h-4 w-4" />Logout
-            </Button>
           </div>
         </div>
-      </header>
 
-      <div className="container py-6">
-        <Tabs defaultValue="flagged">
-          <TabsList className="flex h-auto flex-wrap justify-start gap-1">
-            <TabsTrigger value="flagged">Flagged Landlords ({flaggedLandlords.length})</TabsTrigger>
-            <TabsTrigger value="pending">Pending Hostels ({pendingHostels.length})</TabsTrigger>
-            <TabsTrigger value="hostels">All Hostels</TabsTrigger>
-            <TabsTrigger value="users">All Users</TabsTrigger>
-            <TabsTrigger value="roles"><UserCog className="mr-1 h-3.5 w-3.5" />Manage User Roles</TabsTrigger>
-            <TabsTrigger value="reviews">Reviews ({reviews.length})</TabsTrigger>
-            <TabsTrigger value="bookings">Reservations ({bookings.length})</TabsTrigger>
-            <TabsTrigger value="analytics"><BarChart3 className="mr-1 h-3.5 w-3.5" />Analytics</TabsTrigger>
-            <TabsTrigger value="reports">Reports</TabsTrigger>
-          </TabsList>
+        <Tabs value={tab} onValueChange={(v) => goTab(v as AdminTab)}>
+          {/* Overview */}
+          <TabsContent value="overview" className="mt-0">
+            <AdminOverview
+              firstName={firstName}
+              hostels={hostels}
+              users={users}
+              reviews={reviews}
+              bookings={bookings}
+              chartData={chartData}
+              landlordName={landlordName}
+              onGo={goTab}
+              onApprove={(id) => decideHostel(id, "approved")}
+              onReject={(h) => { setRejectFor(h); setRejectReason(""); }}
+            />
+          </TabsContent>
 
           {/* Flagged Landlords */}
-          <TabsContent value="flagged" className="mt-4">
+          <TabsContent value="flagged" className="mt-0">
             <Card className="overflow-x-auto">
               <Table>
                 <TableHeader>
@@ -245,7 +264,7 @@ const AdminDashboard = () => {
           </TabsContent>
 
           {/* Pending Hostels */}
-          <TabsContent value="pending" className="mt-4">
+          <TabsContent value="pending" className="mt-0">
             <Card className="overflow-x-auto">
               <Table>
                 <TableHeader>
@@ -302,12 +321,12 @@ const AdminDashboard = () => {
           </TabsContent>
 
           {/* All Hostels */}
-          <TabsContent value="hostels" className="mt-4">
+          <TabsContent value="hostels" className="mt-0">
             <AllHostelsTab hostels={hostels} onChange={loadAll} onPreview={setListingPreview} onEdit={openHostelForm} onAdd={() => openHostelForm(null)} landlordName={landlordName} />
           </TabsContent>
 
           {/* All Users */}
-          <TabsContent value="users" className="mt-4">
+          <TabsContent value="users" className="mt-0">
             <AllUsersTab
               users={users}
               onSuspend={(id, banned) => setUserFlag(id, { banned })}
@@ -317,7 +336,7 @@ const AdminDashboard = () => {
           </TabsContent>
 
           {/* Manage User Roles */}
-          <TabsContent value="roles" className="mt-4">
+          <TabsContent value="roles" className="mt-0">
             <ManageRolesTab onChanged={loadAll} />
           </TabsContent>
 
@@ -325,7 +344,7 @@ const AdminDashboard = () => {
 
           {/* Reports */}
           {/* Reviews */}
-          <TabsContent value="reviews" className="mt-4">
+          <TabsContent value="reviews" className="mt-0">
             <Card className="overflow-x-auto">
               <Table>
                 <TableHeader>
@@ -371,7 +390,7 @@ const AdminDashboard = () => {
           </TabsContent>
 
           {/* Reservations */}
-          <TabsContent value="bookings" className="mt-4 space-y-4">
+          <TabsContent value="bookings" className="mt-0 space-y-4">
             <div className="grid gap-3 md:grid-cols-4">
               <StatCard label="Active reservations" value={bookings.filter((b: any) => b.status === "active").length} color="text-success" />
               <StatCard label="Expired reservations" value={bookings.filter((b: any) => b.status === "expired").length} color="text-warning" />
@@ -438,7 +457,7 @@ const AdminDashboard = () => {
 
           {/* Analytics */}
           {/* Analytics */}
-          <TabsContent value="analytics" className="mt-4">
+          <TabsContent value="analytics" className="mt-0">
             <Suspense fallback={<Skeleton className="h-96 w-full rounded-xl" />}>
               <AdminAnalytics
                 hostels={hostels as any}
@@ -449,7 +468,7 @@ const AdminDashboard = () => {
           </TabsContent>
 
           {/* Reports */}
-          <TabsContent value="reports" className="mt-4 space-y-4">
+          <TabsContent value="reports" className="mt-0 space-y-4">
             <div className="grid gap-3 md:grid-cols-5">
               <StatCard label="Approved hostels" value={stats.approved} color="text-success" />
               <StatCard label="Pending hostels" value={stats.pending} color="text-warning" />
@@ -480,7 +499,7 @@ const AdminDashboard = () => {
             </Card>
           </TabsContent>
         </Tabs>
-      </div>
+      </main>
 
       {/* Ban confirmation */}
       <AlertDialog open={!!banConfirm} onOpenChange={(o) => !o && setBanConfirm(null)}>
