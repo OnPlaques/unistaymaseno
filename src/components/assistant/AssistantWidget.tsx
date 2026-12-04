@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
-import { ArrowUp, Bot, Home, MapPin, MessageCircle, MessageSquare, Phone, RotateCcw, ThumbsDown, ThumbsUp, X } from "lucide-react";
+import { Link, useLocation } from "react-router-dom";
+import { useAuth } from "@/contexts/AuthContext";
+import { ArrowUp, Bell, BellOff, Bot, Home, MapPin, MessageCircle, MessageSquare, Phone, RotateCcw, ThumbsDown, ThumbsUp, X } from "lucide-react";
 import { HostelPhoto } from "@/components/HostelPhoto";
 import { campusLabel } from "@/lib/unistay";
 import {
-  AssistantError, sendChat, sendFeedback, supportTel, supportWhatsApp, SUPPORT_PHONE,
-  type AssistantListing,
+  AssistantError, sendChatWithChoice, sendFeedback, supportTel, supportWhatsApp, SUPPORT_PHONE,
+  saveFollow, listFollows, removeFollow,
+  type AssistantListing, type Choice, type ClarifyOption, type FollowOffer, type Follow,
 } from "@/lib/assistant";
 
 type Msg = {
@@ -13,7 +15,14 @@ type Msg = {
   listings?: AssistantListing[]; actions?: string[];
   rateable?: boolean; question?: string; // set on AI/guided answers that can get feedback
   support?: boolean; error?: boolean;
+  clarify?: ClarifyOption[];       // "Do you mean the area or the property?" choices
+  followOffer?: FollowOffer;       // "Notify me when available"
+  signIn?: boolean;                // shows Sign in / Create account links
+  follows?: Follow[];              // the student's alerts, each with a stop button
 };
+const PENDING = "unistay:assistant:pendingFollow";
+const CAMPUS_NAMES: Record<string, string> = { main: "Maseno Main Campus", kisumu: "Kisumu City Campus", yala: "Odera Akang’o Campus" };
+const followName = (f: Pick<Follow, "campus_code" | "location_label">) => f.location_label ? `${f.location_label}, ${CAMPUS_NAMES[f.campus_code] ?? ""}` : (CAMPUS_NAMES[f.campus_code] ?? "that campus");
 
 const QUICK = ["Find accommodation", "Explore campuses", "How UniStay works", "Account & registration", "Contact support"];
 const QUICK_QUERY: Record<string, string> = {
@@ -44,6 +53,8 @@ const loadStore = (): { messages: Msg[]; sessionId: string } => {
 };
 
 export default function AssistantWidget() {
+  const { user } = useAuth();
+  const { pathname } = useLocation();
   const [open, setOpen] = useState(false);
   const [{ messages, sessionId }, setStore] = useState(loadStore);
   const setMessages = (fn: (m: Msg[]) => Msg[]) => setStore((s) => ({ ...s, messages: fn(s.messages) }));
@@ -103,13 +114,13 @@ export default function AssistantWidget() {
 
   const add = (m: Omit<Msg, "id">) => setMessages((all) => [...all, { ...m, id: uid() }]);
 
-  const send = useCallback(async (raw: string) => {
+  const send = useCallback(async (raw: string, choice?: Choice, shownText?: string) => {
     let text = raw.trim();
     if (!text || busy) return;
     // After "Set budget", a bare number means "this is my maximum".
     const bare = text.replace(/[,\s]/g, "").replace(/^ksh/i, "");
     if (awaitingBudget && /^\d{3,6}$/.test(bare)) { text = `${lastSearch || "Show me available accommodation"} under ${bare}`; setAwaitingBudget(false); }
-    const shown = raw.trim();
+    const shown = (shownText ?? raw).trim();
     const history = messages.filter((m) => m.id !== "welcome" && !m.error && !m.support).slice(-8).map((m) => ({ role: m.role, content: m.text }));
     add({ role: "user", text: shown });
     setInput(""); setBusy(true);
@@ -117,9 +128,12 @@ export default function AssistantWidget() {
     abortRef.current?.abort();
     const ctrl = new AbortController(); abortRef.current = ctrl;
     try {
-      const r = await sendChat(text, history, ctrl.signal);
-      if (r.listings?.length || /find|show|accommodation|bedsitter|room|house/i.test(text)) setLastSearch(text);
-      add({ role: "assistant", text: r.reply, listings: r.listings, actions: r.actions, rateable: true, question: text });
+      const r = await sendChatWithChoice(text, history, choice, ctrl.signal);
+      if (!choice && (r.listings?.length || r.followOffer || r.clarify || /find|show|accommodation|bedsitter|room|house/i.test(text))) setLastSearch(text);
+      add({
+        role: "assistant", text: r.reply, listings: r.listings, actions: r.actions, question: text,
+        rateable: !r.clarify, clarify: r.clarify?.options, followOffer: r.followOffer ?? undefined,
+      });
     } catch (e) {
       if ((e as Error).name === "AbortError") return;
       const limited = e instanceof AssistantError && e.kind === "rate_limit";
@@ -133,6 +147,7 @@ export default function AssistantWidget() {
   }, [awaitingBudget, busy, coarse, lastSearch, messages]);
 
   const onAction = (a: string) => {
+    if (a === "My alerts") return void showAlerts();
     if (a === "Contact support") {
       add({ role: "user", text: a });
       add({ role: "assistant", text: `You can reach UniStay support on WhatsApp or by phone at ${SUPPORT_PHONE}.`, support: true });
@@ -165,6 +180,50 @@ export default function AssistantWidget() {
     setGiven((g) => ({ ...g, [m.id]: "sent" }));
     sendFeedback({ rating: "not_helpful", reason: why, question: m.question, answer: m.text, sessionId }).catch(() => {});
   };
+
+  // ---- "Notify me" alerts ----
+  const alertSaved = (result: Awaited<ReturnType<typeof saveFollow>>, o: FollowOffer) => {
+    if (result === "saved") add({ role: "assistant", text: `Done. I’ll send you a notification on UniStay when a matching house is approved in ${o.label}. You can see or stop your alerts any time.`, actions: ["My alerts"] });
+    else if (result === "duplicate") add({ role: "assistant", text: `You already get alerts for ${o.label}.`, actions: ["My alerts"] });
+    else if (result === "limit") add({ role: "assistant", text: "You can follow up to 10 places. Stop one of your alerts first, then try again.", actions: ["My alerts"] });
+    else add({ role: "assistant", error: true, text: "I couldn’t save that alert just now. Please try again in a moment." });
+  };
+  const notifyMe = async (o: FollowOffer) => {
+    if (!user) {
+      try { sessionStorage.setItem(PENDING, JSON.stringify(o)); } catch { /* ignore */ }
+      add({ role: "assistant", signIn: true, text: "Please sign in so I can save this alert to your account. I’ll finish setting it up as soon as you’re back." });
+      return;
+    }
+    alertSaved(await saveFollow(user.id, o), o);
+  };
+  const showAlerts = async () => {
+    if (!user) {
+      add({ role: "assistant", signIn: true, text: "Sign in to see and manage your alerts." });
+      return;
+    }
+    const list = await listFollows();
+    add(list.length
+      ? { role: "assistant", text: "These are the places you get alerts for. Tap one to stop alerts for it.", follows: list }
+      : { role: "assistant", text: "You don’t have any alerts yet. When a search finds no houses, tap “Notify me” and I’ll tell you when one is approved." });
+  };
+  const stopAlert = async (f: Follow) => {
+    const ok = await removeFollow(f.id);
+    add(ok ? { role: "assistant", text: `Stopped alerts for ${followName(f)}.` } : { role: "assistant", error: true, text: "I couldn’t stop that alert. Please try again." });
+    if (ok) setMessages((all) => all.map((m) => (m.follows ? { ...m, follows: m.follows.filter((x) => x.id !== f.id) } : m)));
+  };
+  // Back from signing in with an alert waiting: finish it.
+  useEffect(() => {
+    if (!user) return;
+    let raw: string | null = null;
+    try { raw = sessionStorage.getItem(PENDING); } catch { /* ignore */ }
+    if (!raw) return;
+    try { sessionStorage.removeItem(PENDING); } catch { /* ignore */ }
+    try {
+      const o = JSON.parse(raw) as FollowOffer;
+      saveFollow(user.id, o).then((r) => { alertSaved(r, o); setOpen(true); });
+    } catch { /* ignore */ }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.id]);
 
   const reset = () => {
     abortRef.current?.abort();
@@ -209,6 +268,7 @@ export default function AssistantWidget() {
               <p className="truncate text-sm font-bold">UniStay Assistant</p>
               <p className="flex items-center gap-1.5 text-xs text-white/70"><i className="h-2 w-2 rounded-full bg-emerald-400" />Online · ready to help</p>
             </div>
+            {user && <button onClick={showAlerts} title="My alerts" aria-label="My alerts" className="rounded-full p-2 text-white/80 transition hover:bg-white/10 hover:text-white [@media(pointer:coarse)]:p-3"><Bell className="h-4 w-4" /></button>}
             <button onClick={reset} title="Start over" aria-label="Start a new conversation" className="rounded-full p-2 text-white/80 transition hover:bg-white/10 hover:text-white [@media(pointer:coarse)]:p-3"><RotateCcw className="h-4 w-4" /></button>
             <button onClick={() => setOpen(false)} aria-label="Close assistant" className="rounded-full p-2 text-white/80 transition hover:bg-white/10 hover:text-white [@media(pointer:coarse)]:p-3"><X className="h-5 w-5" /></button>
           </div>
@@ -242,6 +302,38 @@ export default function AssistantWidget() {
                       </div>
                     </Link>
                   ))}
+
+                  {m.clarify && (
+                    <div className="flex flex-wrap gap-2">
+                      {m.clarify.map((o) => (
+                        <button key={o.kind + o.value} disabled={busy} onClick={() => void send(m.question || "", { kind: o.kind, value: o.value }, o.label)}
+                          className="rounded-full border border-[#0f2740] bg-white px-3.5 py-2 text-xs font-semibold text-[#0f2740] transition hover:bg-[#0f2740] hover:text-white active:scale-95 disabled:opacity-50">{o.label}</button>
+                      ))}
+                    </div>
+                  )}
+
+                  {m.followOffer && (
+                    <button onClick={() => notifyMe(m.followOffer!)} disabled={busy}
+                      className="inline-flex items-center gap-1.5 rounded-full bg-amber-500 px-4 py-2.5 text-xs font-bold text-[#0f2740] shadow-sm transition hover:bg-amber-400 active:scale-95 disabled:opacity-50"><Bell className="h-3.5 w-3.5" />Notify me when available</button>
+                  )}
+
+                  {m.signIn && (
+                    <div className="flex flex-wrap gap-2">
+                      <Link to={`/auth?next=${encodeURIComponent(pathname)}`} onClick={() => setOpen(false)} className="rounded-full bg-[#0f2740] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#16365a]">Sign in</Link>
+                      <Link to={`/auth?mode=signup&next=${encodeURIComponent(pathname)}`} onClick={() => setOpen(false)} className="rounded-full border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50">Create account</Link>
+                    </div>
+                  )}
+
+                  {m.follows && (
+                    <div className="flex w-full flex-col gap-2">
+                      {m.follows.map((f) => (
+                        <button key={f.id} onClick={() => stopAlert(f)} className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-left text-xs transition hover:border-red-300 hover:bg-red-50">
+                          <span className="min-w-0"><span className="block truncate font-semibold text-slate-800">{followName(f)}</span><span className="text-slate-500">{[f.room_type?.replace("_", " "), f.max_budget ? `up to KSh ${f.max_budget.toLocaleString("en-KE")}` : null].filter(Boolean).join(" · ") || "Any house"}</span></span>
+                          <span className="inline-flex shrink-0 items-center gap-1 font-semibold text-red-600"><BellOff className="h-3.5 w-3.5" />Stop</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
 
                   {m.support && (
                     <div className="flex flex-wrap gap-2">

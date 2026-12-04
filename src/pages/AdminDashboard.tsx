@@ -29,6 +29,7 @@ const EvidenceMap = lazyNamed(() => import("@/components/EvidenceMap"), "Evidenc
 const AdminAnalytics = lazyNamed(() => import("@/components/AdminAnalytics"), "AdminAnalytics");
 import { AdminNotificationsBell } from "@/components/AdminNotificationsBell";
 import { AdminAccessRequests, type AdminRequest } from "@/components/AdminAccessRequests";
+import { AdminAssistant } from "@/components/AdminAssistant";
 import { AdminSidebar, ADMIN_TITLES, type AdminTab } from "@/components/AdminSidebar";
 import { AdminOverview } from "@/components/AdminOverview";
 import { AdminHostelForm, roomTypeLabel } from "@/components/AdminHostelForm";
@@ -481,6 +482,10 @@ const AdminDashboard = () => {
 
           {/* Analytics */}
           {/* Analytics */}
+          <TabsContent value="assistant" className="mt-0">
+            <AdminAssistant />
+          </TabsContent>
+
           <TabsContent value="analytics" className="mt-0">
             <Suspense fallback={<Skeleton className="h-96 w-full rounded-xl" />}>
               <AdminAnalytics

@@ -36,3 +36,38 @@ export const sendChat = (message: string, history: ChatTurn[], signal?: AbortSig
 
 export const sendFeedback = (p: { rating: "helpful" | "not_helpful"; reason?: string; question?: string; answer?: string; sessionId: string }) =>
   post({ action: "feedback", ...p });
+
+/* ---------- Clarifying questions and "notify me" alerts ---------- */
+import { supabase } from "@/integrations/supabase/client";
+
+export type Choice = { kind: "area" | "property"; value: string };
+export type ClarifyOption = { label: string; kind: "area" | "property"; value: string };
+export type FollowOffer = {
+  campus_code: string; location_label: string | null; location_terms: string[];
+  room_type: string | null; max_budget: number | null; label: string;
+};
+export type Follow = { id: string; campus_code: string; location_label: string | null; room_type: string | null; max_budget: number | null };
+
+export const sendChatWithChoice = (message: string, history: ChatTurn[], choice: Choice | undefined, signal?: AbortSignal): Promise<ChatReply & { clarify?: { options: ClarifyOption[] }; followOffer?: FollowOffer | null }> =>
+  post({ action: "chat", message, history, ...(choice ? { choice } : {}) }, signal);
+
+// Alerts live in the student's own account (database rules let people see and change only their own).
+export async function saveFollow(userId: string, o: FollowOffer): Promise<"saved" | "duplicate" | "limit" | "failed"> {
+  const { error } = await (supabase as any).from("assistant_location_follows").insert({
+    user_id: userId, campus_code: o.campus_code, location_label: o.location_label,
+    location_terms: o.location_terms, room_type: o.room_type, max_budget: o.max_budget,
+  });
+  if (!error) return "saved";
+  if (error.code === "23505") return "duplicate";
+  if (/up to 10/i.test(error.message || "")) return "limit";
+  return "failed";
+}
+export async function listFollows(): Promise<Follow[]> {
+  const { data } = await (supabase as any).from("assistant_location_follows")
+    .select("id,campus_code,location_label,room_type,max_budget").order("created_at", { ascending: false });
+  return (data as Follow[]) ?? [];
+}
+export async function removeFollow(id: string): Promise<boolean> {
+  const { error } = await (supabase as any).from("assistant_location_follows").delete().eq("id", id);
+  return !error;
+}
