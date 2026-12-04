@@ -1,9 +1,13 @@
-import { Suspense } from "react";
+import { Suspense, lazy } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { DelayedFallback } from "@/components/DelayedFallback";
+
+// The assistant loads on its own, after the page, so it never slows the first paint.
+const AssistantWidget = lazy(() => import("@/components/assistant/AssistantWidget"));
+const hideAssistant = (path: string) => /^\/(landlord|admin|agent|auth|oauth)/.test(path);
 
 const isDashboard = (path: string) => /^\/(student\/dashboard|student$|landlord|admin|agent)/.test(path);
 
@@ -27,6 +31,7 @@ export const Layout = ({ chrome = true }: { chrome?: boolean }) => {
       <Header />
       <div className="layout-page">{page}</div>
       <Footer />
+      {!hideAssistant(pathname) && <Suspense fallback={null}><AssistantWidget /></Suspense>}
     </div>
   );
 };
