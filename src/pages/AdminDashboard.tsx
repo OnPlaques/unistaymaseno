@@ -28,6 +28,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 const EvidenceMap = lazyNamed(() => import("@/components/EvidenceMap"), "EvidenceMap");
 const AdminAnalytics = lazyNamed(() => import("@/components/AdminAnalytics"), "AdminAnalytics");
 import { AdminNotificationsBell } from "@/components/AdminNotificationsBell";
+import { AdminAccessRequests, type AdminRequest } from "@/components/AdminAccessRequests";
 import { AdminSidebar, ADMIN_TITLES, type AdminTab } from "@/components/AdminSidebar";
 import { AdminOverview } from "@/components/AdminOverview";
 import { AdminHostelForm, roomTypeLabel } from "@/components/AdminHostelForm";
@@ -65,6 +66,7 @@ const AdminDashboard = () => {
   const [users, setUsers] = useState<UserRow[]>([]);
   const [reviews, setReviews] = useState<any[]>([]);
   const [bookings, setBookings] = useState<any[]>([]);
+  const [adminRequests, setAdminRequests] = useState<AdminRequest[]>([]);
   const [evidence, setEvidence] = useState<{ profile: UserRow; media: Media[] } | null>(null);
   const [listingPreview, setListingPreview] = useState<Hostel | null>(null);
   const [userPreview, setUserPreview] = useState<UserRow | null>(null);
@@ -76,12 +78,13 @@ const AdminDashboard = () => {
   const openHostelForm = (h: Hostel | null) => { setHostelFormTarget(h); setHostelFormOpen(true); };
 
   const loadAll = async () => {
-    const [{ data: hs }, { data: profs }, { data: roles }, { data: revs }, { data: bks }] = await Promise.all([
+    const [{ data: hs }, { data: profs }, { data: roles }, { data: revs }, { data: bks }, { data: reqs }] = await Promise.all([
       supabase.from("hostels").select("*").order("created_at", { ascending: false }),
       supabase.from("profiles").select("*").order("created_at", { ascending: false }),
       supabase.from("user_roles").select("user_id, role"),
       (supabase as any).from("hostel_reviews").select("*").order("created_at", { ascending: false }),
       (supabase as any).from("booking_requests").select("*").order("created_at", { ascending: false }),
+      (supabase as any).from("admin_access_requests").select("*").order("created_at", { ascending: false }),
     ]);
     setHostels(hs ?? []);
     const roleMap: Record<string, Role[]> = {};
@@ -89,8 +92,25 @@ const AdminDashboard = () => {
     setUsers((profs ?? []).map(p => ({ ...p, roles: roleMap[p.id] ?? ["student"] })));
     setReviews(revs ?? []);
     setBookings(bks ?? []);
+    setAdminRequests((reqs as AdminRequest[]) ?? []);
   };
   useEffect(() => { loadAll(); }, []);
+
+  // New landlord submissions and admin requests appear without a page reload.
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const refresh = () => { clearTimeout(timer); timer = setTimeout(() => loadAll(), 400); };
+    const ch = supabase
+      .channel("admin-live")
+      .on("postgres_changes", { event: "*", schema: "public", table: "hostels" }, (payload: any) => {
+        if (payload.eventType === "INSERT") toast.info("New listing awaiting approval");
+        refresh();
+      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "admin_access_requests" }, refresh)
+      .subscribe();
+    const poll = setInterval(loadAll, 60000); // safety net if the live connection drops
+    return () => { clearTimeout(timer); clearInterval(poll); supabase.removeChannel(ch); };
+  }, []);
 
   const deleteReview = async (id: string) => {
     if (!confirm("Delete this review?")) return;
@@ -105,6 +125,7 @@ const AdminDashboard = () => {
 
   const flaggedLandlords = useMemo(() => users.filter(u => u.flagged && u.roles.includes("landlord")), [users]);
   const pendingHostels = useMemo(() => hostels.filter(h => h.approval_status === "pending"), [hostels]);
+  const pendingAdminRequests = adminRequests.filter(r => r.status === "pending").length;
   const landlordName = (id: string) => users.find(u => u.id === id)?.full_name || "—";
 
   const decideHostel = async (id: string, status: "approved" | "rejected", reason?: string) => {
@@ -184,7 +205,7 @@ const AdminDashboard = () => {
       <AdminSidebar
         tab={tab}
         onSelect={goTab}
-        counts={{ pending: pendingHostels.length, flagged: flaggedLandlords.length, bookings: bookings.filter((b: any) => b.status === "active" || b.status === "pending").length }}
+        counts={{ pending: pendingHostels.length + pendingAdminRequests, flagged: flaggedLandlords.length, bookings: bookings.filter((b: any) => b.status === "active" || b.status === "pending").length }}
         email={user?.email}
         name={firstName}
         onSignOut={() => signOut()}
@@ -195,6 +216,8 @@ const AdminDashboard = () => {
           <h1 className="text-[30px] font-extrabold tracking-tight">{ADMIN_TITLES[tab]}</h1>
           <div className="ml-auto flex items-center gap-3">
             <AdminNotificationsBell onOpenLink={(link) => {
+              const tabLink = link.match(/^#(\w+)$/);
+              if (tabLink) { goTab(tabLink[1] as AdminTab); return; }
               const m = link.match(/user=([^&]+)/);
               if (m) {
                 const u = users.find(x => x.id === m[1]);
@@ -265,6 +288,7 @@ const AdminDashboard = () => {
 
           {/* Pending Hostels */}
           <TabsContent value="pending" className="mt-0">
+            <AdminAccessRequests requests={adminRequests} onChanged={loadAll} />
             <Card className="overflow-x-auto">
               <Table>
                 <TableHeader>
@@ -278,7 +302,7 @@ const AdminDashboard = () => {
                 </TableHeader>
                 <TableBody>
                   {pendingHostels.length === 0 && (
-                    <TableRow><TableCell colSpan={5} className="py-8 text-center text-muted-foreground">No pending hostels</TableCell></TableRow>
+                    <TableRow><TableCell colSpan={5} className="py-10 text-center text-muted-foreground">Nothing waiting. New landlord listings show up here the moment they are submitted.</TableCell></TableRow>
                   )}
                   {pendingHostels.map(h => {
                     const landlord = users.find(u => u.id === h.landlord_id) as any;
