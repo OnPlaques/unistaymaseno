@@ -2,11 +2,21 @@
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "unistaymasen0",
   "compatibility_date": "2026-11-01",
+  // Small worker: answers /sitemap-hostels.xml and adds per-house link-preview tags on /hostels/*; everything else is served from ./dist.
+  "main": "worker/index.ts",
   "assets": {
     "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": ["/sitemap-hostels.xml", "/hostels/*"],
     // Single-page app: any path that isn't a real file serves index.html,
     // so refreshing /auth, /hostel/... etc. no longer returns a 404.
     "not_found_handling": "single-page-application"
+  },
+  "vars": {
+    // Public values (the same ones the website itself ships with). No secrets here.
+    "SUPABASE_URL": "https://tmlslelqwaslntapjneu.supabase.co",
+    "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_5YcyHZTUUwbqLVZobMxwxQ_8rAJBXrq",
+    "SITE_URL": "https://unistaymaseno.com"
   },
   // Keep the workers.dev address until unistaymaseno.com is attached to this worker.
   "workers_dev": true,

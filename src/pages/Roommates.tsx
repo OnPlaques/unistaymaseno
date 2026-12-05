@@ -125,8 +125,12 @@ const Roommates = () => {
   return (
     <div className="min-h-screen bg-background">
       <Helmet>
-        <title>Find a Roommate — UNISTAY</title>
-        <meta name="description" content="Smart roommate matching for Maseno University students at your campus." />
+        <title>Roommate Finder for Maseno University Students | UniStay</title>
+        <meta name="description" content="Match with compatible roommates at Maseno University. UniStay compares budget, sleep, study habits and lifestyle so you can share a room with someone who fits." />
+        <meta property="og:title" content="Roommate Finder for Maseno University Students | UniStay" />
+        <meta property="og:description" content="Match with compatible roommates by budget, sleep and study habits." />
+        <meta property="og:url" content="https://unistaymaseno.com/roommates" />
+        <meta property="og:image" content="https://unistaymaseno.com/og-image.png" />
         <link rel="canonical" href="https://unistaymaseno.com/roommates" />
       </Helmet>
       <main>

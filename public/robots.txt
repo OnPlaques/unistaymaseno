@@ -1,16 +1,14 @@
-User-agent: Googlebot
-Allow: /
-
-User-agent: Bingbot
-Allow: /
-
-User-agent: Twitterbot
-Allow: /
-
-User-agent: facebookexternalhit
-Allow: /
-
+# UniStay Maseno - https://unistaymaseno.com
 User-agent: *
 Allow: /
+Disallow: /admin
+Disallow: /landlord
+Disallow: /student
+Disallow: /agent
+Disallow: /favorites
+Disallow: /auth
+Disallow: /oauth
+Disallow: /.lovable/
 
 Sitemap: https://unistaymaseno.com/sitemap.xml
+Sitemap: https://unistaymaseno.com/sitemap-hostels.xml
