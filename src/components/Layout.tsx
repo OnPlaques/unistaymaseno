@@ -4,6 +4,7 @@ import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { DelayedFallback } from "@/components/DelayedFallback";
+import { ScrollManager } from "@/components/ScrollManager";
 
 // The assistant loads on its own, after the page, so it never slows the first paint.
 const AssistantWidget = lazy(() => import("@/components/assistant/AssistantWidget"));
@@ -25,9 +26,10 @@ export const Layout = ({ chrome = true }: { chrome?: boolean }) => {
       </Suspense>
     </ErrorBoundary>
   );
-  if (!chrome) return page;
+  if (!chrome) return <><ScrollManager />{page}</>;
   return (
     <div className="flex min-h-screen flex-col">
+      <ScrollManager />
       <Header />
       <div className="layout-page">{page}</div>
       <Footer />
