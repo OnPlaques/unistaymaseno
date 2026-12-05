@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { campusLabel, formatKES } from "@/lib/unistay";
+import { getHostelPhotoUrl } from "@/components/HostelPhoto";
 import type { Database } from "@/integrations/supabase/types";
 import { MapPin, ShieldCheck, ArrowLeft, Check, Phone, Clock, Users, XCircle } from "lucide-react";
 import { HostelPhoto } from "@/components/HostelPhoto";
@@ -246,16 +247,57 @@ const HostelDetail = () => {
     );
   };
 
+  const seoDescription = (() => {
+    const per = h.billing_period === "semester" ? "per semester" : "per month";
+    const lead = `${h.title} near ${campusLabel(h.campus)}: ${formatKES(Number(h.rent))} ${per}`;
+    const extra = (h.description || "").replace(/\s+/g, " ").trim();
+    const text = extra ? `${lead}. ${extra}` : `${lead}. Photos, amenities and landlord contact on UniStay, the student housing platform for Maseno University.`;
+    return text.length > 158 ? `${text.slice(0, 155).trimEnd()}...` : text;
+  })();
+  const seoImage = getHostelPhotoUrl(h.photos?.[0]) ?? "https://unistaymaseno.com/og-image.png";
+  const seoJsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Accommodation",
+        "@id": `https://unistaymaseno.com/hostels/${h.id}#accommodation`,
+        name: h.title,
+        description: seoDescription,
+        url: `https://unistaymaseno.com/hostels/${h.id}`,
+        image: seoImage,
+        address: { "@type": "PostalAddress", addressLocality: h.location_text || campusLabel(h.campus), addressRegion: "Kisumu County", addressCountry: "KE" },
+        ...(h.latitude != null && h.longitude != null ? { geo: { "@type": "GeoCoordinates", latitude: h.latitude, longitude: h.longitude } } : {}),
+        amenityFeature: (h.amenities ?? []).map((a: string) => ({ "@type": "LocationFeatureSpecification", name: a, value: true })),
+        offers: { "@type": "Offer", price: Number(h.rent), priceCurrency: "KES", availability: isFull ? "https://schema.org/SoldOut" : "https://schema.org/InStock", url: `https://unistaymaseno.com/hostels/${h.id}` },
+      },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Home", item: "https://unistaymaseno.com/" },
+          { "@type": "ListItem", position: 2, name: "Student housing", item: "https://unistaymaseno.com/#accommodation" },
+          { "@type": "ListItem", position: 3, name: h.title, item: `https://unistaymaseno.com/hostels/${h.id}` },
+        ],
+      },
+    ],
+  };
+
   return (
     <div className="min-h-screen bg-background">
       <Helmet>
-        <title>{`${h.title} — UNISTAY`}</title>
-        <meta name="description" content={(h.description?.slice(0, 155) || `${h.title} hostel near Maseno University — rent, photos, amenities, and WhatsApp contact on UNISTAY.`)} />
+        <title>{`${h.title} | ${campusLabel(h.campus)} student housing | UniStay`}</title>
+        <meta name="description" content={seoDescription} />
         <link rel="canonical" href={`https://unistaymaseno.com/hostels/${h.id}`} />
-        <meta property="og:title" content={`${h.title} — UNISTAY`} />
-        <meta property="og:description" content={(h.description?.slice(0, 155) || `Verified hostel near Maseno University on UNISTAY.`)} />
+        <meta property="og:type" content="website" />
+        <meta property="og:site_name" content="UniStay" />
+        <meta property="og:title" content={`${h.title} | ${campusLabel(h.campus)} | UniStay`} />
+        <meta property="og:description" content={seoDescription} />
         <meta property="og:url" content={`https://unistaymaseno.com/hostels/${h.id}`} />
-        {h.photos?.[0] && <meta property="og:image" content={h.photos[0]} />}
+        <meta property="og:image" content={seoImage} />
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:title" content={`${h.title} | UniStay`} />
+        <meta name="twitter:description" content={seoDescription} />
+        <meta name="twitter:image" content={seoImage} />
+        <script type="application/ld+json">{JSON.stringify(seoJsonLd)}</script>
       </Helmet>
       <main className="container max-w-5xl py-6">
         <Button asChild variant="ghost" size="sm" className="mb-4"><Link to="/"><ArrowLeft className="mr-1 h-4 w-4" />Back</Link></Button>

@@ -1,18 +1,25 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
     <loc>https://unistaymaseno.com/</loc>
+    <lastmod>2026-12-05</lastmod>
     <changefreq>daily</changefreq>
     <priority>1.0</priority>
+    <image:image>
+      <image:loc>https://unistaymaseno.com/og-image.png</image:loc>
+      <image:title>UniStay: verified student hostels and trusted roommates, Maseno University</image:title>
+    </image:image>
   </url>
   <url>
-    <loc>https://unistaymaseno.com/roommates</loc>
-    <changefreq>daily</changefreq>
-    <priority>0.8</priority>
+    <loc>https://unistaymaseno.com/privacy</loc>
+    <lastmod>2026-12-01</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.3</priority>
   </url>
   <url>
-    <loc>https://unistaymaseno.com/auth</loc>
-    <changefreq>monthly</changefreq>
-    <priority>0.4</priority>
+    <loc>https://unistaymaseno.com/terms</loc>
+    <lastmod>2026-12-01</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.3</priority>
   </url>
 </urlset>

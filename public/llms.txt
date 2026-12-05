@@ -1,11 +1,19 @@
-# UNISTAY
+# UniStay Maseno
 
-> Verified hostels and smart roommate matching for Maseno University students across all three campuses.
+> Verified student hostels, bedsitters and roommate matching for Maseno University students across the Maseno Main, Kisumu City and Odera Akang'o campuses.
 
-UNISTAY is a mobile-first web platform that helps Maseno University students find safe, verified hostels and compatible roommates. Landlords list rooms with prices and amenities; students browse, match with roommates, and contact landlords on WhatsApp.
+UniStay is a mobile-first web platform. Students browse approved listings with real photos, prices and amenities, contact landlords directly, and find compatible roommates. Landlords list rooms; every listing is reviewed by an admin before it appears.
 
 ## Pages
 
-- [Home](/): Browse verified hostels by campus, with prices, photos, and amenities.
-- [Roommates](/roommates): Smart roommate matching based on budget, lifestyle, sleep, and study habits.
-- [Sign in](/auth): Sign in or create a student or landlord account.
+- [Home and listings](https://unistaymaseno.com/): Browse houses by campus, budget, billing period and room type.
+- [Roommate finder](https://unistaymaseno.com/roommates): Match by budget, sleep and study habits (free account required).
+- [Privacy Policy](https://unistaymaseno.com/privacy)
+- [Terms of Service](https://unistaymaseno.com/terms)
+- [Sitemap of houses](https://unistaymaseno.com/sitemap-hostels.xml): Every approved house, updated automatically.
+
+## Contact
+
+- WhatsApp and phone: +254 107 774 680
+- Email: unistaymaseno@gmail.com
+- Instagram: https://www.instagram.com/unistaymaseno_

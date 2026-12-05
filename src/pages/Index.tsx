@@ -112,13 +112,14 @@ const Index = () => {
   return (
     <div className="min-h-screen bg-white text-slate-900">
       <Helmet>
-        <title>UniStay | Student Hostels, Bedsitters & Rooms Around Maseno</title>
-        <meta name="description" content="Explore student accommodation around Maseno Main, Kisumu City and Odera Akang’o campuses. Compare rooms, prices and amenities on UniStay." />
+        <title>UniStay Maseno | Student Hostels, Bedsitters &amp; Roommate Finder</title>
+        <meta name="description" content="Find verified student hostels, bedsitters and single rooms near Maseno University, Kisumu City and Odera Akang’o campuses. Compare prices and photos, contact landlords, and match with roommates on UniStay." />
         <link rel="canonical" href="https://unistaymaseno.com/" />
         <link rel="preload" as="image" href={heroImg} />
-        <meta property="og:title" content="UniStay — Find Your Perfect Space" />
-        <meta property="og:description" content="Find student accommodation around Maseno University." />
-        <meta property="og:image" content="https://unistaymaseno.com/unistay-hero.webp" />
+        <meta property="og:title" content="UniStay Maseno | Verified student hostels and roommates" />
+        <meta property="og:description" content="Find verified hostels, bedsitters and trusted roommates around Maseno University." />
+        <meta property="og:image" content="https://unistaymaseno.com/og-image.png" />
+        <meta name="twitter:image" content="https://unistaymaseno.com/og-image.png" />
       </Helmet>
 
       <main>
