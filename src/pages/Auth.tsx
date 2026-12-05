@@ -98,36 +98,51 @@ const Auth = () => {
     setBusy(false);
   };
 
+  // Never let a slow or stuck request leave the button locked.
+  const withTimeout = <T,>(p: PromiseLike<T>, ms = 20000): Promise<T> =>
+    Promise.race([Promise.resolve(p), new Promise<T>((_, rej) => setTimeout(() => rej(new Error("timeout")), ms))]);
+
   const handleSignUp = async (e: React.FormEvent) => {
-    e.preventDefault(); setBusy(true);
+    e.preventDefault();
+    if (busy) return;
     const v = schema.safeParse({ email, password, full_name: name, whatsapp });
-    if (!v.success) { toast.error(v.error.errors[0].message); setBusy(false); return; }
-    if (role === "landlord" && !campus) { toast.error("Please select your campus"); setBusy(false); return; }
-    const { data, error } = await supabase.auth.signUp({
-      email, password,
-      options: {
-        emailRedirectTo: safeNext ? `${window.location.origin}${safeNext}` : window.location.origin,
-        data: { full_name: name, whatsapp, role, campus: role === "landlord" ? campus : null },
-      },
-    });
-    if (error) { toast.error(error.message); setBusy(false); return; }
-    const signedUpUser = data.user;
-    if (signedUpUser) {
-      await supabase.from("profiles").upsert({
-        id: signedUpUser.id,
-        full_name: name,
-        whatsapp,
-        phone: whatsapp,
+    if (!v.success) { toast.error(v.error.errors[0].message); return; }
+    if (role === "landlord" && !campus) { toast.error("Please select your campus"); return; }
+    setBusy(true);
+    try {
+      const { data, error } = await withTimeout(supabase.auth.signUp({
+        email: email.trim(), password,
+        options: {
+          emailRedirectTo: safeNext ? `${window.location.origin}${safeNext}` : window.location.origin,
+          data: { full_name: name.trim(), whatsapp: whatsapp.trim(), role, campus: role === "landlord" ? campus : null },
+        },
+      }));
+      if (error) { toast.error(error.message); return; }
+      // Already registered: Supabase returns a user with no identities instead of an error.
+      if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+        toast.error("This email already has an account. Please sign in instead.");
+        setTab("signin");
+        return;
+      }
+      if (!data.session) {
+        toast.success("Account created. Check your email and tap the confirmation link, then sign in.");
+        setTab("signin");
+        return;
+      }
+      // The database trigger already created the profile and role; this only fills in extra fields.
+      withTimeout(Promise.resolve(supabase.from("profiles").upsert({
+        id: data.user!.id, full_name: name.trim(), whatsapp: whatsapp.trim(), phone: whatsapp.trim(),
         ...(role === "landlord" && campus ? { campus } : {}),
-      } as any);
-      // Role is assigned server-side by the handle_new_user trigger based on
-      // the `role` field in signup metadata. Client-side inserts into user_roles
-      // are blocked by RLS (only 'student' self-assign, elevated roles admin-only).
+      } as any))).catch(() => { /* best effort */ });
+      toast.success(role === "landlord" ? "Landlord account created!" : "Student account created!");
+      redirect(role);
+    } catch (err: any) {
+      toast.error(err?.message === "timeout"
+        ? "That took too long. Check your connection and try again."
+        : "Could not create the account. Please try again.");
+    } finally {
+      setBusy(false);
     }
-    toast.success(role === "landlord" ? "Landlord account created!" : "Student account created!");
-    if (signedUpUser) await resolveAndRedirect(signedUpUser.id, role);
-    else redirect(role);
-    setBusy(false);
   };
 
   const handleGoogle = async () => {
