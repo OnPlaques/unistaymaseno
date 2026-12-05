@@ -8,7 +8,7 @@ import { RequireAuth } from "@/components/RequireAuth";
 import { Layout } from "@/components/Layout";
 import { pages } from "@/lib/routes";
 
-const { Index, Auth, HostelDetail, Roommates, StudentDashboard, Favorites, LandlordDashboard, AdminDashboard, AgentDashboard, NotFound, OAuthConsent, Privacy, Terms, AdminLogin } = pages;
+const { Index, Auth, HostelDetail, Roommates, StudentDashboard, LandlordDashboard, AdminDashboard, AgentDashboard, NotFound, OAuthConsent, Privacy, Terms, AdminLogin } = pages;
 
 // Cached data shows instantly when you revisit a page or tab, and refreshes quietly in the background.
 const queryClient = new QueryClient({
@@ -30,6 +30,10 @@ const App = () => (
       <BrowserRouter>
         <AuthProvider>
           <Routes>
+            <Route element={<Layout chrome={false} />}>
+              <Route path="/student" element={<RequireAuth role="student"><StudentDashboard /></RequireAuth>} />
+              <Route path="/student/dashboard" element={<RequireAuth role="student"><StudentDashboard /></RequireAuth>} />
+            </Route>
             <Route element={<Layout />}>
               <Route path="/" element={<Index />} />
               <Route path="/auth" element={<Auth />} />
@@ -37,10 +41,8 @@ const App = () => (
               <Route path="/terms" element={<Terms />} />
               <Route path="/hostels/:id" element={<HostelDetail />} />
               <Route path="/roommates" element={<RequireAuth role="student"><Roommates /></RequireAuth>} />
-              <Route path="/student" element={<RequireAuth role="student"><StudentDashboard /></RequireAuth>} />
-              <Route path="/student/dashboard" element={<RequireAuth role="student"><StudentDashboard /></RequireAuth>} />
-              <Route path="/student/favorites" element={<RequireAuth role="student"><Favorites /></RequireAuth>} />
-              <Route path="/favorites" element={<RequireAuth role="student"><Favorites /></RequireAuth>} />
+              <Route path="/student/favorites" element={<Navigate to="/student" replace />} />
+              <Route path="/favorites" element={<Navigate to="/student" replace />} />
               <Route path="/landlord" element={<RequireAuth role="landlord"><LandlordDashboard /></RequireAuth>} />
               <Route path="/landlord/dashboard" element={<RequireAuth role="landlord"><LandlordDashboard /></RequireAuth>} />
               {/* Common admin addresses: sign in first, then land on the dashboard. */}
