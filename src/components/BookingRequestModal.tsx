@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Phone, MessageCircle } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
-import { markContacted } from "@/lib/reservations";
+import { logLandlordContact } from "@/lib/reservations";
 import { formatKenyanPhone, displayKenyanPhone } from "@/lib/unistay";
 
 type Props = {
@@ -11,9 +11,8 @@ type Props = {
   hostelId: string;
   hostelTitle: string;
   whatsapp: string | null;
-  /** Fired the first time the modal opens for this hostel — unlocks the
-   *  "Request to Reserve This House" button on the parent page. */
-  onContacted?: () => void;
+  /** Fired when the student actually taps Call or WhatsApp (not when the window merely opens). */
+  onContacted?: (method: "call" | "whatsapp") => void;
 };
 
 // URL-encoded once — kept as a constant so the message stays byte-identical
@@ -35,9 +34,12 @@ export const BookingRequestModal = ({ open, onOpenChange, hostelId, hostelTitle,
       const { data } = await (supabase as any).rpc("get_hostel_landlord_phone", { _hostel_id: hostelId });
       setPhone(data ?? null);
     })();
-    markContacted(hostelId);
-    onContacted?.();
-  }, [open, hostelId, onContacted]);
+  }, [open, hostelId]);
+
+  const reached = async (method: "call" | "whatsapp") => {
+    await logLandlordContact(hostelId, method);
+    onContacted?.(method);
+  };
 
   const telNumber = formatKenyanPhone(phone);
   const waNumber = formatKenyanPhone(whatsapp || phone);
@@ -50,8 +52,7 @@ export const BookingRequestModal = ({ open, onOpenChange, hostelId, hostelTitle,
         <DialogHeader>
           <DialogTitle>Contact landlord</DialogTitle>
           <DialogDescription>
-            Reach out about <strong>{hostelTitle}</strong>. Once you've agreed, come back
-            and tap <strong>Request to Reserve This House</strong>.
+            Call or message the landlord about <strong>{hostelTitle}</strong>. After you have spoken, come back to this page and confirm it to unlock <strong>Request to Reserve This House</strong>.
           </DialogDescription>
         </DialogHeader>
 
@@ -60,6 +61,7 @@ export const BookingRequestModal = ({ open, onOpenChange, hostelId, hostelTitle,
             <a
               href={`tel:+${telNumber}`}
               target="_self"
+              onClick={() => { void reached("call"); }}
               className={`${anchorBase} bg-gradient-primary text-primary-foreground shadow-md hover:opacity-95`}
             >
               <Phone className="h-4 w-4" />Call Landlord
@@ -70,6 +72,7 @@ export const BookingRequestModal = ({ open, onOpenChange, hostelId, hostelTitle,
               href={`https://wa.me/${waNumber}?text=${WHATSAPP_MESSAGE}`}
               target="_blank"
               rel="noopener noreferrer"
+              onClick={() => { void reached("whatsapp"); }}
               className={`${anchorBase} border border-input bg-background text-foreground hover:bg-accent`}
             >
               <MessageCircle className="h-4 w-4" />WhatsApp Landlord
