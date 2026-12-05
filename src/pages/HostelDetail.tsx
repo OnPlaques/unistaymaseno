@@ -233,6 +233,7 @@ const HostelDetail = () => {
           <Button disabled className="w-full bg-success">Reservation Confirmed 🎉</Button>
           <p className="text-center text-xs text-muted-foreground">
             The landlord will mark you as moved in once you arrive.
+            {booking.reservation_expires_at && <> The house is held for you until {new Date(booking.reservation_expires_at).toLocaleDateString()}.</>}
           </p>
           <Button variant="outline" className="w-full text-destructive" onClick={() => setCancelOpen(true)}>
             <XCircle className="mr-1 h-4 w-4" />Cancel Reservation

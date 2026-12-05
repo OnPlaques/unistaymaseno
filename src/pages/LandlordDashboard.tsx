@@ -345,7 +345,7 @@ const LandlordDashboard = () => {
                 )}
                 {bookings.map(b => {
                   const name = studentNames[b.student_id] ?? "Student";
-                  const countdown = b.status === "pending" ? formatCountdown(b.reservation_expires_at) : null;
+                  const countdown = (b.status === "pending" || b.status === "active") ? formatCountdown(b.reservation_expires_at) : null;
                   return (
                     <div key={b.id} className="flex flex-wrap items-center gap-3 p-4">
                       <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-secondary text-sm font-bold text-primary">{initials(name)}</div>
