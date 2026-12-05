@@ -23,6 +23,7 @@ const HostelsMap = lazyNamed(() => import("@/components/HostelsMap"), "HostelsMa
 const heroImg = "/unistay-hero.webp";
 type Hostel = Omit<Database["public"]["Tables"]["hostels"]["Row"], "whatsapp"> & { whatsapp?: string | null; is_full?: boolean | null };
 const PAGE_SIZE = 12;
+const BUDGET_LABELS: Record<string, string> = { "4000:5000": "KSh 4,000–5,000", "0:6000": "Under KSh 6,000", "6001:10000": "KSh 6,000–10,000", "10001:": "KSh 10,000+" };
 const accommodationTypes = ["All types", "Bedsitter", "Single Room", "Shared Room", "One Bedroom"] as const;
 type AccommodationType = typeof accommodationTypes[number];
 
@@ -95,7 +96,7 @@ const Index = () => {
   }).sort((a, b) => Number(!!a.is_full) - Number(!!b.is_full)), [hostels, q, accommodationType]);
 
   const resetFilters = () => { setCampus("all"); setAccommodationType("All types"); setBillingPeriod("all"); setMinPrice(""); setMaxPrice(""); setQ(""); };
-  const budgetLabel = minPrice && maxPrice ? `KSh ${Number(minPrice).toLocaleString()}–${Number(maxPrice).toLocaleString()}` : maxPrice ? `Under KSh ${Number(maxPrice).toLocaleString()}` : minPrice ? `KSh ${Number(minPrice).toLocaleString()}+` : "";
+  const budgetLabel = BUDGET_LABELS[`${minPrice}:${maxPrice}`] ?? (minPrice && maxPrice ? `KSh ${Number(minPrice).toLocaleString()}–${Number(maxPrice).toLocaleString()}` : maxPrice ? `Under KSh ${Number(maxPrice).toLocaleString()}` : minPrice ? `KSh ${Number(minPrice).toLocaleString()}+` : "");
   const chips = [
     campus !== "all" && { key: "campus", label: campusLabel(campus), clear: () => setCampus("all") },
     accommodationType !== "All types" && { key: "type", label: accommodationType, clear: () => setAccommodationType("All types") },
@@ -153,7 +154,7 @@ const Index = () => {
                 <div className="space-y-2">
                   <label htmlFor="hero-budget" className="flex items-center gap-2 text-xs font-semibold text-slate-600"><SlidersHorizontal className="h-4 w-4 text-amber-500" />Budget (KES)</label>
                   <select id="hero-budget" value={`${minPrice}:${maxPrice}`} onChange={(event) => { const [min, max] = event.target.value.split(":"); setMinPrice(min); setMaxPrice(max); }} className="h-12 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm outline-none transition focus:border-amber-500 focus:ring-2 focus:ring-amber-100">
-                    <option value=":">Any Budget</option><option value="0:3000">Under KSh 3,000</option><option value="3000:6000">KSh 3,000–6,000</option><option value="6000:10000">KSh 6,000–10,000</option><option value="10000:">KSh 10,000+</option>
+                    <option value=":">Any Budget</option><option value="4000:5000">KSh 4,000–5,000</option><option value="0:6000">Under KSh 6,000</option><option value="6001:10000">KSh 6,000–10,000</option><option value="10001:">KSh 10,000+</option>
                   </select>
                 </div>
                 <div className="space-y-2">

@@ -12,6 +12,7 @@ import type { Database } from "@/integrations/supabase/types";
 import { HostelPhoto } from "@/components/HostelPhoto";
 import { FavoriteButton } from "@/components/FavoriteButton";
 import { WaitingListButton } from "@/components/WaitingListButton";
+import { PhotoCarousel } from "@/components/PhotoCarousel";
 
 type Hostel = Database["public"]["Tables"]["hostels"]["Row"] & { is_full?: boolean | null };
 
@@ -41,18 +42,14 @@ const HostelCardImpl = ({ h, rating }: { h: Hostel; rating?: { avg: number; coun
         </div>
       )}
       <div className="relative aspect-[4/3] overflow-hidden bg-muted">
-        {h.photos?.[0] ? (
-          <HostelPhoto src={h.photos[0]} alt={h.title} loading="lazy" width={400} height={300} className={`h-full w-full object-cover transition-base ${isFull ? "grayscale" : "group-hover:scale-105"}`} />
-        ) : (
-          <div className="flex h-full items-center justify-center bg-gradient-soft text-muted-foreground">No photo</div>
-        )}
+        <PhotoCarousel photos={(h.photos ?? []).slice(0, 8)} alt={h.title} muted={isFull} className="h-full w-full" />
         {!isFull && (
-          <Badge className={`absolute left-3 top-3 ${statusStyles[h.status]}`}>
+          <Badge className={`pointer-events-none absolute left-3 top-3 ${statusStyles[h.status]}`}>
             {statusLabel[h.status] ?? h.status}
           </Badge>
         )}
         {h.verified && (
-          <Badge className="absolute right-14 top-3 gap-1 bg-primary text-primary-foreground">
+          <Badge className="pointer-events-none absolute right-14 top-3 gap-1 bg-primary text-primary-foreground">
             <ShieldCheck className="h-3 w-3" />Verified
           </Badge>
         )}
@@ -114,8 +111,8 @@ const HostelCardImpl = ({ h, rating }: { h: Hostel; rating?: { avg: number; coun
           </div>
         )}
         {isAvailable && (
-          <Button className="mt-2 w-full bg-gradient-primary">
-            <Phone className="mr-1.5 h-3.5 w-3.5" />Contact Landlord
+          <Button size="sm" className="mt-2 h-8 w-full bg-gradient-primary text-xs [@media(pointer:coarse)]:min-h-9">
+            <Phone className="mr-1.5 h-3 w-3" />Contact Landlord
           </Button>
         )}
       </div>
