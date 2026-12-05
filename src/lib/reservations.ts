@@ -5,6 +5,23 @@
  */
 import { supabase } from "@/integrations/supabase/client";
 
+export type ContactState = "none" | "contacted" | "spoke";
+
+/** Recorded when the student taps Call or WhatsApp. Reserving stays locked until they also confirm they spoke. */
+export const logLandlordContact = (hostelId: string, method: "call" | "whatsapp") =>
+  (supabase as any).rpc("log_landlord_contact", { _hostel_id: hostelId, _method: method });
+
+export const confirmSpokeWithLandlord = (hostelId: string) =>
+  (supabase as any).rpc("confirm_spoke_with_landlord", { _hostel_id: hostelId });
+
+export const getContactState = async (hostelId: string, studentId: string): Promise<ContactState> => {
+  const { data } = await (supabase as any)
+    .from("landlord_contacts").select("spoke_confirmed_at")
+    .eq("hostel_id", hostelId).eq("student_id", studentId).maybeSingle();
+  if (!data) return "none";
+  return data.spoke_confirmed_at ? "spoke" : "contacted";
+};
+
 export const requestReservation = (hostelId: string) =>
   (supabase as any).rpc("request_reservation", { _hostel_id: hostelId });
 

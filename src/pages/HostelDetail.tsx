@@ -27,7 +27,9 @@ import { pushRecentlyViewed, pushContactedLandlord } from "@/lib/localTracking";
 import {
   requestReservation,
   cancelReservation,
-  hasContacted,
+  getContactState,
+  confirmSpokeWithLandlord,
+  type ContactState,
   formatCountdown,
 } from "@/lib/reservations";
 import { toast } from "sonner";
@@ -45,7 +47,7 @@ const HostelDetail = () => {
   const [booking, setBooking] = useState<any | null>(null);
   const [waitingCount, setWaitingCount] = useState(0);
   const [modalOpen, setModalOpen] = useState(false);
-  const [contacted, setContacted] = useState(false);
+  const [contactState, setContactState] = useState<ContactState>("none");
   const [active, setActive] = useState(0);
   const [busy, setBusy] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
@@ -59,8 +61,8 @@ const HostelDetail = () => {
   }, []);
 
   useEffect(() => {
-    if (id) setContacted(hasContacted(id));
-  }, [id]);
+    if (id && user) getContactState(id, user.id).then(setContactState);
+  }, [id, user]);
 
   const loadBooking = useCallback(async () => {
     if (!user || !id) return;
@@ -99,9 +101,19 @@ const HostelDetail = () => {
   }, [h?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const onContacted = () => {
-    setContacted(true);
+    setContactState((c) => (c === "spoke" ? c : "contacted"));
     if (h) pushContactedLandlord({ hostelId: h.id, hostelTitle: h.title, landlordId: h.landlord_id });
   };
+  const confirmSpoke = async () => {
+    if (!h) return;
+    setBusy(true);
+    const { error } = await confirmSpokeWithLandlord(h.id);
+    setBusy(false);
+    if (error) { toast.error(error.message); return; }
+    setContactState("spoke");
+    toast.success("Thanks. You can now request to reserve this house.");
+  };
+
 
   const doRequestReservation = async () => {
     if (!h) return;
@@ -235,7 +247,15 @@ const HostelDetail = () => {
         <Button size="sm" className="w-full bg-gradient-primary [@media(pointer:coarse)]:min-h-9" onClick={() => setModalOpen(true)}>
           <Phone className="mr-1 h-3.5 w-3.5" />Contact Landlord
         </Button>
-        {contacted && (
+        {contactState === "contacted" && (
+          <div className="space-y-2 rounded-xl border border-amber-200 bg-amber-50 p-3">
+            <p className="text-xs text-amber-900">Reserving unlocks after you have spoken with the landlord. Have you?</p>
+            <Button size="sm" variant="outline" className="w-full border-amber-300 bg-white [@media(pointer:coarse)]:min-h-9" disabled={busy} onClick={confirmSpoke}>
+              Yes, we have spoken
+            </Button>
+          </div>
+        )}
+        {contactState === "spoke" && (
           <Button
             className="w-full bg-gradient-primary"
             disabled={busy}
