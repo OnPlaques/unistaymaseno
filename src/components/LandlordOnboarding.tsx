@@ -24,7 +24,7 @@ const MAX_VIDEO_MB = 50;
 const MAX_PHOTO_MB = 10;
 const ALLOWED_PHOTO_TYPES = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
 
-export const LandlordOnboarding = ({ onDone }: { onDone: () => void }) => {
+export const LandlordOnboarding = ({ onDone, onClose }: { onDone: () => void; onClose?: () => void }) => {
   const { user } = useAuth();
   const [step, setStep] = useState<Step>("loc");
   const [coords, setCoords] = useState<Coords | null>(null);
@@ -62,6 +62,7 @@ export const LandlordOnboarding = ({ onDone }: { onDone: () => void }) => {
     if (step !== "loc") return;
     if (!navigator.geolocation) {
       toast.error("Geolocation not supported on this browser");
+      setStep("geo-fail");
       return;
     }
     navigator.geolocation.getCurrentPosition(
@@ -252,6 +253,7 @@ export const LandlordOnboarding = ({ onDone }: { onDone: () => void }) => {
         <h2 className="text-xl font-bold">Location access required</h2>
         <p className="text-sm text-muted-foreground">Location access is required to verify your property's proximity to campus. Please enable it in your browser settings and try again.</p>
         <Button onClick={() => setStep("loc")} className="w-full">Retry</Button>
+        {onClose && <Button variant="outline" onClick={onClose} className="w-full">Close</Button>}
       </div>
     </Frame>
   );
@@ -263,6 +265,8 @@ export const LandlordOnboarding = ({ onDone }: { onDone: () => void }) => {
         <h2 className="text-xl font-bold">Pending manual review</h2>
         <p className="text-sm text-muted-foreground">Your current location is not within range of a recognised Maseno campus. Your account has been flagged for manual admin review. You will be notified once approved.</p>
         {coords && <p className="text-xs text-muted-foreground">Recorded: {coords.lat.toFixed(5)}, {coords.lng.toFixed(5)} · nearest campus {nearestCampus(coords.lat, coords.lng).campus.short} ({nearestCampus(coords.lat, coords.lng).distanceKm.toFixed(1)} km)</p>}
+        <p className="text-xs text-muted-foreground">If you are standing at the property and this looks wrong, switch on precise location, move outside, and try again. Or WhatsApp us for help.</p>
+        {onClose && <Button variant="outline" onClick={onClose} className="w-full">Close</Button>}
       </div>
     </Frame>
   );
