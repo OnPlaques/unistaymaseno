@@ -653,9 +653,31 @@ const AdminDashboard = () => {
                     <>
                       <Row label="Status" value="Skipped" />
                       <div className="rounded bg-warning/10 p-2 text-xs text-warning-foreground"><strong>Reason: </strong>{(userPreview as any).id_skip_reason}</div>
+                      {!(userPreview as any).id_verified && (
+                        <Button size="sm" variant="outline" className="w-full"
+                          onClick={async () => {
+                            if (!confirm("Mark this landlord verified without an ID photo? Only do this after you have confirmed who they are, for example by phone.")) return;
+                            const { error } = await supabase.from("profiles").update({ id_verified: true } as any).eq("id", userPreview.id);
+                            if (error) toast.error(error.message);
+                            else { toast.success("Landlord marked as verified"); setUserPreview(null); loadAll(); }
+                          }}
+                        ><Check className="mr-1 h-4 w-4" />Verify manually</Button>
+                      )}
                     </>
                   ) : (
+                    <>
                     <p className="text-xs text-muted-foreground">No ID document submitted yet.</p>
+                      {!(userPreview as any).id_verified && (
+                        <Button size="sm" variant="outline" className="w-full"
+                          onClick={async () => {
+                            if (!confirm("Mark this landlord verified without an ID photo? Only do this after you have confirmed who they are, for example by phone.")) return;
+                            const { error } = await supabase.from("profiles").update({ id_verified: true } as any).eq("id", userPreview.id);
+                            if (error) toast.error(error.message);
+                            else { toast.success("Landlord marked as verified"); setUserPreview(null); loadAll(); }
+                          }}
+                        ><Check className="mr-1 h-4 w-4" />Verify manually</Button>
+                      )}
+                    </>
                   )}
                 </div>
               )}

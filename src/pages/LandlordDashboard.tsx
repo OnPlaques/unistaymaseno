@@ -141,7 +141,7 @@ const LandlordDashboard = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      {onboardOpen && <Suspense fallback={null}><LandlordOnboarding onDone={() => { setOnboardOpen(false); load(); }} /></Suspense>}
+      {onboardOpen && <Suspense fallback={null}><LandlordOnboarding onDone={() => { setOnboardOpen(false); load(); }} onClose={() => { setOnboardOpen(false); load(); }} /></Suspense>}
       <EditListingDialog hostel={editing} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); load(); }} />
 
       <div id="top" className="container grid gap-6 py-8 md:grid-cols-[220px_1fr]">

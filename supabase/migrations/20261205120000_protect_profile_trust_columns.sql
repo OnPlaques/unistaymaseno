@@ -1,0 +1,2 @@
+-- Applied via the platform migration tool. Stops signed-in users editing their own trust/ban/subscription columns.
+-- See the live database for the function bodies: protect_profile_trust_columns() and notify_landlord_decision().
