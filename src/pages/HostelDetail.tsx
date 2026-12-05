@@ -15,6 +15,7 @@ import { campusLabel, formatKES } from "@/lib/unistay";
 import type { Database } from "@/integrations/supabase/types";
 import { MapPin, ShieldCheck, ArrowLeft, Check, Phone, Clock, Users, XCircle } from "lucide-react";
 import { HostelPhoto } from "@/components/HostelPhoto";
+import { PhotoCarousel } from "@/components/PhotoCarousel";
 import { lazyNamed } from "@/lib/lazy";
 
 const HostelReviews = lazyNamed(() => import("@/components/HostelReviews"), "HostelReviews");
@@ -171,8 +172,8 @@ const HostelDetail = () => {
         );
       }
       return (
-        <Button className="w-full bg-gradient-primary" onClick={() => setModalOpen(true)}>
-          <Phone className="mr-1 h-4 w-4" />Contact Landlord
+        <Button size="sm" className="w-full bg-gradient-primary [@media(pointer:coarse)]:min-h-9" onClick={() => setModalOpen(true)}>
+          <Phone className="mr-1 h-3.5 w-3.5" />Contact Landlord
         </Button>
       );
     }
@@ -230,8 +231,8 @@ const HostelDetail = () => {
     // No active/pending booking of mine — show contact then reserve flow.
     return (
       <div className="space-y-2">
-        <Button className="w-full bg-gradient-primary" onClick={() => setModalOpen(true)}>
-          <Phone className="mr-1 h-4 w-4" />Contact Landlord
+        <Button size="sm" className="w-full bg-gradient-primary [@media(pointer:coarse)]:min-h-9" onClick={() => setModalOpen(true)}>
+          <Phone className="mr-1 h-3.5 w-3.5" />Contact Landlord
         </Button>
         {contacted && (
           <Button
@@ -268,11 +269,7 @@ const HostelDetail = () => {
         <div className="grid gap-6 md:grid-cols-5">
           <div className="md:col-span-3">
             <div className="overflow-hidden rounded-3xl bg-muted shadow-card">
-              <div className="aspect-[4/3]">
-                {h.photos?.[active] ? (
-                  <HostelPhoto src={h.photos[active]} alt={h.title} className="h-full w-full object-cover" />
-                ) : <div className="flex h-full items-center justify-center text-muted-foreground">No photo</div>}
-              </div>
+              <PhotoCarousel photos={h.photos ?? []} alt={h.title} index={active} onIndexChange={setActive} counter loading="eager" className="aspect-[4/3] w-full" />
             </div>
             {h.photos && h.photos.length > 1 && (
               <div className="mt-3 flex gap-2 overflow-x-auto">
