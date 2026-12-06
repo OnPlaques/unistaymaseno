@@ -18,7 +18,9 @@ export function buildHostelSitemap(site: string, rows: { id: string; updated_at?
       return `  <url>\n    <loc>${esc(`${site}/hostels/${r.id}`)}</loc>\n${/^\d{4}-\d{2}-\d{2}$/.test(last) ? `    <lastmod>${last}</lastmod>\n` : ""}    <changefreq>weekly</changefreq>\n    <priority>0.7</priority>\n  </url>`;
     })
     .join("\n");
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`;
+  // An empty <urlset> is invalid XML for search engines, so always list the browse page too.
+  const home = `  <url>\n    <loc>${esc(`${site}/`)}</loc>\n    <changefreq>daily</changefreq>\n    <priority>0.9</priority>\n  </url>`;
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${home}${urls ? `\n${urls}` : ""}\n</urlset>\n`;
 }
 
 type HostelRow = { id: string; title: string | null; description: string | null; campus: string | null; rent: number | null; billing_period: string | null; photos: string[] | null };
