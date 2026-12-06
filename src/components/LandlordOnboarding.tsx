@@ -21,6 +21,7 @@ interface PhotoMeta { path: string; url: string }
 
 const MAX_VIDEO_MB = 50;
 const MAX_PHOTO_MB = 10;
+import { uploadWebVariant, ORIGINAL_CACHE_CONTROL } from "@/lib/photoVariants";
 const ALLOWED_PHOTO_TYPES = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
 
 type RoomTypeDraft = { rooms: number; people: number; price: number; gender: "any" | "male" | "female" };
@@ -100,8 +101,9 @@ export const LandlordOnboarding = ({ onDone, onClose, kind = "house" }: { onDone
     }
     const ext = file.name.split(".").pop() || "jpg";
     const path = `${user.id}/photos/${Date.now()}.${ext}`;
-    const { error } = await supabase.storage.from("hostel-media").upload(path, file, { contentType: file.type });
+    const { error } = await supabase.storage.from("hostel-media").upload(path, file, { contentType: file.type, cacheControl: ORIGINAL_CACHE_CONTROL });
     if (error) { toast.error(error.message); return; }
+    await uploadWebVariant("hostel-media", path, file);
     const { data: { publicUrl } } = supabase.storage.from("hostel-media").getPublicUrl(path);
     setPhotos(p => [...p, { path, url: publicUrl }]);
     toast.success("Photo uploaded");

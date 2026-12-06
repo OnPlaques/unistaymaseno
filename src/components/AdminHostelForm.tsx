@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { uploadWebVariant, ORIGINAL_CACHE_CONTROL } from "@/lib/photoVariants";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -95,9 +96,10 @@ export const AdminHostelForm = ({ open, onOpenChange, hostel, onSaved }: Props) 
       for (const file of Array.from(files)) {
         const path = `${user.id}/${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]/g, "_")}`;
         const { error } = await supabase.storage.from("hostel-photos").upload(path, file, {
-          cacheControl: "3600", upsert: false,
+          cacheControl: ORIGINAL_CACHE_CONTROL, upsert: false,
         });
         if (error) { toast.error(error.message); continue; }
+        await uploadWebVariant("hostel-photos", path, file);
         const { data } = supabase.storage.from("hostel-photos").getPublicUrl(path);
         uploaded.push(data.publicUrl);
       }

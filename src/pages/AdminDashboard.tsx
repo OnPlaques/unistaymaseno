@@ -586,7 +586,7 @@ const AdminDashboard = () => {
           {listingPreview && (
             <div className="space-y-3">
               <div className="grid grid-cols-3 gap-2">
-                {listingPreview.photos?.map((p, i) => <HostelPhoto key={i} src={p} alt="" className="h-28 w-full rounded-lg object-cover" />)}
+                {listingPreview.photos?.map((p, i) => <HostelPhoto key={i} src={p} alt="" variant="full" className="h-28 w-full rounded-lg object-cover" />)}
               </div>
               <p className="text-sm"><MapPin className="mr-1 inline h-3 w-3" />{campusLabel(listingPreview.campus)} · {listingPreview.location_text}</p>
               <p className="text-sm font-bold text-primary">{formatKES(Number(listingPreview.rent))}/{listingPreview.billing_period}</p>
