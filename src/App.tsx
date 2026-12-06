@@ -33,6 +33,8 @@ const App = () => (
             <Route element={<Layout chrome={false} />}>
               <Route path="/student" element={<RequireAuth role="student"><StudentDashboard /></RequireAuth>} />
               <Route path="/student/dashboard" element={<RequireAuth role="student"><StudentDashboard /></RequireAuth>} />
+              <Route path="/landlord" element={<RequireAuth role="landlord"><LandlordDashboard /></RequireAuth>} />
+              <Route path="/landlord/dashboard" element={<RequireAuth role="landlord"><LandlordDashboard /></RequireAuth>} />
             </Route>
             <Route element={<Layout />}>
               <Route path="/" element={<Index />} />
@@ -44,8 +46,6 @@ const App = () => (
               <Route path="/roommates" element={<RequireAuth role="student"><Roommates /></RequireAuth>} />
               <Route path="/student/favorites" element={<Navigate to="/student" replace />} />
               <Route path="/favorites" element={<Navigate to="/student" replace />} />
-              <Route path="/landlord" element={<RequireAuth role="landlord"><LandlordDashboard /></RequireAuth>} />
-              <Route path="/landlord/dashboard" element={<RequireAuth role="landlord"><LandlordDashboard /></RequireAuth>} />
               {/* Common admin addresses: sign in first, then land on the dashboard. */}
               <Route path="/admin/login" element={<Navigate to="/admin" replace />} />
               <Route path="/admin-login" element={<Navigate to="/admin" replace />} />
