@@ -239,7 +239,7 @@ export default function AssistantWidget() {
           {teaser && (
             <button
               onClick={() => { setTeaser(false); setOpen(true); }}
-              className="mb-2 hidden max-w-[220px] rounded-2xl rounded-br-sm border border-slate-200 bg-white px-4 py-2.5 text-left text-sm font-medium text-slate-700 shadow-lg animate-in fade-in slide-in-from-bottom-2 duration-500 sm:block"
+              className="mb-2 max-w-[min(220px,calc(100vw-110px))] rounded-2xl rounded-br-sm border border-slate-200 bg-white px-4 py-2.5 text-left text-sm font-medium text-slate-700 shadow-lg animate-in fade-in slide-in-from-bottom-2 duration-500"
             >
               Need help finding a place? <span className="text-amber-600">Ask UniStay</span>
             </button>
