@@ -13,7 +13,7 @@ import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { Campus, campusLabel, CAMPUSES, telLink, waLink, maskPhone, displayKenyanPhone } from "@/lib/unistay";
+import { Campus, campusLabel, telLink, waLink, maskPhone, displayKenyanPhone } from "@/lib/unistay";
 import { Lock, Phone, MessageCircle, Sparkles, Users, MapPin, User as UserIcon, AlertCircle } from "lucide-react";
 import { toast } from "sonner";
 import { PageSkeleton } from "@/components/PageSkeleton";

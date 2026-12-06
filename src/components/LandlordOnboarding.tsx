@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useMemo } from "react";
+import { useEffect, useState, useMemo } from "react";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -8,10 +8,9 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Progress } from "@/components/ui/progress";
-import { CAMPUSES, Campus, haversineKm, isNearAnyCampus, nearestCampus } from "@/lib/unistay";
+import { CAMPUSES, Campus, isNearAnyCampus, nearestCampus } from "@/lib/unistay";
 import { Camera, MapPin, Check, X, AlertTriangle, ShieldAlert, Video, Loader2, ImageIcon, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
-import { Checkbox } from "@/components/ui/checkbox";
 import { AMENITY_OPTIONS } from "@/lib/amenities";
 
 

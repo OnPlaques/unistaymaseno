@@ -3,20 +3,17 @@ import { Skeleton } from "@/components/ui/skeleton";
 /** Skeleton shaped like the final page so nothing jumps when real content arrives. */
 export const PageSkeleton = ({ variant = "cards" }: { variant?: "cards" | "dashboard" }) => {
   if (variant === "dashboard") {
+    // Same shape as the sidebar dashboards (student, landlord, admin): dark menu on the left, content on the right.
     return (
-      <div className="container grid gap-6 py-8 md:grid-cols-[220px_1fr]" aria-busy="true" aria-label="Loading">
-        <Skeleton className="hidden h-56 rounded-xl md:block" />
-        <div className="space-y-6">
-          <div className="space-y-2">
-            <Skeleton className="h-9 w-72 max-w-full" />
-            <Skeleton className="h-4 w-48" />
-          </div>
+      <div className="min-h-screen bg-[#f4f5f9] lg:flex" aria-busy="true" aria-label="Loading">
+        <div className="hidden h-screen w-[260px] shrink-0 bg-[#0f2740] lg:block" />
+        <div className="h-14 bg-[#0f2740] lg:hidden" />
+        <div className="min-w-0 flex-1 space-y-6 px-4 py-6 sm:px-6 lg:px-9 lg:py-8">
+          <Skeleton className="hidden h-9 w-56 lg:block" />
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-24 rounded-xl" />)}
           </div>
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-64 rounded-xl" />)}
-          </div>
+          <Skeleton className="h-40 rounded-xl" />
         </div>
       </div>
     );

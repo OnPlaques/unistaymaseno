@@ -3,16 +3,14 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { Card } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import {
-  Plus, Trash2, LayoutGrid, Home, Inbox, ShieldCheck, ShieldAlert, Check, X, Clock,
-  MapPin, AlertTriangle, MessageCircle, Pencil, ExternalLink, Building2, Minus,
-} from "lucide-react";
+import { Plus, Trash2, Home, ShieldCheck, ShieldAlert, Check, X, Clock, MapPin, AlertTriangle, MessageCircle, Pencil, ExternalLink, Building2, Minus } from "lucide-react";
 import { campusLabel, formatKES } from "@/lib/unistay";
 import type { Database } from "@/integrations/supabase/types";
 import { HostelPhoto } from "@/components/HostelPhoto";
@@ -180,8 +178,8 @@ const LandlordDashboard = () => {
         onSelect={goTab}
         counts={{ requests: waiting.length }}
         displayName={profile?.full_name ?? ""}
-        email={user?.email ?? undefined}
-        verified={!!isVerified}
+        email={loaded ? user?.email ?? undefined : undefined}
+        verified={loaded ? !!isVerified : null}
         onAddHouse={() => { setOnboardKind("house"); setOnboardOpen(true); }}
         onAddHostel={() => { setOnboardKind("hostel"); setOnboardOpen(true); }}
         onSignOut={() => signOut()}
@@ -191,14 +189,21 @@ const LandlordDashboard = () => {
         <div className="mx-auto max-w-5xl space-y-6">
           <h1 className="hidden text-[30px] font-extrabold tracking-tight lg:block">{LANDLORD_TITLES[tab]}</h1>
 
-          {profile?.flagged && (
+          {!loaded && (
+            <div className="space-y-4" aria-busy="true" aria-label="Loading">
+              <Skeleton className="h-24 rounded-xl" />
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">{Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-24 rounded-xl" />)}</div>
+            </div>
+          )}
+
+          {loaded && profile?.flagged && (
             <Card className="border-warning bg-warning/10 p-4 text-sm text-muted-foreground">
               <div className="flex items-center gap-2 font-semibold text-foreground"><ShieldAlert className="h-4 w-4 text-warning" />Pending manual review</div>
               <p className="mt-1">Your verification needs admin review, but you can still manage your listings from this dashboard.</p>
             </Card>
           )}
 
-          {tab === "overview" && (<>
+          {loaded && tab === "overview" && (<>
           {/* Header */}
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
@@ -306,7 +311,7 @@ const LandlordDashboard = () => {
           </>)}
 
           {/* Properties */}
-          {tab === "properties" && (
+          {loaded && tab === "properties" && (
             <section className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <p className="text-sm text-muted-foreground">{hostels.length} listing{hostels.length === 1 ? "" : "s"}. Edit, mark as full, or view the public page.</p>
@@ -390,7 +395,7 @@ const LandlordDashboard = () => {
           )}
 
           {/* Reservation requests */}
-          {tab === "requests" && (
+          {loaded && tab === "requests" && (
             <section className="space-y-3">
               <p className="text-sm text-muted-foreground">Students who have spoken to you and want to reserve a place. Answer within 48 hours or the request expires.</p>
               <Card className="divide-y">
@@ -432,7 +437,7 @@ const LandlordDashboard = () => {
             </section>
           )}
 
-          {tab === "help" && (
+          {loaded && tab === "help" && (
             <section className="grid gap-4 md:grid-cols-2">
               <Card className="space-y-3 p-6">
                 <h2 className="font-bold">Talk to UniStay</h2>
