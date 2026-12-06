@@ -11,6 +11,7 @@ type Props = {
   hostelId: string;
   hostelTitle: string;
   whatsapp: string | null;
+  isHostel?: boolean;
   /** Fired when the student actually taps Call or WhatsApp (not when the window merely opens). */
   onContacted?: (method: "call" | "whatsapp") => void;
 };
@@ -25,14 +26,16 @@ const WHATSAPP_MESSAGE =
  * so mobile Safari, Android Chrome and desktop browsers all launch the phone
  * dialer / WhatsApp app / web.whatsapp.com correctly.
  */
-export const BookingRequestModal = ({ open, onOpenChange, hostelId, hostelTitle, whatsapp, onContacted }: Props) => {
+export const BookingRequestModal = ({ open, onOpenChange, hostelId, hostelTitle, whatsapp, isHostel, onContacted }: Props) => {
   const [phone, setPhone] = useState<string | null>(null);
+  const [wa, setWa] = useState<string | null>(null);
 
   useEffect(() => {
     if (!open) return;
     (async () => {
-      const { data } = await (supabase as any).rpc("get_hostel_landlord_phone", { _hostel_id: hostelId });
-      setPhone(data ?? null);
+      const { data } = await (supabase as any).rpc("get_hostel_contacts", { _hostel_id: hostelId });
+      setPhone(data?.phone ?? null);
+      setWa(data?.whatsapp ?? null);
     })();
   }, [open, hostelId]);
 
@@ -42,7 +45,7 @@ export const BookingRequestModal = ({ open, onOpenChange, hostelId, hostelTitle,
   };
 
   const telNumber = formatKenyanPhone(phone);
-  const waNumber = formatKenyanPhone(whatsapp || phone);
+  const waNumber = formatKenyanPhone(wa || whatsapp || phone);
   const anchorBase =
     "flex min-h-[48px] items-center justify-center gap-2 rounded-md px-4 py-3 text-sm font-medium transition-colors";
 
@@ -52,7 +55,7 @@ export const BookingRequestModal = ({ open, onOpenChange, hostelId, hostelTitle,
         <DialogHeader>
           <DialogTitle>Contact landlord</DialogTitle>
           <DialogDescription>
-            Call or message the landlord about <strong>{hostelTitle}</strong>. After you have spoken, come back to this page and confirm it to unlock <strong>Request to Reserve This House</strong>.
+            Call or message the landlord about <strong>{hostelTitle}</strong>. After you have spoken, come back to this page and confirm it to unlock <strong>{isHostel ? "Reserve a place" : "Request to Reserve This House"}</strong>.
           </DialogDescription>
         </DialogHeader>
 
@@ -85,8 +88,9 @@ export const BookingRequestModal = ({ open, onOpenChange, hostelId, hostelTitle,
 
         {(telNumber || waNumber) && (
           <div className="mt-3 rounded-md bg-muted/50 px-3 py-2 text-center text-xs text-muted-foreground">
-            <p className="font-medium text-foreground">Landlord number</p>
-            <p className="mt-0.5 select-all tracking-wide">{displayKenyanPhone(phone || whatsapp)}</p>
+            <p className="font-medium text-foreground">Landlord number{phone && wa && phone !== wa ? "s" : ""}</p>
+            {phone && <p className="mt-0.5 select-all tracking-wide">Call: {displayKenyanPhone(phone)}</p>}
+            {(wa || whatsapp) && (wa || whatsapp) !== phone && <p className="mt-0.5 select-all tracking-wide">WhatsApp: {displayKenyanPhone(wa || whatsapp)}</p>}
             <p className="mt-1">Tap to copy if the buttons above don't open on your device.</p>
           </div>
         )}

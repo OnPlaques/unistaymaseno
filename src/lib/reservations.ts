@@ -22,8 +22,8 @@ export const getContactState = async (hostelId: string, studentId: string): Prom
   return data.spoke_confirmed_at ? "spoke" : "contacted";
 };
 
-export const requestReservation = (hostelId: string) =>
-  (supabase as any).rpc("request_reservation", { _hostel_id: hostelId });
+export const requestReservation = (hostelId: string, roomTypeId?: string | null) =>
+  (supabase as any).rpc("request_reservation", { _hostel_id: hostelId, _room_type_id: roomTypeId ?? null });
 
 export const cancelReservation = (bookingId: string, reason: string) =>
   (supabase as any).rpc("student_cancel_reservation", {

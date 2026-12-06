@@ -82,14 +82,21 @@ const HostelCardImpl = ({ h, rating }: { h: Hostel; rating?: { avg: number; coun
             )}
           </div>
         )}
+        {(h as any).listing_kind === "hostel" && (
+          <p className="flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
+            <span className="rounded-full bg-primary/10 px-2 py-0.5 font-bold uppercase tracking-wider text-primary">Hostel</span>
+            {(h as any).distance_from_campus_m ? <span>{(h as any).distance_from_campus_m >= 1000 ? `${((h as any).distance_from_campus_m / 1000).toFixed(1)} km` : `${(h as any).distance_from_campus_m} m`} from campus</span> : null}
+            <span>{(h as any).gender_policy === "mixed" ? "Girls and boys rooms" : (h as any).gender_policy === "female" ? "Girls only" : (h as any).gender_policy === "male" ? "Boys only" : ""}</span>
+          </p>
+        )}
         <div className="flex items-baseline justify-between gap-2 pt-1">
           <p className="text-sm font-bold text-primary">
-            {formatKES(Number(h.rent))}
+            {(h as any).listing_kind === "hostel" && <span className="mr-1 text-[11px] font-medium text-muted-foreground">from</span>}{formatKES(Number(h.rent))}
             <span className="ml-1 text-[11px] font-medium text-muted-foreground">
-              /{h.billing_period === "semester" ? "sem" : "mo"}
+              {(h as any).listing_kind === "hostel" ? " each" : ""}/{h.billing_period === "semester" ? "sem" : "mo"}
             </span>
           </p>
-          {h.deposit != null && (
+          {h.deposit != null && (h as any).listing_kind !== "hostel" && (
             <p className="text-[11px] text-muted-foreground">
               Move-in {formatKES(Number(h.rent) + Number(h.deposit))}
             </p>

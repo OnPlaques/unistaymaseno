@@ -49,6 +49,9 @@ const HostelDetail = () => {
   const [modalOpen, setModalOpen] = useState(false);
   const [contactState, setContactState] = useState<ContactState>("none");
   const [active, setActive] = useState(0);
+  const [roomTypes, setRoomTypes] = useState<any[]>([]);
+  const [rtId, setRtId] = useState<string | null>(null);
+  const [myGender, setMyGender] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
   const [cancelReason, setCancelReason] = useState("");
@@ -63,6 +66,16 @@ const HostelDetail = () => {
   useEffect(() => {
     if (id && user) getContactState(id, user.id).then(setContactState);
   }, [id, user]);
+
+  const isHostelKind = (h as any)?.listing_kind === "hostel";
+  useEffect(() => {
+    if (!id || !isHostelKind) return;
+    (supabase as any).rpc("get_hostel_room_types", { _hostel_id: id }).then(({ data }: any) => setRoomTypes(data ?? []));
+  }, [id, isHostelKind, booking?.status]);
+  useEffect(() => {
+    if (!user) return;
+    supabase.from("profiles").select("gender").eq("id", user.id).maybeSingle().then(({ data }) => setMyGender((data as any)?.gender ?? null));
+  }, [user]);
 
   const loadBooking = useCallback(async () => {
     if (!user || !id) return;
@@ -118,12 +131,13 @@ const HostelDetail = () => {
   const doRequestReservation = async () => {
     if (!h) return;
     setBusy(true);
-    const { error } = await requestReservation(h.id);
+    if (isHostelKind && !rtId) { setBusy(false); toast.error("Choose a room type first"); return; }
+    const { error } = await requestReservation(h.id, isHostelKind ? rtId : null);
     setBusy(false);
     if (error) { toast.error(error.message); return; }
     toast.success("Reservation requested. The landlord has 48 hours to respond.");
     // Refresh hostel to reflect status=reserved, plus booking.
-    const { data } = await supabase.from("hostels").select("*").eq("id", h.id).maybeSingle();
+    const { data } = await (supabase as any).from("hostels_public").select("*").eq("id", h.id).maybeSingle();
     setH(data as Hostel | null);
     loadBooking();
   };
@@ -166,7 +180,7 @@ const HostelDetail = () => {
   const total = Number(h.rent) + Number(h.deposit ?? 0);
 
   const isFull = !!(h as any).is_full || h.status === "booked";
-  const isReserved = h.status === "reserved";
+  const isReserved = h.status === "reserved" && !isHostelKind;
   const myBookingIsMine = booking && ["pending", "active"].includes(booking.status);
   const someoneElseReserved = isReserved && !myBookingIsMine;
   const contactOnly = (h as any).booking_mode === "contact_only";
@@ -259,10 +273,10 @@ const HostelDetail = () => {
         {contactState === "spoke" && (
           <Button
             className="w-full bg-gradient-primary"
-            disabled={busy}
+            disabled={busy || (isHostelKind && !rtId)}
             onClick={doRequestReservation}
           >
-            {busy ? "Requesting…" : "Request to Reserve This House"}
+            {busy ? "Requesting…" : isHostelKind ? (rtId ? "Reserve a place in this room type" : "Choose a room type above") : "Request to Reserve This House"}
           </Button>
         )}
       </div>
@@ -363,6 +377,12 @@ const HostelDetail = () => {
                 <MapPin className="h-4 w-4" />{campusLabel(h.campus)}{h.location_text ? ` · ${h.location_text}` : ""}
               </p>
               {h.description && <p className="leading-relaxed text-foreground/80">{h.description}</p>}
+              {(h as any).rules && (
+                <div className="rounded-xl border p-4">
+                  <h3 className="mb-1 text-sm font-bold">House rules</h3>
+                  <p className="whitespace-pre-line text-sm text-foreground/80">{(h as any).rules}</p>
+                </div>
+              )}
 
               {h.amenities?.length > 0 && (
                 <div>
@@ -388,23 +408,53 @@ const HostelDetail = () => {
 
           <div className="md:col-span-2">
             <Card className="sticky top-20 space-y-4 p-5 shadow-card">
+              {isHostelKind ? (
+                <div className="space-y-2">
+                  <div className="text-xs uppercase text-muted-foreground">Choose a room type · price per person / {h.billing_period}</div>
+                  {roomTypes.length === 0 && <p className="text-sm text-muted-foreground">No room types listed yet.</p>}
+                  {roomTypes.map((r: any) => {
+                    const full = r.spots_left <= 0;
+                    const wrongGender = r.gender !== "any" && !!myGender && myGender !== r.gender;
+                    const disabled = full || wrongGender;
+                    const on = rtId === r.id;
+                    return (
+                      <button key={r.id} type="button" role="radio" aria-checked={on} disabled={disabled} onClick={() => setRtId(r.id)}
+                        className={`flex w-full items-center justify-between gap-3 rounded-xl border-2 p-3 text-left transition-colors ${on ? "border-primary bg-secondary" : "border-border"} ${disabled ? "opacity-50" : "hover:border-primary/60"}`}>
+                        <span>
+                          <span className="block text-sm font-bold">{r.people_per_room === 1 ? "Single room" : `${r.people_per_room} people per room`}</span>
+                          <span className="block text-xs text-muted-foreground">
+                            {r.gender === "female" ? "Girls only" : r.gender === "male" ? "Boys only" : "Girls and boys"} · {full ? "Full" : `${r.spots_left} place${r.spots_left === 1 ? "" : "s"} left`}
+                            {wrongGender ? " · not for your profile" : ""}
+                          </span>
+                          {r.deposit != null && Number(r.deposit) > 0 && <span className="block text-xs text-muted-foreground">Deposit {formatKES(Number(r.deposit))}</span>}
+                        </span>
+                        <span className="text-base font-extrabold text-primary">{formatKES(Number(r.price_per_person))}</span>
+                      </button>
+                    );
+                  })}
+                  {(h as any).distance_from_campus_m ? <p className="text-xs text-muted-foreground">{(h as any).distance_from_campus_m >= 1000 ? `${((h as any).distance_from_campus_m / 1000).toFixed(1)} km` : `${(h as any).distance_from_campus_m} m`} from campus</p> : null}
+                </div>
+              ) : (
               <div>
                 <div className="text-xs uppercase text-muted-foreground">Rent</div>
                 <div className="text-3xl font-extrabold text-primary">{formatKES(Number(h.rent))}</div>
                 <div className="text-xs text-muted-foreground">per {h.billing_period}</div>
               </div>
+              )}
 
-              {h.deposit && Number(h.deposit) > 0 && (
+              {!isHostelKind && h.deposit && Number(h.deposit) > 0 && (
                 <div className="border-t pt-3">
                   <div className="text-xs uppercase text-muted-foreground">Deposit</div>
                   <div className="text-lg font-bold">{formatKES(Number(h.deposit))}</div>
                 </div>
               )}
 
+              {!isHostelKind && (
               <div className="rounded-2xl bg-gradient-primary p-4 text-primary-foreground shadow-glow">
                 <div className="text-xs uppercase opacity-90">Total move-in cost</div>
                 <div className="text-2xl font-extrabold">{formatKES(total)}</div>
               </div>
+              )}
 
               {renderReservationBlock()}
             </Card>
@@ -421,6 +471,7 @@ const HostelDetail = () => {
           hostelId={h.id}
           hostelTitle={h.title}
           whatsapp={h.whatsapp ?? null}
+          isHostel={isHostelKind}
           onContacted={onContacted}
         />
       )}
