@@ -11,7 +11,7 @@ import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import {
   Plus, Trash2, LayoutGrid, Home, Inbox, ShieldCheck, ShieldAlert, Check, X, Clock,
-  MapPin, AlertTriangle, MessageCircle, Pencil, ExternalLink,
+  MapPin, AlertTriangle, MessageCircle, Pencil, ExternalLink, Building2, Minus,
 } from "lucide-react";
 import { campusLabel, formatKES } from "@/lib/unistay";
 import type { Database } from "@/integrations/supabase/types";
@@ -34,7 +34,11 @@ type BookingRow = {
   created_at: string; confirmed_at: string | null;
   reservation_expires_at: string | null;
   cancelled_at: string | null; cancellation_reason: string | null;
+  room_type_id?: string | null;
 };
+
+type RoomType = { id: string; hostel_id: string; rooms_total: number; people_per_room: number; places_available: number; price_per_person: number; gender: string };
+const genderLabel = (g: string) => g === "male" ? "Boys" : g === "female" ? "Girls" : "Anyone";
 
 // The admin stores the rejection reason as "Rejected: <reason>" in fraud_flags.
 const rejectionReason = (h: Hostel) => {
@@ -56,6 +60,8 @@ const LandlordDashboard = () => {
   const [studentNames, setStudentNames] = useState<Record<string, string>>({});
   const [loaded, setLoaded] = useState(false);
   const [editing, setEditing] = useState<Hostel | null>(null);
+  const [onboardKind, setOnboardKind] = useState<"house" | "hostel">("house");
+  const [roomTypes, setRoomTypes] = useState<RoomType[]>([]);
 
   const load = async () => {
     if (!user) return;
@@ -66,6 +72,11 @@ const LandlordDashboard = () => {
       (supabase as any).from("booking_requests").select("*").eq("landlord_id", user.id).order("created_at", { ascending: false }),
     ]);
     setHostels(hs ?? []);
+    const hostelIds = (hs ?? []).filter((h: any) => h.listing_kind === "hostel").map(h => h.id);
+    if (hostelIds.length) {
+      const { data: rts } = await (supabase as any).from("hostel_room_types").select("*").in("hostel_id", hostelIds).order("sort_order");
+      setRoomTypes((rts as RoomType[]) ?? []);
+    } else setRoomTypes([]);
     setProfile(pr);
     setVerifStatus(ver?.status ?? null);
     const bkRows = (bk as BookingRow[]) ?? [];
@@ -132,16 +143,28 @@ const LandlordDashboard = () => {
   const firstLogin = loaded && hostels.length === 0;
 
   const AddButton = ({ className = "" }: { className?: string }) => (
-    <Button className={`h-12 bg-gradient-primary px-6 text-base font-bold ${className}`} onClick={() => setOnboardOpen(true)}>
+    <Button className={`h-12 bg-gradient-primary px-6 text-base font-bold ${className}`} onClick={() => { setOnboardKind("house"); setOnboardOpen(true); }}>
       <Plus className="mr-2 h-5 w-5" />Add property
     </Button>
   );
+  const AddHostelButton = ({ className = "" }: { className?: string }) => (
+    <Button variant="outline" className={`h-12 px-6 text-base font-bold ${className}`} onClick={() => { setOnboardKind("hostel"); setOnboardOpen(true); }}>
+      <Building2 className="mr-2 h-5 w-5" />List a hostel
+    </Button>
+  );
+  const adjustPlaces = async (rt: RoomType, delta: number) => {
+    const next = Math.max(0, Math.min(rt.rooms_total * rt.people_per_room, rt.places_available + delta));
+    if (next === rt.places_available) return;
+    const { error } = await (supabase as any).from("hostel_room_types").update({ places_available: next }).eq("id", rt.id);
+    if (error) { toast.error(error.message); return; }
+    load();
+  };
 
   const navClass = "flex shrink-0 items-center [@media(pointer:coarse)]:min-h-11 gap-2 rounded-lg px-3 py-2 text-sm font-medium hover:bg-muted";
 
   return (
     <div className="min-h-screen bg-background">
-      {onboardOpen && <Suspense fallback={null}><LandlordOnboarding onDone={() => { setOnboardOpen(false); load(); }} onClose={() => { setOnboardOpen(false); load(); }} /></Suspense>}
+      {onboardOpen && <Suspense fallback={null}><LandlordOnboarding kind={onboardKind} onDone={() => { setOnboardOpen(false); load(); }} onClose={() => { setOnboardOpen(false); load(); }} /></Suspense>}
       <EditListingDialog hostel={editing} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); load(); }} />
 
       <div id="top" className="container grid gap-6 py-8 md:grid-cols-[220px_1fr]">
@@ -182,7 +205,7 @@ const LandlordDashboard = () => {
               ) : (
                 <span className="inline-flex items-center rounded-full bg-warning px-3 py-1 text-xs font-bold text-warning-foreground"><ShieldAlert className="mr-1 h-3.5 w-3.5" />Not verified yet</span>
               )}
-              {!firstLogin && <AddButton />}
+              {!firstLogin && <><AddHostelButton /><AddButton /></>}
             </div>
           </div>
 
@@ -199,7 +222,7 @@ const LandlordDashboard = () => {
                       <div className="text-lg font-bold">Add your first property</div>
                       <p className="mt-1 text-sm text-muted-foreground">Takes about 5 minutes. We check that the property is near a Maseno campus, so keep your phone's location on.</p>
                     </div>
-                    <AddButton />
+                    <div className="flex flex-wrap gap-2"><AddButton /><AddHostelButton /></div>
                   </div>
                 </div>
 
@@ -292,14 +315,27 @@ const LandlordDashboard = () => {
                         </div>
                         <p className="flex items-center gap-1.5 text-xs text-muted-foreground"><MapPin className="h-3.5 w-3.5" />{campusLabel(h.campus)}</p>
                         <p className="text-base font-extrabold text-primary">{formatKES(Number(h.rent))}<span className="text-xs font-medium text-muted-foreground"> / {h.billing_period}</span></p>
-                        {h.approval_status === "approved" && (
+                        {(h as any).listing_kind === "hostel" && (
+                          <div className="space-y-2 rounded-lg bg-muted/50 p-2.5">
+                            <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Hostel · places left</p>
+                            {roomTypes.filter(r => r.hostel_id === h.id).map(r => (
+                              <div key={r.id} className="flex items-center gap-2 text-xs">
+                                <span className="flex-1">{r.people_per_room} per room · {genderLabel(r.gender)} · {formatKES(Number(r.price_per_person))}</span>
+                                <Button type="button" size="icon" variant="outline" className="h-7 w-7" aria-label="One less place" onClick={() => adjustPlaces(r, -1)}><Minus className="h-3 w-3" /></Button>
+                                <span className="w-12 text-center font-bold">{r.places_available}/{r.rooms_total * r.people_per_room}</span>
+                                <Button type="button" size="icon" variant="outline" className="h-7 w-7" aria-label="One more place" onClick={() => adjustPlaces(r, 1)}><Plus className="h-3 w-3" /></Button>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                        {h.approval_status === "approved" && (h as any).listing_kind !== "hostel" && (
                           <p className="text-xs text-muted-foreground">{isFull ? "Full — hidden from new requests" : `${h.available_rooms} room${h.available_rooms === 1 ? "" : "s"} available`}</p>
                         )}
                         {h.approval_status === "pending" && <p className="text-xs text-muted-foreground">Submitted. Admin usually replies within a day.</p>}
                         {reason && <div className="rounded-lg bg-destructive/10 p-2.5 text-xs text-destructive">{reason}</div>}
 
                         <div className="mt-auto space-y-3 border-t pt-3">
-                          {h.approval_status === "approved" && (
+                          {h.approval_status === "approved" && (h as any).listing_kind !== "hostel" && (
                             <div className="flex items-center gap-2">
                               <Switch
                                 id={`full-${h.id}`}
@@ -351,7 +387,7 @@ const LandlordDashboard = () => {
                       <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-secondary text-sm font-bold text-primary">{initials(name)}</div>
                       <div className="min-w-[180px] flex-1">
                         <div className="text-sm font-semibold">{name}</div>
-                        <div className="text-xs text-muted-foreground">{hostelTitle(b.hostel_id)} · {new Date(b.created_at).toLocaleDateString()}</div>
+                        <div className="text-xs text-muted-foreground">{hostelTitle(b.hostel_id)}{(() => { const rt = roomTypes.find(r => r.id === b.room_type_id); return rt ? ` · ${rt.people_per_room} per room, ${genderLabel(rt.gender)}` : ""; })()} · {new Date(b.created_at).toLocaleDateString()}</div>
                       </div>
                       {countdown && (
                         <span className="inline-flex items-center gap-1 rounded-full bg-warning/20 px-2.5 py-1 text-xs font-semibold text-warning-foreground"><Clock className="h-3 w-3" />{countdown}</span>

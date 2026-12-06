@@ -24,7 +24,7 @@ const heroImg = "/unistay-hero.webp";
 type Hostel = Omit<Database["public"]["Tables"]["hostels"]["Row"], "whatsapp"> & { whatsapp?: string | null; is_full?: boolean | null };
 const PAGE_SIZE = 12;
 const BUDGET_LABELS: Record<string, string> = { "4000:5000": "KSh 4,000–5,000", "0:6000": "Under KSh 6,000", "6001:10000": "KSh 6,000–10,000", "10001:": "KSh 10,000+" };
-const accommodationTypes = ["All types", "Bedsitter", "Single Room", "Shared Room", "One Bedroom"] as const;
+const accommodationTypes = ["All types", "Student hostel", "Bedsitter", "Single Room", "Shared Room", "One Bedroom"] as const;
 type AccommodationType = typeof accommodationTypes[number];
 
 const Index = () => {
@@ -91,7 +91,7 @@ const Index = () => {
   const filtered = useMemo(() => hostels.filter((hostel) => {
     const text = `${hostel.title ?? ""} ${hostel.location_text ?? ""} ${hostel.room_type ?? ""}`.toLowerCase();
     const matchesSearch = !q || text.includes(q.toLowerCase());
-    const matchesType = accommodationType === "All types" || text.includes(accommodationType.toLowerCase());
+    const matchesType = accommodationType === "All types" || (accommodationType === "Student hostel" ? (hostel as any).listing_kind === "hostel" : text.includes(accommodationType.toLowerCase()));
     return matchesSearch && matchesType;
   }).sort((a, b) => Number(!!a.is_full) - Number(!!b.is_full)), [hostels, q, accommodationType]);
 

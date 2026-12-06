@@ -24,7 +24,10 @@ const MAX_VIDEO_MB = 50;
 const MAX_PHOTO_MB = 10;
 const ALLOWED_PHOTO_TYPES = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
 
-export const LandlordOnboarding = ({ onDone, onClose }: { onDone: () => void; onClose?: () => void }) => {
+type RoomTypeDraft = { rooms: number; people: number; price: number; gender: "any" | "male" | "female" };
+
+export const LandlordOnboarding = ({ onDone, onClose, kind = "house" }: { onDone: () => void; onClose?: () => void; kind?: "house" | "hostel" }) => {
+  const isHostel = kind === "hostel";
   const { user } = useAuth();
   const [step, setStep] = useState<Step>("loc");
   const [coords, setCoords] = useState<Coords | null>(null);
@@ -38,7 +41,10 @@ export const LandlordOnboarding = ({ onDone, onClose }: { onDone: () => void; on
     title: "", description: "", campus: "main" as Campus, location_text: "",
     rent: 5000, deposit: 0, billing_period: "monthly" as "monthly" | "semester",
     amenities: [] as string[], whatsapp: "", maps_link: "", rooms: 1,
+    phone: "", distance_m: 0, rules: "",
   });
+  const [roomTypes, setRoomTypes] = useState<RoomTypeDraft[]>([{ rooms: 10, people: 2, price: 5000, gender: "any" }]);
+  const updateRT = (i: number, patch: Partial<RoomTypeDraft>) => setRoomTypes(prev => prev.map((r, idx) => idx === i ? { ...r, ...patch } : r));
 
   const [campusLocked, setCampusLocked] = useState(false);
   const [profileMeta, setProfileMeta] = useState<{ full_name: string; email: string }>({ full_name: "", email: "" });
@@ -170,24 +176,35 @@ export const LandlordOnboarding = ({ onDone, onClose }: { onDone: () => void; on
     if (!user || !coords) return;
     if (!f.title.trim()) { toast.error("Add a title for your property"); return; }
     if (photos.length < 1) { toast.error("Add at least 1 photo"); return; }
-    if (!f.rent) { toast.error("Enter the rent"); return; }
+    if (isHostel) {
+      if (roomTypes.length === 0) { toast.error("Add at least one room type"); return; }
+      if (roomTypes.some(r => r.rooms < 1 || r.people < 1 || r.people > 12 || r.price < 1)) { toast.error("Each room type needs rooms, people per room and a price"); return; }
+      if (!f.phone.trim()) { toast.error("Add a phone number students can call"); return; }
+    } else if (!f.rent) { toast.error("Enter the rent"); return; }
     if (!f.whatsapp.trim()) { toast.error("Add your WhatsApp number so students can reach you"); return; }
     setBusy(true);
 
-    const description = [f.description, f.maps_link ? `Map: ${f.maps_link}` : "", `Rooms: ${f.rooms}`].filter(Boolean).join("\n");
+    const description = [f.description, f.maps_link ? `Map: ${f.maps_link}` : "", isHostel ? "" : `Rooms: ${f.rooms}`].filter(Boolean).join("\n");
+    const minPrice = isHostel ? Math.min(...roomTypes.map(r => r.price)) : f.rent;
+    const totalPlaces = roomTypes.reduce((a, r) => a + r.rooms * r.people, 0);
 
     const { data: hostel, error } = await supabase.from("hostels").insert({
       landlord_id: user.id,
       title: f.title, description,
       campus: f.campus, location_text: f.location_text,
       latitude: coords.lat, longitude: coords.lng,
-      rent: f.rent, deposit: f.deposit > 0 ? f.deposit : null,
+      rent: minPrice, deposit: !isHostel && f.deposit > 0 ? f.deposit : null,
       billing_period: f.billing_period,
       amenities: f.amenities,
       photos: photos.map(p => p.path),
       whatsapp: f.whatsapp,
       approval_status: "pending", status: "available",
-    }).select().single();
+      ...(isHostel ? {
+        listing_kind: "hostel", available_rooms: totalPlaces,
+        distance_from_campus_m: f.distance_m > 0 ? f.distance_m : null,
+        rules: f.rules.trim() || null, phone: f.phone.trim(),
+      } : {}),
+    } as any).select().single();
 
     if (error || !hostel) {
       setBusy(false);
@@ -198,6 +215,18 @@ export const LandlordOnboarding = ({ onDone, onClose }: { onDone: () => void; on
         toast.error(msg);
       }
       return;
+    }
+
+    if (isHostel) {
+      const { error: rtErr } = await (supabase as any).from("hostel_room_types").insert(
+        roomTypes.map((r, i) => ({
+          hostel_id: hostel.id, rooms_total: r.rooms, people_per_room: r.people,
+          places_available: r.rooms * r.people, price_per_person: r.price, gender: r.gender, sort_order: i,
+        })));
+      if (rtErr) {
+        await supabase.from("hostels").delete().eq("id", hostel.id);
+        setBusy(false); toast.error(rtErr.message); return;
+      }
     }
 
     // Insert media rows
@@ -378,10 +407,10 @@ export const LandlordOnboarding = ({ onDone, onClose }: { onDone: () => void; on
     <Frame>
       <div className="space-y-4">
         <div>
-          <h2 className="text-xl font-bold">Property details</h2>
+          <h2 className="text-xl font-bold">{isHostel ? "Hostel details" : "Property details"}</h2>
           <p className="text-sm text-muted-foreground">Fields marked * are required.</p>
         </div>
-        <div className="space-y-1.5"><Label htmlFor="ll-title">Title *</Label><Input id="ll-title" value={f.title} onChange={e => setF({ ...f, title: e.target.value })} maxLength={120} placeholder="e.g. Sunrise Hostel, single room" /></div>
+        <div className="space-y-1.5"><Label htmlFor="ll-title">Title *</Label><Input id="ll-title" value={f.title} onChange={e => setF({ ...f, title: e.target.value })} maxLength={120} placeholder={isHostel ? "e.g. Sunrise Hostel" : "e.g. Sunrise Hostel, single room"} /></div>
         <div className="space-y-1.5"><Label htmlFor="ll-desc">Description</Label><Textarea id="ll-desc" value={f.description} onChange={e => setF({ ...f, description: e.target.value })} maxLength={1000} rows={3} placeholder="What makes it a good place to stay?" /></div>
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-1.5">
@@ -395,6 +424,51 @@ export const LandlordOnboarding = ({ onDone, onClose }: { onDone: () => void; on
           <div className="space-y-1.5"><Label htmlFor="ll-area">Area / street</Label><Input id="ll-area" value={f.location_text} onChange={e => setF({ ...f, location_text: e.target.value })} placeholder="e.g. Kisumu-Busia road" /></div>
         </div>
 
+        {isHostel && (
+          <div className="space-y-4">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="space-y-1.5"><Label htmlFor="ll-dist">Distance from campus (metres)</Label><Input id="ll-dist" type="text" inputMode="numeric" value={f.distance_m ? String(f.distance_m) : ""} onChange={e => setF({ ...f, distance_m: Number(e.target.value.replace(/\D/g, "")) })} placeholder="e.g. 400" /></div>
+              <div className="space-y-1.5"><Label htmlFor="ll-phone">Phone number for calls *</Label><Input id="ll-phone" type="tel" inputMode="tel" value={f.phone} onChange={e => setF({ ...f, phone: e.target.value })} placeholder="+254…" /></div>
+            </div>
+            <div className="space-y-2">
+              <Label>Room types *</Label>
+              <p className="text-xs text-muted-foreground">One row for each kind of room, for example 20 rooms of 2 people, 10 rooms of 4 people. For a mixed hostel, add separate rows for girls and boys.</p>
+              {roomTypes.map((r, i) => (
+                <div key={i} className="space-y-3 rounded-xl border p-3">
+                  <div className="grid grid-cols-3 gap-2">
+                    <div className="space-y-1"><Label className="text-xs">Rooms</Label><Input type="text" inputMode="numeric" value={r.rooms ? String(r.rooms) : ""} onChange={e => updateRT(i, { rooms: Number(e.target.value.replace(/\D/g, "")) })} /></div>
+                    <div className="space-y-1"><Label className="text-xs">People per room</Label><Input type="text" inputMode="numeric" value={r.people ? String(r.people) : ""} onChange={e => updateRT(i, { people: Number(e.target.value.replace(/\D/g, "")) })} /></div>
+                    <div className="space-y-1"><Label className="text-xs">Price each (KES)</Label><Input type="text" inputMode="numeric" value={r.price ? String(r.price) : ""} onChange={e => updateRT(i, { price: Number(e.target.value.replace(/\D/g, "")) })} /></div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <div role="radiogroup" aria-label="Who is it for" className="grid flex-1 grid-cols-3 gap-1 rounded-xl bg-muted p-1">
+                      {([["any", "Anyone"], ["female", "Girls"], ["male", "Boys"]] as const).map(([v, label]) => (
+                        <button key={v} type="button" role="radio" aria-checked={r.gender === v} onClick={() => updateRT(i, { gender: v })}
+                          className={`min-h-10 rounded-lg px-2 text-sm font-semibold transition-colors ${r.gender === v ? "bg-white text-primary shadow-sm" : "text-muted-foreground"}`}>{label}</button>
+                      ))}
+                    </div>
+                    {roomTypes.length > 1 && <Button type="button" variant="ghost" size="sm" className="text-destructive" onClick={() => setRoomTypes(prev => prev.filter((_, idx) => idx !== i))}>Remove</Button>}
+                  </div>
+                </div>
+              ))}
+              {roomTypes.length < 6 && <Button type="button" variant="outline" onClick={() => setRoomTypes(prev => [...prev, { rooms: 5, people: 2, price: prev[prev.length - 1]?.price ?? 5000, gender: "any" }])}>Add another room type</Button>}
+            </div>
+            <div className="space-y-1.5"><Label htmlFor="ll-rules">House rules <span className="font-normal text-muted-foreground">(optional)</span></Label><Textarea id="ll-rules" rows={3} maxLength={800} value={f.rules} onChange={e => setF({ ...f, rules: e.target.value })} placeholder="e.g. Gate closes at 10pm. No visitors after 8pm." /></div>
+            <div className="space-y-1.5">
+              <Label>Rent is charged *</Label>
+              <div role="radiogroup" aria-label="Billing period" className="grid grid-cols-2 gap-1 rounded-xl bg-muted p-1">
+                {([["monthly", "Per month"], ["semester", "Per semester"]] as const).map(([v, label]) => (
+                  <button key={v} type="button" role="radio" aria-checked={f.billing_period === v} onClick={() => setF({ ...f, billing_period: v })}
+                    className={`min-h-11 whitespace-nowrap rounded-lg px-3 text-sm font-semibold transition-colors ${f.billing_period === v ? "bg-white text-primary shadow-sm" : "text-muted-foreground"}`}>{label}</button>
+                ))}
+              </div>
+            </div>
+            <div className="space-y-1.5"><Label htmlFor="ll-wa-h">WhatsApp *</Label><Input id="ll-wa-h" type="tel" inputMode="tel" value={f.whatsapp} onChange={e => setF({ ...f, whatsapp: e.target.value })} placeholder="+254…" /></div>
+          </div>
+        )}
+
+        {!isHostel && (
+        <>
         <div className="space-y-1.5">
           <Label>Rent is charged *</Label>
           <div role="radiogroup" aria-label="Billing period" className="grid grid-cols-2 gap-1 rounded-xl bg-muted p-1">
@@ -414,6 +488,9 @@ export const LandlordOnboarding = ({ onDone, onClose }: { onDone: () => void; on
           <div className="space-y-1.5"><Label htmlFor="ll-rooms">Rooms available</Label><Input id="ll-rooms" type="text" inputMode="numeric" value={f.rooms ? String(f.rooms) : ""} onChange={e => setF({ ...f, rooms: Number(e.target.value.replace(/\D/g, "")) })} placeholder="1" /></div>
           <div className="space-y-1.5"><Label htmlFor="ll-wa">WhatsApp *</Label><Input id="ll-wa" type="tel" inputMode="tel" value={f.whatsapp} onChange={e => setF({ ...f, whatsapp: e.target.value })} placeholder="+254…" /></div>
         </div>
+
+        </>
+        )}
 
         <div className="space-y-1.5">
           <Label htmlFor="ll-map">Google Maps link <span className="font-normal text-muted-foreground">(optional)</span></Label>
