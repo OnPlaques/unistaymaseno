@@ -9,7 +9,6 @@ import { Button } from "@/components/ui/button";
 import { MapPin, ShieldCheck, Star, Phone } from "lucide-react";
 import { campusLabel, formatKES } from "@/lib/unistay";
 import type { Database } from "@/integrations/supabase/types";
-import { HostelPhoto } from "@/components/HostelPhoto";
 import { FavoriteButton } from "@/components/FavoriteButton";
 import { WaitingListButton } from "@/components/WaitingListButton";
 import { PhotoCarousel } from "@/components/PhotoCarousel";

@@ -6,11 +6,7 @@ import {
   BarChart, Bar, XAxis, YAxis, Tooltip as RTooltip, ResponsiveContainer,
   CartesianGrid, LineChart, Line, PieChart, Pie, Cell, Legend,
 } from "recharts";
-import {
-  Users, Home, CheckCircle2, Clock, XCircle, Crown, CalendarClock,
-  DollarSign, Eye, Search, Trophy, Heart, TrendingUp, UserPlus, Sparkles,
-} from "lucide-react";
-import { formatKES } from "@/lib/unistay";
+import { Users, Home, CheckCircle2, Clock, XCircle, Eye, Search, Trophy, Heart, UserPlus, Sparkles } from "lucide-react";
 
 type Hostel = { id: string; title: string; approval_status: string; landlord_id: string; created_at: string };
 type Profile = { id: string; full_name: string | null; created_at: string };

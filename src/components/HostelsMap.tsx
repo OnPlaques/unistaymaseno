@@ -4,7 +4,7 @@ import "leaflet/dist/leaflet.css";
 import L from "leaflet";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { formatKES, Campus, CAMPUSES } from "@/lib/unistay";
+import { formatKES, Campus } from "@/lib/unistay";
 
 delete (L.Icon.Default.prototype as any)._getIconUrl;
 L.Icon.Default.mergeOptions({

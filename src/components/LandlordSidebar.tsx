@@ -32,7 +32,8 @@ interface Props {
   displayName: string;
   /** Shown only when the account has no name. */
   email?: string;
-  verified: boolean;
+  /** null while the profile is still loading. */
+  verified: boolean | null;
   onAddHouse: () => void;
   onAddHostel: () => void;
   onSignOut: () => void;
@@ -93,7 +94,7 @@ const Body = ({ active, onSelect, counts, displayName, email, verified, onAddHou
         <div className="min-w-0 flex-1">
           {displayName && <p className="truncate text-sm font-semibold">{displayName}</p>}
           {!displayName && email && <p className="truncate text-sm font-semibold">{email}</p>}
-          <p className="flex items-center gap-1 text-xs text-white/50">{verified ? <><ShieldCheck className="h-3 w-3 text-emerald-400" />Verified landlord</> : <><ShieldAlert className="h-3 w-3 text-amber-400" />Landlord, not verified</>}</p>
+          <p className="flex items-center gap-1 text-xs text-white/50">{verified === null ? "Landlord" : verified ? <><ShieldCheck className="h-3 w-3 text-emerald-400" />Verified landlord</> : <><ShieldAlert className="h-3 w-3 text-amber-400" />Landlord, not verified</>}</p>
         </div>
         <button type="button" onClick={onSignOut} aria-label="Sign out" className="rounded-lg p-2 text-white/60 transition-colors hover:bg-white/10 hover:text-white">
           <LogOut className="h-4 w-4" />
