@@ -1,5 +1,5 @@
-import { Suspense, useEffect, useMemo, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase } from "@/integrations/supabase/client";
 import { Card } from "@/components/ui/card";
@@ -16,6 +16,7 @@ import {
 import { campusLabel, formatKES } from "@/lib/unistay";
 import type { Database } from "@/integrations/supabase/types";
 import { HostelPhoto } from "@/components/HostelPhoto";
+import { LandlordSidebar, LandlordTab, LANDLORD_TITLES } from "@/components/LandlordSidebar";
 import { lazyNamed } from "@/lib/lazy";
 
 const LandlordOnboarding = lazyNamed(() => import("@/components/LandlordOnboarding"), "LandlordOnboarding");
@@ -50,8 +51,17 @@ const initials = (name: string) =>
   name.split(/\s+/).filter(Boolean).slice(0, 2).map(p => p[0]?.toUpperCase()).join("") || "S";
 
 const LandlordDashboard = () => {
-  const { user } = useAuth();
-  const { search } = useLocation();
+  const { user, signOut } = useAuth();
+  const { search, hash } = useLocation();
+  const navigate = useNavigate();
+  const tab: LandlordTab = useMemo(() => {
+    const h = hash.replace("#", "") as LandlordTab;
+    return h in LANDLORD_TITLES ? h : "overview";
+  }, [hash]);
+  const goTab = useCallback((t: LandlordTab) => {
+    navigate({ hash: t === "overview" ? "" : `#${t}` }, { replace: false });
+    window.scrollTo({ top: 0 });
+  }, [navigate]);
   const [hostels, setHostels] = useState<Hostel[]>([]);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [verifStatus, setVerifStatus] = useState<string | null>(null);
@@ -160,28 +170,27 @@ const LandlordDashboard = () => {
     load();
   };
 
-  const navClass = "flex shrink-0 items-center [@media(pointer:coarse)]:min-h-11 gap-2 rounded-lg px-3 py-2 text-sm font-medium hover:bg-muted";
-
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-[#f4f5f9] text-[#101828] lg:flex">
       {onboardOpen && <Suspense fallback={null}><LandlordOnboarding kind={onboardKind} onDone={() => { setOnboardOpen(false); load(); }} onClose={() => { setOnboardOpen(false); load(); }} /></Suspense>}
       <EditListingDialog hostel={editing} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); load(); }} />
 
-      <div id="top" className="container grid gap-6 py-8 md:grid-cols-[220px_1fr]">
-        {/* Menu: sidebar on desktop, scrollable row on phones */}
-        <aside className="min-w-0">
-          <Card className="top-20 flex gap-1 overflow-x-auto p-2 md:sticky md:flex-col md:overflow-visible">
-            <a href="#top" className={`${navClass} bg-secondary font-bold text-primary`}><LayoutGrid className="h-4 w-4" />Overview</a>
-            <a href="#properties" className={navClass}><Home className="h-4 w-4" />My properties</a>
-            <a href="#requests" className={navClass}>
-              <Inbox className="h-4 w-4" /><span className="flex-1">Requests</span>
-              {waiting.length > 0 && <span className="rounded-full bg-primary px-2 text-xs font-bold text-primary-foreground">{waiting.length}</span>}
-            </a>
-            <a href="https://wa.me/254107774680" target="_blank" rel="noreferrer" className={navClass}><MessageCircle className="h-4 w-4" />Help on WhatsApp</a>
-          </Card>
-        </aside>
+      <LandlordSidebar
+        active={tab}
+        onSelect={goTab}
+        counts={{ requests: waiting.length }}
+        displayName={profile?.full_name ?? ""}
+        email={user?.email ?? undefined}
+        verified={!!isVerified}
+        onAddHouse={() => { setOnboardKind("house"); setOnboardOpen(true); }}
+        onAddHostel={() => { setOnboardKind("hostel"); setOnboardOpen(true); }}
+        onSignOut={() => signOut()}
+      />
 
-        <div className="min-w-0 space-y-6">
+      <main className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-9 lg:py-8">
+        <div className="mx-auto max-w-5xl space-y-6">
+          <h1 className="hidden text-[30px] font-extrabold tracking-tight lg:block">{LANDLORD_TITLES[tab]}</h1>
+
           {profile?.flagged && (
             <Card className="border-warning bg-warning/10 p-4 text-sm text-muted-foreground">
               <div className="flex items-center gap-2 font-semibold text-foreground"><ShieldAlert className="h-4 w-4 text-warning" />Pending manual review</div>
@@ -189,12 +198,13 @@ const LandlordDashboard = () => {
             </Card>
           )}
 
+          {tab === "overview" && (<>
           {/* Header */}
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <h1 className="text-3xl font-extrabold tracking-tight">
+              <h2 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
                 {firstLogin ? `Welcome to UniStay${firstName ? `, ${firstName}` : ""}` : `Welcome back${firstName ? `, ${firstName}` : ""}`}
-              </h1>
+              </h2>
               <p className="mt-1 text-sm text-muted-foreground">
                 {firstLogin ? "A few small steps and your hostel is in front of Maseno students." : "Here is what needs you today."}
               </p>
@@ -205,7 +215,6 @@ const LandlordDashboard = () => {
               ) : (
                 <span className="inline-flex items-center rounded-full bg-warning px-3 py-1 text-xs font-bold text-warning-foreground"><ShieldAlert className="mr-1 h-3.5 w-3.5" />Not verified yet</span>
               )}
-              {!firstLogin && <><AddHostelButton /><AddButton /></>}
             </div>
           </div>
 
@@ -293,10 +302,19 @@ const LandlordDashboard = () => {
             </div>
           )}
 
+          {!firstLogin && <Card className="flex flex-wrap items-center gap-3 p-4"><div className="min-w-[200px] flex-1"><div className="text-sm font-semibold">Add a listing</div><p className="text-xs text-muted-foreground">A house or room for rent, or a student hostel with shared rooms.</p></div><AddButton className="h-11 text-sm" /><AddHostelButton className="h-11 text-sm" /></Card>}
+          </>)}
+
           {/* Properties */}
-          {!firstLogin && (
-            <section id="properties" className="scroll-mt-24 space-y-3">
-              <h2 className="text-xl font-bold">My properties</h2>
+          {tab === "properties" && (
+            <section className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <p className="text-sm text-muted-foreground">{hostels.length} listing{hostels.length === 1 ? "" : "s"}. Edit, mark as full, or view the public page.</p>
+                <div className="flex flex-wrap gap-2"><AddButton className="h-11 text-sm" /><AddHostelButton className="h-11 text-sm" /></div>
+              </div>
+              {loaded && hostels.length === 0 && (
+                <Card className="p-10 text-center"><Building2 className="mx-auto mb-3 h-8 w-8 text-muted-foreground" /><h3 className="font-bold">No listings yet</h3><p className="mt-1 text-sm text-muted-foreground">Add your first house or hostel. It goes live after a quick admin check.</p></Card>
+              )}
               <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
                 {hostels.map(h => {
                   const isFull = !!h.is_full;
@@ -372,9 +390,9 @@ const LandlordDashboard = () => {
           )}
 
           {/* Reservation requests */}
-          {!firstLogin && (
-            <section id="requests" className="scroll-mt-24 space-y-3">
-              <h2 className="text-xl font-bold">Reservation requests</h2>
+          {tab === "requests" && (
+            <section className="space-y-3">
+              <p className="text-sm text-muted-foreground">Students who have spoken to you and want to reserve a place. Answer within 48 hours or the request expires.</p>
               <Card className="divide-y">
                 {bookings.length === 0 && (
                   <div className="p-8 text-center text-sm text-muted-foreground">No reservation requests yet. They show up here when students reserve a room.</div>
@@ -413,9 +431,32 @@ const LandlordDashboard = () => {
               </Card>
             </section>
           )}
-        </div>
-      </div>
 
+          {tab === "help" && (
+            <section className="grid gap-4 md:grid-cols-2">
+              <Card className="space-y-3 p-6">
+                <h2 className="font-bold">Talk to UniStay</h2>
+                <p className="text-sm text-muted-foreground">Questions about listing, verification or a student? Message us on WhatsApp.</p>
+                <Button asChild className="bg-success hover:bg-success/90"><a href="https://wa.me/254107774680" target="_blank" rel="noreferrer"><MessageCircle className="mr-2 h-4 w-4" />Open WhatsApp</a></Button>
+              </Card>
+              <Card className="space-y-3 p-6">
+                <h2 className="font-bold">Account status</h2>
+                <p className="text-sm text-muted-foreground">{isVerified ? "Your account is verified. Students see a verified badge on your listings." : "Your account is not verified yet. An admin reviews your details when you add your first property."}</p>
+                <span className={`inline-flex w-fit items-center rounded-full px-3 py-1 text-xs font-bold ${isVerified ? "bg-success text-success-foreground" : "bg-warning text-warning-foreground"}`}>{isVerified ? <><ShieldCheck className="mr-1 h-3.5 w-3.5" />Verified</> : <><ShieldAlert className="mr-1 h-3.5 w-3.5" />Not verified yet</>}</span>
+              </Card>
+              <Card className="space-y-2 p-6 md:col-span-2">
+                <h2 className="font-bold">How reservations work</h2>
+                <ol className="list-decimal space-y-1.5 pl-5 text-sm text-muted-foreground">
+                  <li>A student contacts you by call or WhatsApp, then confirms they have spoken to you.</li>
+                  <li>They send a reservation request. You have 48 hours to confirm or decline it.</li>
+                  <li>When you confirm, the place is held for 7 days.</li>
+                  <li>When they move in, tap Mark as moved in. For hostels, the places left go down by one.</li>
+                </ol>
+              </Card>
+            </section>
+          )}
+        </div>
+      </main>
     </div>
   );
 };
