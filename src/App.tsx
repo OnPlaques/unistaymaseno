@@ -8,7 +8,7 @@ import { RequireAuth } from "@/components/RequireAuth";
 import { Layout } from "@/components/Layout";
 import { pages } from "@/lib/routes";
 
-const { Index, Auth, HostelDetail, Roommates, StudentDashboard, LandlordDashboard, AdminDashboard, AgentDashboard, NotFound, OAuthConsent, Privacy, Terms, AdminLogin } = pages;
+const { Index, Houses, Auth, HostelDetail, Roommates, StudentDashboard, LandlordDashboard, AdminDashboard, AgentDashboard, NotFound, OAuthConsent, Privacy, Terms, AdminLogin } = pages;
 
 // Cached data shows instantly when you revisit a page or tab, and refreshes quietly in the background.
 const queryClient = new QueryClient({
@@ -36,6 +36,7 @@ const App = () => (
             </Route>
             <Route element={<Layout />}>
               <Route path="/" element={<Index />} />
+              <Route path="/houses" element={<Houses />} />
               <Route path="/auth" element={<Auth />} />
               <Route path="/privacy" element={<Privacy />} />
               <Route path="/terms" element={<Terms />} />

@@ -51,7 +51,7 @@ const Header = () => {
         {/* Links that depend on who you are fade in once auth is known, so the bar never reshuffles. */}
         <nav className={`hidden items-center gap-1 transition-opacity duration-200 lg:flex lg:[&_a]:px-2 lg:[&_svg]:hidden xl:[&_a]:px-3 xl:[&_svg]:block ${loading ? "opacity-0" : "opacity-100"}`} aria-label="Main navigation">
           {link("/", "Home", <Home className="h-4 w-4" />)}
-          {link("/#accommodation", "Find Houses", <Search className="h-4 w-4" />)}
+          {link("/houses", "Find Houses", <Search className="h-4 w-4" />)}
           {(!user || role === "student") && link("/roommates", "Roommates", <Users className="h-4 w-4" />)}
           {link("/#how-it-works", "How It Works")}
           {!isStaff && link("/auth?mode=signup&role=landlord", "For Landlords", <Building className="h-4 w-4" />)}
@@ -81,7 +81,7 @@ const Header = () => {
       >
         <nav className="container flex flex-col gap-1" aria-label="Mobile navigation">
           {link("/", "Home", <Home className="h-4 w-4" />, close)}
-          {link("/#accommodation", "Find Houses", <Search className="h-4 w-4" />, close)}
+          {link("/houses", "Find Houses", <Search className="h-4 w-4" />, close)}
           {(!user || role === "student") && link("/roommates", "Roommates", <Users className="h-4 w-4" />, close)}
           {link("/#how-it-works", "How It Works", undefined, close)}
           {!isStaff && link("/auth?mode=signup&role=landlord", "For Landlords", <Building className="h-4 w-4" />, close)}
