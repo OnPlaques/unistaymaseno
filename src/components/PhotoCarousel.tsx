@@ -15,10 +15,12 @@ interface Props {
   /** Dim / grey every slide, for fully-booked cards. */
   muted?: boolean;
   loading?: "lazy" | "eager";
+  /** Detail page: show the fast copy first, then swap in the original. */
+  progressive?: boolean;
 }
 
 /** Swipe on phones, arrows on desktop, dots and a counter everywhere. Only nearby photos are loaded. */
-export const PhotoCarousel = ({ photos, alt, index, onIndexChange, className = "", imgClassName = "", counter, muted, loading = "lazy" }: Props) => {
+export const PhotoCarousel = ({ photos, alt, index, onIndexChange, className = "", imgClassName = "", counter, muted, loading = "lazy", progressive }: Props) => {
   const ref = useRef<HTMLDivElement>(null);
   const [inner, setInner] = useState(0);
   const current = index ?? inner;
@@ -75,7 +77,7 @@ export const PhotoCarousel = ({ photos, alt, index, onIndexChange, className = "
         {photos.map((p, i) => (
           <div key={i} className="h-full w-full shrink-0 snap-center">
             {Math.abs(i - current) <= 1 ? (
-              <HostelPhoto src={p} alt={i === 0 ? alt : `${alt}, photo ${i + 1}`} loading={i === 0 ? loading : "lazy"} draggable={false} className={`h-full w-full object-cover ${muted ? "grayscale" : ""} ${imgClassName}`} />
+              <HostelPhoto src={p} variant={progressive ? "progressive" : "web"} alt={i === 0 ? alt : `${alt}, photo ${i + 1}`} loading={i === 0 ? loading : "lazy"} draggable={false} className={`h-full w-full object-cover ${muted ? "grayscale" : ""} ${imgClassName}`} />
             ) : <div className="h-full w-full bg-muted" />}
           </div>
         ))}

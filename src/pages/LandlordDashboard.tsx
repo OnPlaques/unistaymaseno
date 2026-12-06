@@ -14,6 +14,7 @@ import { Plus, Trash2, Home, ShieldCheck, ShieldAlert, Check, X, Clock, MapPin, 
 import { campusLabel, formatKES } from "@/lib/unistay";
 import type { Database } from "@/integrations/supabase/types";
 import { HostelPhoto } from "@/components/HostelPhoto";
+import { backfillWebVariants } from "@/lib/photoVariants";
 import { LandlordSidebar, LandlordTab, LANDLORD_TITLES } from "@/components/LandlordSidebar";
 import { lazyNamed } from "@/lib/lazy";
 
@@ -80,6 +81,7 @@ const LandlordDashboard = () => {
       (supabase as any).from("booking_requests").select("*").eq("landlord_id", user.id).order("created_at", { ascending: false }),
     ]);
     setHostels(hs ?? []);
+    backfillWebVariants(user.id, (hs ?? []).flatMap(h => h.photos ?? []));
     const hostelIds = (hs ?? []).filter((h: any) => h.listing_kind === "hostel").map(h => h.id);
     if (hostelIds.length) {
       const { data: rts } = await (supabase as any).from("hostel_room_types").select("*").in("hostel_id", hostelIds).order("sort_order");

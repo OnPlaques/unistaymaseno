@@ -346,7 +346,7 @@ const HostelDetail = () => {
         <div className="grid gap-6 md:grid-cols-5">
           <div className="md:col-span-3">
             <div className="overflow-hidden rounded-3xl bg-muted shadow-card">
-              <PhotoCarousel photos={h.photos ?? []} alt={h.title} index={active} onIndexChange={setActive} counter loading="eager" className="aspect-[4/3] w-full" />
+              <PhotoCarousel photos={h.photos ?? []} alt={h.title} index={active} onIndexChange={setActive} counter progressive loading="eager" className="aspect-[4/3] w-full" />
             </div>
             {h.photos && h.photos.length > 1 && (
               <div className="mt-3 flex gap-2 overflow-x-auto">
