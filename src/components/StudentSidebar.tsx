@@ -81,7 +81,7 @@ const Body = ({ active, onSelect, counts, displayName, email, onSignOut }: Props
       <div>
         <p className="mb-1.5 px-3 text-[11px] font-semibold uppercase tracking-wider text-white/40">Explore</p>
         <ul className="space-y-0.5">
-          <li><Link to="/#accommodation" className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-white/70 transition-colors hover:bg-white/5 hover:text-white"><Search className="h-[18px] w-[18px]" />Find a house</Link></li>
+          <li><Link to="/houses" className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-white/70 transition-colors hover:bg-white/5 hover:text-white"><Search className="h-[18px] w-[18px]" />Find a house</Link></li>
           <li><Link to="/" className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-white/70 transition-colors hover:bg-white/5 hover:text-white"><Home className="h-[18px] w-[18px]" />Back to website</Link></li>
         </ul>
       </div>

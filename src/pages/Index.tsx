@@ -1,109 +1,54 @@
 import { PageSkeleton } from "@/components/PageSkeleton";
-import { Suspense, useEffect, useMemo, useState } from "react";
-import { Link, Navigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, Navigate, useNavigate } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
-import { useQuery, keepPreviousData } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { useQuery } from "@tanstack/react-query";
 import { CampusSelect } from "@/components/CampusSelect";
 import { HostelCard } from "@/components/HostelCard";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
-import { Campus, campusLabel } from "@/lib/unistay";
-import type { Database } from "@/integrations/supabase/types";
-import { Search, Users, ShieldCheck, MapPin, ArrowRight, ChevronLeft, ChevronRight, Home, Eye, SlidersHorizontal, LayoutGrid, Map as MapIcon, X } from "lucide-react";
+import { Campus } from "@/lib/unistay";
+import { ACCOMMODATION_TYPES, AccommodationType, BUDGETS, BudgetKey, fetchBrowse } from "@/lib/hostelBrowse";
+import { Search, Users, ShieldCheck, MapPin, ArrowRight, Home, Eye, SlidersHorizontal } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { Skeleton } from "@/components/ui/skeleton";
-import { lazyNamed } from "@/lib/lazy";
 import { Reveal } from "@/components/Reveal";
 
-// Leaflet is heavy and only needed when the map view is opened.
-const HostelsMap = lazyNamed(() => import("@/components/HostelsMap"), "HostelsMap");
-
 const heroImg = "/unistay-hero.webp";
-type Hostel = Omit<Database["public"]["Tables"]["hostels"]["Row"], "whatsapp"> & { whatsapp?: string | null; is_full?: boolean | null };
-const PAGE_SIZE = 12;
-const BUDGET_LABELS: Record<string, string> = { "4000:5000": "KSh 4,000–5,000", "0:6000": "Under KSh 6,000", "6001:10000": "KSh 6,000–10,000", "10001:": "KSh 10,000+" };
-const accommodationTypes = ["All types", "Student hostel", "Bedsitter", "Single Room", "Shared Room", "One Bedroom"] as const;
-type AccommodationType = typeof accommodationTypes[number];
+// Home shows only the newest few. The full list, with filters, lives on /houses.
+const PREVIEW_COUNT = 6;
 
 const Index = () => {
   const { role, loading: authLoading } = useAuth();
+  const navigate = useNavigate();
+  // The search card below sends the student to /houses with these choices already applied.
   const [campus, setCampus] = useState<Campus | "all">("all");
-  const [billingPeriod, setBillingPeriod] = useState<"monthly" | "semester" | "all">("all");
   const [accommodationType, setAccommodationType] = useState<AccommodationType>("All types");
+  const [budget, setBudget] = useState<BudgetKey | "">("");
   const [q, setQ] = useState("");
-  const [minPrice, setMinPrice] = useState("");
-  const [maxPrice, setMaxPrice] = useState("");
-  const [page, setPage] = useState(1);
-  const [view, setView] = useState<"grid" | "map">("grid");
 
   useEffect(() => { document.title = "UniStay | Find Student Accommodation Around Maseno University"; }, []);
-  useEffect(() => { setPage(1); }, [campus, billingPeriod, minPrice, maxPrice, q, accommodationType]);
 
-  // Guest browsing is intentionally open. The public view supplies approved listing details
-  // without requiring an account; authentication remains necessary for protected actions.
+  const goSearch = () => {
+    const p = new URLSearchParams();
+    if (campus !== "all") p.set("campus", campus);
+    if (accommodationType !== "All types") p.set("type", accommodationType);
+    if (budget) p.set("budget", budget);
+    if (q.trim()) p.set("q", q.trim());
+    const qs = p.toString();
+    navigate(qs ? `/houses?${qs}` : "/houses");
+  };
+
+  // Guest browsing is intentionally open; the public view needs no account.
   const { data, isLoading } = useQuery({
-    queryKey: ["hostels_public_browse", campus, billingPeriod, minPrice, maxPrice, page],
-    placeholderData: keepPreviousData,
+    queryKey: ["home_latest", PREVIEW_COUNT],
     staleTime: 60_000,
-    gcTime: 5 * 60_000,
-    queryFn: async () => {
-      const from = (page - 1) * PAGE_SIZE;
-      const to = from + PAGE_SIZE - 1;
-      let qb = (supabase as any).from("hostels_public").select("*", { count: "exact" })
-        .eq("approval_status", "approved")
-        .or(`listing_expires_at.is.null,listing_expires_at.gt.${new Date().toISOString()}`)
-        .order("created_at", { ascending: false }).range(from, to);
-      if (billingPeriod !== "all") qb = qb.eq("billing_period", billingPeriod);
-      if (campus !== "all") qb = qb.eq("campus", campus);
-      const minN = minPrice ? Number(minPrice) : NaN;
-      const maxN = maxPrice ? Number(maxPrice) : NaN;
-      if (!Number.isNaN(minN)) qb = qb.gte("rent", minN);
-      if (!Number.isNaN(maxN)) qb = qb.lte("rent", maxN);
-      const { data: rows, count, error } = await qb;
-      if (error) throw error;
-      const list = (rows ?? []) as Hostel[];
-      const ratings: Record<string, { avg: number; count: number }> = {};
-      if (list.length) {
-        const ids = list.map((item) => item.id);
-        const { data: reviews } = await (supabase as any).from("hostel_reviews_ratings")
-          .select("hostel_id, cleanliness, water, security, wifi, rating").in("hostel_id", ids);
-        const totals: Record<string, { sum: number; count: number }> = {};
-        for (const review of reviews ?? []) {
-          const values = [review.cleanliness, review.water, review.security, review.wifi].filter((v: unknown) => typeof v === "number") as number[];
-          const average = values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : (typeof review.rating === "number" ? review.rating : null);
-          if (average == null) continue;
-          (totals[review.hostel_id] ||= { sum: 0, count: 0 });
-          totals[review.hostel_id].sum += average;
-          totals[review.hostel_id].count += 1;
-        }
-        Object.entries(totals).forEach(([id, value]) => { ratings[id] = { avg: value.sum / value.count, count: value.count }; });
-      }
-      return { list, count: count ?? 0, ratings };
-    },
+    queryFn: () => fetchBrowse({ page: 1, pageSize: PREVIEW_COUNT }),
   });
-
-  const hostels = data?.list ?? [];
+  const latest = data?.list ?? [];
   const ratings = data?.ratings ?? {};
   const totalCount = data?.count ?? 0;
-  const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
-  const filtered = useMemo(() => hostels.filter((hostel) => {
-    const text = `${hostel.title ?? ""} ${hostel.location_text ?? ""} ${hostel.room_type ?? ""}`.toLowerCase();
-    const matchesSearch = !q || text.includes(q.toLowerCase());
-    const matchesType = accommodationType === "All types" || (accommodationType === "Student hostel" ? (hostel as any).listing_kind === "hostel" : text.includes(accommodationType.toLowerCase()));
-    return matchesSearch && matchesType;
-  }).sort((a, b) => Number(!!a.is_full) - Number(!!b.is_full)), [hostels, q, accommodationType]);
-
-  const resetFilters = () => { setCampus("all"); setAccommodationType("All types"); setBillingPeriod("all"); setMinPrice(""); setMaxPrice(""); setQ(""); };
-  const budgetLabel = BUDGET_LABELS[`${minPrice}:${maxPrice}`] ?? (minPrice && maxPrice ? `KSh ${Number(minPrice).toLocaleString()}–${Number(maxPrice).toLocaleString()}` : maxPrice ? `Under KSh ${Number(maxPrice).toLocaleString()}` : minPrice ? `KSh ${Number(minPrice).toLocaleString()}+` : "");
-  const chips = [
-    campus !== "all" && { key: "campus", label: campusLabel(campus), clear: () => setCampus("all") },
-    accommodationType !== "All types" && { key: "type", label: accommodationType, clear: () => setAccommodationType("All types") },
-    budgetLabel && { key: "budget", label: budgetLabel, clear: () => { setMinPrice(""); setMaxPrice(""); } },
-    q && { key: "q", label: `"${q}"`, clear: () => setQ("") },
-    billingPeriod !== "all" && { key: "period", label: billingPeriod === "semester" ? "Per semester" : "Monthly", clear: () => setBillingPeriod("all") },
-  ].filter(Boolean) as { key: string; label: string; clear: () => void }[];
 
   // A returning landlord/admin would otherwise see the student home page flash before being redirected.
   if (authLoading && hasStoredSession()) return <PageSkeleton variant="cards" />;
@@ -149,20 +94,20 @@ const Index = () => {
                 <div className="space-y-2">
                   <label htmlFor="accommodation-type" className="flex items-center gap-2 text-xs font-semibold text-slate-600"><Home className="h-4 w-4 text-amber-500" />Accommodation Type</label>
                   <select id="accommodation-type" value={accommodationType} onChange={(event) => setAccommodationType(event.target.value as AccommodationType)} className="h-12 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm outline-none transition focus:border-amber-500 focus:ring-2 focus:ring-amber-100">
-                    {accommodationTypes.map((type) => <option key={type}>{type}</option>)}
+                    {ACCOMMODATION_TYPES.map((type) => <option key={type}>{type}</option>)}
                   </select>
                 </div>
                 <div className="space-y-2">
                   <label htmlFor="hero-budget" className="flex items-center gap-2 text-xs font-semibold text-slate-600"><SlidersHorizontal className="h-4 w-4 text-amber-500" />Budget (KES)</label>
-                  <select id="hero-budget" value={`${minPrice}:${maxPrice}`} onChange={(event) => { const [min, max] = event.target.value.split(":"); setMinPrice(min); setMaxPrice(max); }} className="h-12 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm outline-none transition focus:border-amber-500 focus:ring-2 focus:ring-amber-100">
-                    <option value=":">Any Budget</option><option value="4000:5000">KSh 4,000–5,000</option><option value="0:6000">Under KSh 6,000</option><option value="6001:10000">KSh 6,000–10,000</option><option value="10001:">KSh 10,000+</option>
+                  <select id="hero-budget" value={budget} onChange={(event) => setBudget(event.target.value as BudgetKey | "")} className="h-12 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm outline-none transition focus:border-amber-500 focus:ring-2 focus:ring-amber-100">
+                    <option value="">Any Budget</option>{BUDGETS.map((b) => <option key={b.key} value={b.key}>{b.label}</option>)}
                   </select>
                 </div>
                 <div className="space-y-2">
                   <label htmlFor="hero-search" className="flex items-center gap-2 text-xs font-semibold text-slate-600"><Search className="h-4 w-4 text-amber-500" />Search by name or location</label>
-                  <Input id="hero-search" value={q} onChange={(event) => setQ(event.target.value)} placeholder="e.g. Arude, Maseno..." className="h-12 rounded-xl border-slate-200 bg-slate-50" />
+                  <Input id="hero-search" value={q} onChange={(event) => setQ(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") goSearch(); }} placeholder="e.g. Arude, Maseno..." className="h-12 rounded-xl border-slate-200 bg-slate-50" />
                 </div>
-                <Button onClick={() => document.getElementById("accommodation")?.scrollIntoView({ behavior: "smooth" })} className="h-12 rounded-xl bg-amber-500 px-7 font-semibold text-white hover:bg-amber-600"><Search className="mr-2 h-4 w-4" />Explore Houses</Button>
+                <Button onClick={goSearch} className="h-12 rounded-xl bg-amber-500 px-7 font-semibold text-white hover:bg-amber-600"><Search className="mr-2 h-4 w-4" />Explore Houses</Button>
               </div>
               <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
                 <p className="text-xs text-slate-500">Browse freely. No account needed to explore available homes.</p>
@@ -172,38 +117,25 @@ const Index = () => {
           </div>
         </section>
 
-        {/* Live accommodation listings */}
+        {/* Newest listings. The full, filterable list is on /houses. */}
         <section id="accommodation" className="scroll-mt-24 border-y border-slate-100 bg-slate-50/70 py-12 sm:py-16">
           <div className="mx-auto max-w-7xl px-4 sm:px-6">
             <Reveal className="mb-7 flex flex-col justify-between gap-4 md:flex-row md:items-end">
-              <div><p className="mb-2 text-xs font-bold uppercase tracking-[.2em] text-amber-600">Explore available homes</p><h2 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">Available Accommodation</h2><p className="mt-2 text-sm text-slate-500">Browse approved listings around Maseno University campuses.</p></div>
-              <div className="flex flex-wrap items-center gap-2">
-                <div className="flex rounded-full border border-slate-200 bg-white p-1">
-                  {(["all", "monthly", "semester"] as const).map((period) => <button key={period} type="button" onClick={() => setBillingPeriod(period)} className={`[@media(pointer:coarse)]:min-h-11 rounded-full px-3 py-1.5 text-xs font-medium capitalize transition ${billingPeriod === period ? "bg-slate-900 text-white" : "text-slate-600 hover:bg-slate-100"}`} aria-pressed={billingPeriod === period}>{period === "all" ? "Any period" : period === "semester" ? "Per semester" : "Monthly"}</button>)}
-                </div>
-                <div className="flex rounded-full border border-slate-200 bg-white p-1">
-                  <Button type="button" size="sm" variant={view === "grid" ? "secondary" : "ghost"} onClick={() => setView("grid")} className="h-8 rounded-full px-3"><LayoutGrid className="h-4 w-4" /><span className="sr-only">Grid view</span></Button>
-                  <Button type="button" size="sm" variant={view === "map" ? "secondary" : "ghost"} onClick={() => setView("map")} className="h-8 rounded-full px-3"><MapIcon className="h-4 w-4" /><span className="sr-only">Map view</span></Button>
-                </div>
-              </div>
+              <div><p className="mb-2 text-xs font-bold uppercase tracking-[.2em] text-amber-600">Explore available homes</p><h2 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">Latest Accommodation</h2><p className="mt-2 text-sm text-slate-500">The newest approved listings around Maseno University campuses.</p></div>
+              <Button asChild variant="outline" className="h-11 w-fit rounded-full border-slate-300 px-5 font-semibold"><Link to="/houses">View all houses<ArrowRight className="ml-2 h-4 w-4" /></Link></Button>
             </Reveal>
 
-            <div className="mb-5 flex flex-wrap items-center gap-2">
-              <p className="mr-1 text-sm font-medium text-slate-600" aria-live="polite">{totalCount} {totalCount === 1 ? "listing" : "listings"} found</p>
-              {chips.map((c) => (
-                <button key={c.key} type="button" onClick={c.clear} className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-3 text-xs font-semibold text-amber-800 transition hover:bg-amber-100">
-                  {c.label}<X className="h-3.5 w-3.5" /><span className="sr-only">Remove filter</span>
-                </button>
-              ))}
-              {chips.length > 0 && <button type="button" onClick={resetFilters} className="text-xs font-semibold text-slate-500 underline-offset-2 hover:text-slate-800 hover:underline">Clear all</button>}
-              <Link to="/roommates" className="ml-auto inline-flex [@media(pointer:coarse)]:min-h-11 items-center gap-1 text-sm font-semibold text-slate-700 transition hover:text-amber-600">Explore roommates <ArrowRight className="h-4 w-4" /></Link>
-            </div>
-            {isLoading ? <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{Array.from({ length: 6 }).map((_, index) => <Skeleton key={index} className="aspect-[4/3] rounded-2xl" />)}</div> : filtered.length === 0 ? (
-              <Card className="border-dashed bg-white px-6 py-14 text-center"><span className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-slate-500"><Search className="h-5 w-5" /></span><h3 className="font-semibold text-slate-900">No accommodation found</h3><p className="mt-2 text-sm text-slate-500">Try another campus or adjust your search filters.</p><Button variant="outline" className="mt-5" onClick={resetFilters}>Reset search</Button><p className="mt-5 text-xs text-slate-500">Are you a landlord? <Link className="font-semibold text-amber-600 hover:underline" to="/auth?mode=signup&role=landlord">List your property</Link></p></Card>
-            ) : view === "map" ? <Suspense fallback={<Skeleton className="h-[520px] w-full rounded-2xl" />}><HostelsMap hostels={filtered as any} campus={campus} /></Suspense> : (
-              <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{filtered.map((hostel, i) => <Reveal key={hostel.id} delay={(i % 3) * 80}><HostelCard h={hostel as any} rating={ratings[hostel.id]} /></Reveal>)}</div>
+            {isLoading ? <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{Array.from({ length: PREVIEW_COUNT }).map((_, index) => <Skeleton key={index} className="aspect-[4/3] rounded-2xl" />)}</div> : latest.length === 0 ? (
+              <Card className="border-dashed bg-white px-6 py-14 text-center"><span className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-slate-500"><Search className="h-5 w-5" /></span><h3 className="font-semibold text-slate-900">No accommodation listed yet</h3><p className="mt-2 text-sm text-slate-500">New houses are added regularly. Check back soon.</p><p className="mt-5 text-xs text-slate-500">Are you a landlord? <Link className="font-semibold text-amber-600 hover:underline" to="/auth?mode=signup&role=landlord">List your property</Link></p></Card>
+            ) : (
+              <>
+                <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{latest.map((hostel, i) => <Reveal key={hostel.id} delay={(i % 3) * 80}><HostelCard h={hostel as any} rating={ratings[hostel.id]} /></Reveal>)}</div>
+                <div className="mt-9 flex flex-col items-center gap-2">
+                  <Button asChild className="h-12 rounded-full bg-amber-500 px-8 font-semibold text-white hover:bg-amber-600"><Link to="/houses">View all houses{totalCount > PREVIEW_COUNT ? ` (${totalCount})` : ""}<ArrowRight className="ml-2 h-4 w-4" /></Link></Button>
+                  <p className="text-xs text-slate-500">Filter by budget, campus and type. No account needed.</p>
+                </div>
+              </>
             )}
-            {totalPages > 1 && <nav className="mt-9 flex flex-wrap items-center justify-center gap-2" aria-label="Accommodation pages"><Button variant="outline" size="sm" disabled={page === 1} onClick={() => setPage((current) => Math.max(1, current - 1))}><ChevronLeft className="h-4 w-4" />Previous</Button><span className="px-3 text-xs text-slate-500">Page {page} of {totalPages}</span><Button variant="outline" size="sm" disabled={page === totalPages} onClick={() => setPage((current) => Math.min(totalPages, current + 1))}>Next<ChevronRight className="h-4 w-4" /></Button></nav>}
           </div>
         </section>
 
@@ -216,9 +148,9 @@ const Index = () => {
           </Reveal>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {[
-              { n: "01", icon: Search, title: "Search by campus", text: "Pick your campus and budget. Results update as you type.", to: "/#accommodation" },
-              { n: "02", icon: Eye, title: "Compare before you travel", text: "Real photos, prices and amenities, so you can decide from home.", to: "/#accommodation" },
-              { n: "03", icon: ShieldCheck, title: "Choose verified homes", text: "Every listing is approved before it appears on UniStay.", to: "/#accommodation" },
+              { n: "01", icon: Search, title: "Search by campus", text: "Pick your campus and budget. Results update as you type.", to: "/houses" },
+              { n: "02", icon: Eye, title: "Compare before you travel", text: "Real photos, prices and amenities, so you can decide from home.", to: "/houses" },
+              { n: "03", icon: ShieldCheck, title: "Choose verified homes", text: "Every listing is approved before it appears on UniStay.", to: "/houses" },
               { n: "04", icon: Users, title: "Find a roommate", text: "Match with students who share your campus and habits.", to: "/roommates" },
             ].map(({ n, icon: Icon, title, text, to }, i) => (
               <Reveal key={n} delay={i * 90}>

@@ -29,7 +29,7 @@ export const Footer = () => {
         <h3 className="text-sm font-semibold">Explore</h3>
         <ul className="mt-4 space-y-3 max-md:mt-2 max-md:space-y-0 text-sm text-slate-400">
           <li><Link className="inline-flex [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:items-center transition hover:text-white" to="/">Home</Link></li>
-          <li><Link className="inline-flex [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:items-center transition hover:text-white" to="/#accommodation">Find Houses</Link></li>
+          <li><Link className="inline-flex [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:items-center transition hover:text-white" to="/houses">Find Houses</Link></li>
           <li><Link className="inline-flex [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:items-center transition hover:text-white" to="/roommates">Roommates</Link></li>
           <li><Link className="inline-flex [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:items-center transition hover:text-white" to="/#how-it-works">How It Works</Link></li>
         </ul>

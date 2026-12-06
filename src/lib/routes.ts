@@ -4,6 +4,7 @@ import { lazy } from "react";
 // page is already in cache by the time the user taps its link.
 export const loaders = {
   Index: () => import("@/pages/Index"),
+  Houses: () => import("@/pages/Houses"),
   Auth: () => import("@/pages/Auth"),
   HostelDetail: () => import("@/pages/HostelDetail"),
   Roommates: () => import("@/pages/Roommates"),
@@ -21,6 +22,7 @@ export const loaders = {
 
 export const pages = {
   Index: lazy(loaders.Index),
+  Houses: lazy(loaders.Houses),
   Auth: lazy(loaders.Auth),
   HostelDetail: lazy(loaders.HostelDetail),
   Roommates: lazy(loaders.Roommates),
@@ -38,6 +40,7 @@ export const pages = {
 
 const pathToLoader: Array<[RegExp, keyof typeof loaders]> = [
   [/^\/$/, "Index"],
+  [/^\/houses/, "Houses"],
   [/^\/auth/, "Auth"],
   [/^\/admin\/?$/, "AdminLogin"],
   [/^\/privacy/, "Privacy"],
