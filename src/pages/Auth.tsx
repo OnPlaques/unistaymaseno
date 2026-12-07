@@ -19,6 +19,12 @@ const schema = z.object({
   whatsapp: z.string().trim().min(7).max(20).optional(),
 });
 
+/** Only same-site paths are allowed after sign-in. Rejects //host, /\\host, scheme tricks and control characters. */
+const safeLocalPath = (p: string | null): string | null => {
+  if (!p || !p.startsWith("/") || p.startsWith("//") || p.includes("\\") || /[\u0000-\u001f]/.test(p)) return null;
+  try { return new URL(p, window.location.origin).origin === window.location.origin ? p : null; } catch { return null; }
+};
+
 const Auth = () => {
   const [params] = useSearchParams();
   const nav = useNavigate();
@@ -35,12 +41,12 @@ const Auth = () => {
   const [busy, setBusy] = useState(false);
 
   const nextParam = params.get("next");
-  const safeNext = nextParam && nextParam.startsWith("/") && !nextParam.startsWith("//") ? nextParam : null;
+  const safeNext = safeLocalPath(nextParam);
 
   const redirect = (r: string | null) => {
     let stashed: string | null = null;
     try { stashed = sessionStorage.getItem("unistay:postAuthNext"); } catch { /* ignore */ }
-    const target = safeNext || (stashed && stashed.startsWith("/") && !stashed.startsWith("//") ? stashed : null);
+    const target = safeNext || safeLocalPath(stashed);
     try { sessionStorage.removeItem("unistay:postAuthNext"); } catch { /* ignore */ }
     if (target) { window.location.href = target; return; }
     if (r === "admin") nav("/admin/dashboard");
