@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { Phone, MessageCircle } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
@@ -12,6 +13,9 @@ type Props = {
   hostelTitle: string;
   whatsapp: string | null;
   isHostel?: boolean;
+  /** Numbers are only revealed to signed-in people, so scrapers cannot harvest landlords. */
+  signedIn?: boolean;
+  canReserve?: boolean;
   /** Fired when the student actually taps Call or WhatsApp (not when the window merely opens). */
   onContacted?: (method: "call" | "whatsapp") => void;
 };
@@ -26,21 +30,21 @@ const WHATSAPP_MESSAGE =
  * so mobile Safari, Android Chrome and desktop browsers all launch the phone
  * dialer / WhatsApp app / web.whatsapp.com correctly.
  */
-export const BookingRequestModal = ({ open, onOpenChange, hostelId, hostelTitle, whatsapp, isHostel, onContacted }: Props) => {
+export const BookingRequestModal = ({ open, onOpenChange, hostelId, hostelTitle, whatsapp, isHostel, signedIn = true, canReserve = true, onContacted }: Props) => {
   const [phone, setPhone] = useState<string | null>(null);
   const [wa, setWa] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open || !signedIn) return;
     (async () => {
       const { data } = await (supabase as any).rpc("get_hostel_contacts", { _hostel_id: hostelId });
       setPhone(data?.phone ?? null);
       setWa(data?.whatsapp ?? null);
     })();
-  }, [open, hostelId]);
+  }, [open, hostelId, signedIn]);
 
   const reached = async (method: "call" | "whatsapp") => {
-    await logLandlordContact(hostelId, method);
+    try { await logLandlordContact(hostelId, method); } catch { /* only students are logged; the call must still go through */ }
     onContacted?.(method);
   };
 
@@ -49,13 +53,29 @@ export const BookingRequestModal = ({ open, onOpenChange, hostelId, hostelTitle,
   const anchorBase =
     "flex min-h-[48px] items-center justify-center gap-2 rounded-md px-4 py-3 text-sm font-medium transition-colors";
 
+  if (!signedIn) {
+    return (
+      <Dialog open={open} onOpenChange={onOpenChange}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Contact landlord</DialogTitle>
+            <DialogDescription>
+              Sign in or create a free account to see the call and WhatsApp buttons for <strong>{hostelTitle}</strong>. It takes under a minute.
+            </DialogDescription>
+          </DialogHeader>
+          <Link to="/auth" className={`${anchorBase} bg-gradient-primary text-primary-foreground shadow-md hover:opacity-95`}>Sign in or create account</Link>
+        </DialogContent>
+      </Dialog>
+    );
+  }
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-sm">
         <DialogHeader>
           <DialogTitle>Contact landlord</DialogTitle>
           <DialogDescription>
-            Call or message the landlord about <strong>{hostelTitle}</strong>. After you have spoken, come back to this page and confirm it to unlock <strong>{isHostel ? "Reserve a place" : "Request to Reserve This House"}</strong>.
+            Call or message the landlord about <strong>{hostelTitle}</strong>.{canReserve && <> After you have spoken, come back to this page and confirm it to unlock <strong>{isHostel ? "Reserve a place" : "Request to Reserve This House"}</strong>.</>}
           </DialogDescription>
         </DialogHeader>
 
