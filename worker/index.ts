@@ -76,11 +76,21 @@ async function houseWithPreview(request: Request, env: Env, id: string): Promise
       .on('meta[name="twitter:description"]', setContent(description))
       .on('meta[name="twitter:image"]', setContent(image))
       .on('link[rel="canonical"]', { element: (el) => { el.setAttribute("href", page); } })
-      .transform(new Response(shell.body, { status: 200, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=300" } }));
+      .transform(new Response(shell.body, { status: 200, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=300", ...SECURITY_HEADERS } }));
   } catch {
     return shell;
   }
 }
+
+// Same protections as public/_headers; house pages are built by this worker, so they get them here.
+const SECURITY_HEADERS = {
+  "X-Content-Type-Options": "nosniff",
+  "X-Frame-Options": "DENY",
+  "Referrer-Policy": "strict-origin-when-cross-origin",
+  "Permissions-Policy": "camera=(self), microphone=(), geolocation=(self), payment=(), usb=()",
+  "Strict-Transport-Security": "max-age=31536000",
+  "Content-Security-Policy": "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'",
+};
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
