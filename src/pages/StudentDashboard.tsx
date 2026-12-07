@@ -15,6 +15,7 @@ import { StudentSidebar, StudentTab, STUDENT_TITLES } from "@/components/Student
 import { HostelPhoto } from "@/components/HostelPhoto";
 import { CAMPUSES, Campus, formatKES, campusLabel } from "@/lib/unistay";
 import { getRecentlyViewed, getContactedLandlords, ViewedItem, ContactedItem } from "@/lib/localTracking";
+import { PushNotifyCard } from "@/components/PushNotifyCard";
 import { listFollows, removeFollow, Follow } from "@/lib/assistant";
 
 const AssistantWidget = lazy(() => import("@/components/assistant/AssistantWidget"));
@@ -246,6 +247,7 @@ const StudentDashboard = () => {
                 <h1 className="text-2xl font-bold text-slate-900 sm:text-3xl">{greeting()}{firstName ? `, ${firstName}` : ""}</h1>
                 <p className="mt-1 text-sm text-slate-500">Here is where your housing search stands.</p>
               </div>
+              <PushNotifyCard topic="new houses in your area and your reservation updates" />
 
               {!loading && !profileDone && (
                 <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4">
@@ -395,6 +397,7 @@ const StudentDashboard = () => {
               <div>
                 <h1 className="text-2xl font-bold text-slate-900">House alerts</h1>
                 <p className="mt-1 text-sm text-slate-500">You will be notified when a matching house is approved.</p>
+                <div className="mt-3"><PushNotifyCard mode="setting" topic="new houses in your area" /></div>
               </div>
               <Panel>
                 {loading ? skeleton : follows.length === 0 ? (
