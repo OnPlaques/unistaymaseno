@@ -1,17 +1,18 @@
 import { useState } from "react";
 import {
   LayoutDashboard, Building2, Flag, Home, Users, ShieldCheck, CalendarDays, Star,
-  BarChart3, FileText, LogOut, Menu, Bot,
+  BarChart3, FileText, LogOut, Menu, Bot, BadgeCheck,
 } from "lucide-react";
 import { Sheet, SheetContent, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 
 export type AdminTab =
-  | "overview" | "pending" | "flagged" | "hostels" | "users" | "roles"
+  | "overview" | "pending" | "verifications" | "flagged" | "hostels" | "users" | "roles"
   | "bookings" | "reviews" | "analytics" | "reports" | "assistant";
 
 export const ADMIN_TITLES: Record<AdminTab, string> = {
   overview: "Overview",
   pending: "Pending hostels",
+  verifications: "Verification requests",
   flagged: "Flagged landlords",
   hostels: "All hostels",
   users: "All users",
@@ -23,10 +24,11 @@ export const ADMIN_TITLES: Record<AdminTab, string> = {
   assistant: "Assistant",
 };
 
-const GROUPS: { heading?: string; items: { id: AdminTab; icon: typeof Home; countKey?: "pending" | "flagged" | "bookings" }[] }[] = [
+const GROUPS: { heading?: string; items: { id: AdminTab; icon: typeof Home; countKey?: "pending" | "verifications" | "flagged" | "bookings" }[] }[] = [
   { items: [{ id: "overview", icon: LayoutDashboard }] },
   { heading: "Needs action", items: [
     { id: "pending", icon: Building2, countKey: "pending" },
+    { id: "verifications", icon: BadgeCheck, countKey: "verifications" },
     { id: "flagged", icon: Flag, countKey: "flagged" },
   ] },
   { heading: "Manage", items: [
@@ -48,7 +50,7 @@ const GROUPS: { heading?: string; items: { id: AdminTab; icon: typeof Home; coun
 interface NavProps {
   tab: AdminTab;
   onSelect: (t: AdminTab) => void;
-  counts: { pending: number; flagged: number; bookings: number };
+  counts: { pending: number; verifications: number; flagged: number; bookings: number };
   email?: string | null;
   name: string;
   onSignOut: () => void;

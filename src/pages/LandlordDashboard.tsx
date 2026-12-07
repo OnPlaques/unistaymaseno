@@ -17,6 +17,7 @@ import { HostelPhoto } from "@/components/HostelPhoto";
 import { backfillWebVariants } from "@/lib/photoVariants";
 import { LandlordSidebar, LandlordTab, LANDLORD_TITLES } from "@/components/LandlordSidebar";
 import { lazyNamed } from "@/lib/lazy";
+import { LandlordVerificationCard } from "@/components/LandlordVerificationCard";
 
 const LandlordOnboarding = lazyNamed(() => import("@/components/LandlordOnboarding"), "LandlordOnboarding");
 import {
@@ -64,6 +65,7 @@ const LandlordDashboard = () => {
   const [hostels, setHostels] = useState<Hostel[]>([]);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [verifStatus, setVerifStatus] = useState<string | null>(null);
+  const [verifNote, setVerifNote] = useState<string | null>(null);
   const [onboardOpen, setOnboardOpen] = useState(new URLSearchParams(search).get("new") === "1");
   const [bookings, setBookings] = useState<BookingRow[]>([]);
   const [studentNames, setStudentNames] = useState<Record<string, string>>({});
@@ -77,7 +79,7 @@ const LandlordDashboard = () => {
     const [{ data: hs }, { data: pr }, { data: ver }, { data: bk }] = await Promise.all([
       supabase.from("hostels").select("*").eq("landlord_id", user.id).order("created_at", { ascending: false }),
       supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
-      supabase.from("landlord_verifications").select("status").eq("user_id", user.id).maybeSingle(),
+      supabase.from("landlord_verifications").select("status, admin_notes").eq("user_id", user.id).maybeSingle(),
       (supabase as any).from("booking_requests").select("*").eq("landlord_id", user.id).order("created_at", { ascending: false }),
     ]);
     setHostels(hs ?? []);
@@ -89,6 +91,7 @@ const LandlordDashboard = () => {
     } else setRoomTypes([]);
     setProfile(pr);
     setVerifStatus(ver?.status ?? null);
+    setVerifNote((ver as any)?.admin_notes ?? null);
     const bkRows = (bk as BookingRow[]) ?? [];
     setBookings(bkRows);
     const ids = Array.from(new Set(bkRows.map(b => b.student_id)));
@@ -224,6 +227,8 @@ const LandlordDashboard = () => {
               )}
             </div>
           </div>
+
+          {!isVerified && <div><LandlordVerificationCard verified={!!isVerified} status={verifStatus} adminNote={verifNote} flagged={!!profile?.flagged} hasId={!!(profile as any)?.id_document_url} onChanged={load} /></div>}
 
           {/* First login checklist */}
           {firstLogin && (
@@ -446,11 +451,7 @@ const LandlordDashboard = () => {
                 <p className="text-sm text-muted-foreground">Questions about listing, verification or a student? Message us on WhatsApp.</p>
                 <Button asChild className="bg-success hover:bg-success/90"><a href="https://wa.me/254107774680" target="_blank" rel="noreferrer"><MessageCircle className="mr-2 h-4 w-4" />Open WhatsApp</a></Button>
               </Card>
-              <Card className="space-y-3 p-6">
-                <h2 className="font-bold">Account status</h2>
-                <p className="text-sm text-muted-foreground">{isVerified ? "Your account is verified. Students see a verified badge on your listings." : "Your account is not verified yet. An admin reviews your details when you add your first property."}</p>
-                <span className={`inline-flex w-fit items-center rounded-full px-3 py-1 text-xs font-bold ${isVerified ? "bg-success text-success-foreground" : "bg-warning text-warning-foreground"}`}>{isVerified ? <><ShieldCheck className="mr-1 h-3.5 w-3.5" />Verified</> : <><ShieldAlert className="mr-1 h-3.5 w-3.5" />Not verified yet</>}</span>
-              </Card>
+              <div className="space-y-2"><h2 className="font-bold">Account status</h2><LandlordVerificationCard verified={!!isVerified} status={verifStatus} adminNote={verifNote} flagged={!!profile?.flagged} hasId={!!(profile as any)?.id_document_url} onChanged={load} /></div>
               <Card className="space-y-2 p-6 md:col-span-2">
                 <h2 className="font-bold">How reservations work</h2>
                 <ol className="list-decimal space-y-1.5 pl-5 text-sm text-muted-foreground">

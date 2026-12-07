@@ -16,7 +16,7 @@ import { Textarea } from "@/components/ui/textarea";
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip as RTooltip, ResponsiveContainer, CartesianGrid,
 } from "recharts";
-import { ShieldAlert, Check, X, Eye, Download, Ban, Trash2, MapPin, Star, Plus, Pencil } from "lucide-react";
+import { ShieldAlert, Check, X, Eye, Download, Ban, Trash2, MapPin, Star, Plus, Pencil, Flag } from "lucide-react";
 import { campusLabel, formatKES, nearestCampus } from "@/lib/unistay";
 import { downloadCSV } from "@/lib/csv";
 import { toast } from "sonner";
@@ -68,6 +68,9 @@ const AdminDashboard = () => {
   const [reviews, setReviews] = useState<any[]>([]);
   const [bookings, setBookings] = useState<any[]>([]);
   const [adminRequests, setAdminRequests] = useState<AdminRequest[]>([]);
+  const [verifRequests, setVerifRequests] = useState<any[]>([]);
+  const [unverifyFor, setUnverifyFor] = useState<UserRow | null>(null);
+  const [unverifyNote, setUnverifyNote] = useState("");
   const [evidence, setEvidence] = useState<{ profile: UserRow; media: Media[] } | null>(null);
   const [listingPreview, setListingPreview] = useState<Hostel | null>(null);
   const [userPreview, setUserPreview] = useState<UserRow | null>(null);
@@ -79,14 +82,16 @@ const AdminDashboard = () => {
   const openHostelForm = (h: Hostel | null) => { setHostelFormTarget(h); setHostelFormOpen(true); };
 
   const loadAll = async () => {
-    const [{ data: hs }, { data: profs }, { data: roles }, { data: revs }, { data: bks }, { data: reqs }] = await Promise.all([
+    const [{ data: hs }, { data: profs }, { data: roles }, { data: revs }, { data: bks }, { data: reqs }, { data: vreqs }] = await Promise.all([
       supabase.from("hostels").select("*").order("created_at", { ascending: false }),
       supabase.from("profiles").select("*").order("created_at", { ascending: false }),
       supabase.from("user_roles").select("user_id, role"),
       (supabase as any).from("hostel_reviews").select("*").order("created_at", { ascending: false }),
       (supabase as any).from("booking_requests").select("*").order("created_at", { ascending: false }),
       (supabase as any).from("admin_access_requests").select("*").order("created_at", { ascending: false }),
+      (supabase as any).from("landlord_verifications").select("*").order("updated_at", { ascending: false }),
     ]);
+    setVerifRequests(vreqs ?? []);
     setHostels(hs ?? []);
     const roleMap: Record<string, Role[]> = {};
     for (const r of roles ?? []) (roleMap[r.user_id] ||= []).push(r.role as Role);
@@ -108,6 +113,10 @@ const AdminDashboard = () => {
         refresh();
       })
       .on("postgres_changes", { event: "*", schema: "public", table: "admin_access_requests" }, refresh)
+      .on("postgres_changes", { event: "*", schema: "public", table: "landlord_verifications" }, (payload: any) => {
+        if (payload.eventType === "INSERT" || payload.new?.status === "pending") toast.info("New verification request");
+        refresh();
+      })
       .subscribe();
     const poll = setInterval(loadAll, 60000); // safety net if the live connection drops
     return () => { clearTimeout(timer); clearInterval(poll); supabase.removeChannel(ch); };
@@ -128,6 +137,13 @@ const AdminDashboard = () => {
   const pendingHostels = useMemo(() => hostels.filter(h => h.approval_status === "pending"), [hostels]);
   const pendingAdminRequests = adminRequests.filter(r => r.status === "pending").length;
   const landlordName = (id: string) => users.find(u => u.id === id)?.full_name || "—";
+
+  const decideVerification = async (userId: string, decision: "verify" | "unverified" | "flag", note?: string) => {
+    const { error } = await (supabase as any).rpc("admin_decide_verification", { _user_id: userId, _decision: decision, _note: note ?? null });
+    if (error) { toast.error(error.message); return; }
+    toast.success(decision === "verify" ? "Landlord verified" : decision === "flag" ? "Landlord flagged" : "Left unverified");
+    loadAll();
+  };
 
   const decideHostel = async (id: string, status: "approved" | "rejected", reason?: string) => {
     if (status === "approved") {
@@ -206,7 +222,7 @@ const AdminDashboard = () => {
       <AdminSidebar
         tab={tab}
         onSelect={goTab}
-        counts={{ pending: pendingHostels.length + pendingAdminRequests, flagged: flaggedLandlords.length, bookings: bookings.filter((b: any) => b.status === "active" || b.status === "pending").length }}
+        counts={{ verifications: verifRequests.filter(v => v.status === "pending").length, pending: pendingHostels.length + pendingAdminRequests, flagged: flaggedLandlords.length, bookings: bookings.filter((b: any) => b.status === "active" || b.status === "pending").length }}
         email={user?.email}
         name={firstName}
         onSignOut={() => signOut()}
@@ -243,6 +259,52 @@ const AdminDashboard = () => {
               onApprove={(id) => decideHostel(id, "approved")}
               onReject={(h) => { setRejectFor(h); setRejectReason(""); }}
             />
+          </TabsContent>
+
+          {/* Verification requests */}
+          <TabsContent value="verifications" className="mt-0">
+            <div className="overflow-x-auto rounded-xl border bg-card">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Landlord</TableHead>
+                    <TableHead>Phone</TableHead>
+                    <TableHead>ID</TableHead>
+                    <TableHead>Note</TableHead>
+                    <TableHead>Requested</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead className="text-right">Actions</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {verifRequests.length === 0 && (
+                    <TableRow><TableCell colSpan={7} className="py-10 text-center text-muted-foreground">No verification requests yet. They appear here when a landlord taps Request verification.</TableCell></TableRow>
+                  )}
+                  {[...verifRequests].sort((a, b) => (a.status === "pending" ? -1 : 0) - (b.status === "pending" ? -1 : 0)).map(v => {
+                    const u = users.find(x => x.id === v.user_id) as any;
+                    const method = u?.id_document_url ? (u.id_upload_method === "camera" ? "Live camera" : "Gallery") : u?.id_skip_reason ? "Skipped" : "None";
+                    return (
+                      <TableRow key={v.id}>
+                        <TableCell className="font-medium">{u?.full_name || "—"}{u?.flagged && <span className="ml-2 text-[10px] font-semibold text-destructive">FLAGGED</span>}</TableCell>
+                        <TableCell className="text-muted-foreground">{u?.phone || "—"}</TableCell>
+                        <TableCell>{method}</TableCell>
+                        <TableCell className="max-w-[220px] truncate text-xs text-muted-foreground" title={v.landlord_note ?? ""}>{v.landlord_note || "—"}</TableCell>
+                        <TableCell>{new Date(v.updated_at ?? v.created_at).toLocaleDateString()}</TableCell>
+                        <TableCell>{v.status === "approved" ? "Verified" : v.status === "rejected" ? "Not verified" : "Pending"}</TableCell>
+                        <TableCell>
+                          <div className="flex flex-wrap justify-end gap-2">
+                            <Button size="sm" variant="outline" onClick={() => u && setUserPreview(u)}><Eye className="mr-1 h-4 w-4" />Review</Button>
+                            <Button size="sm" className="bg-success hover:bg-success/90" disabled={v.status === "approved"} onClick={() => decideVerification(v.user_id, "verify")}><Check className="mr-1 h-4 w-4" />Verify</Button>
+                            <Button size="sm" variant="outline" disabled={v.status === "rejected"} onClick={() => { if (u) { setUnverifyFor(u); setUnverifyNote(""); } }}><X className="mr-1 h-4 w-4" />Leave unverified</Button>
+                            <Button size="sm" variant="destructive" disabled={!!u?.flagged} onClick={() => { if (confirm("Flag this landlord for manual review?")) decideVerification(v.user_id, "flag"); }}><Flag className="mr-1 h-4 w-4" />Flag</Button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
+                </TableBody>
+              </Table>
+            </div>
           </TabsContent>
 
           {/* Flagged Landlords */}
@@ -683,6 +745,15 @@ const AdminDashboard = () => {
               )}
             </div>
           )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Leave unverified */}
+      <Dialog open={!!unverifyFor} onOpenChange={(o) => !o && setUnverifyFor(null)}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>Leave {unverifyFor?.full_name || "landlord"} unverified</DialogTitle></DialogHeader>
+          <Textarea value={unverifyNote} onChange={(e) => setUnverifyNote(e.target.value)} placeholder="Reason (visible to the landlord), e.g. ID photo is unclear" rows={4} />
+          <Button onClick={() => { if (unverifyFor) { decideVerification(unverifyFor.id, "unverified", unverifyNote.trim()); setUnverifyFor(null); } }}>Confirm</Button>
         </DialogContent>
       </Dialog>
 
