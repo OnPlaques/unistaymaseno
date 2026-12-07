@@ -191,13 +191,6 @@ const HostelDetail = () => {
 
     // Listing is contact-only: no in-app booking, just the contact button.
     if (contactOnly) {
-      if (!user) {
-        return (
-          <Button asChild className="w-full bg-gradient-primary">
-            <Link to="/auth">Sign in to contact the landlord</Link>
-          </Button>
-        );
-      }
       return (
         <Button size="sm" className="w-full bg-gradient-primary [@media(pointer:coarse)]:min-h-9" onClick={() => setModalOpen(true)}>
           <Phone className="mr-1 h-3.5 w-3.5" />Contact Landlord
@@ -219,12 +212,17 @@ const HostelDetail = () => {
       );
     }
 
-    // Guest or landlord/admin viewing → prompt to sign in as student.
+    // Guest or landlord/admin viewing: they can still reach the landlord; only reserving needs a student account.
     if (!user || role !== "student") {
       return (
-        <Button asChild className="w-full bg-gradient-primary">
-          <Link to="/auth">Sign in as a student to reserve</Link>
-        </Button>
+        <div className="space-y-2">
+          <Button size="sm" className="w-full bg-gradient-primary [@media(pointer:coarse)]:min-h-9" onClick={() => setModalOpen(true)}>
+            <Phone className="mr-1 h-3.5 w-3.5" />Contact Landlord
+          </Button>
+          <Button asChild variant="outline" size="sm" className="w-full">
+            <Link to="/auth">Sign in as a student to reserve</Link>
+          </Button>
+        </div>
       );
     }
 
@@ -464,17 +462,17 @@ const HostelDetail = () => {
         <Suspense fallback={<Skeleton className="h-40 w-full rounded-xl" />}><HostelReviews hostelId={h.id} /></Suspense>
       </main>
 
-      {user && (
-        <BookingRequestModal
-          open={modalOpen}
-          onOpenChange={setModalOpen}
-          hostelId={h.id}
-          hostelTitle={h.title}
-          whatsapp={h.whatsapp ?? null}
-          isHostel={isHostelKind}
-          onContacted={onContacted}
-        />
-      )}
+      <BookingRequestModal
+        open={modalOpen}
+        onOpenChange={setModalOpen}
+        hostelId={h.id}
+        hostelTitle={h.title}
+        whatsapp={user ? (h.whatsapp ?? null) : null}
+        isHostel={isHostelKind}
+        signedIn={!!user}
+        canReserve={role === "student"}
+        onContacted={onContacted}
+      />
 
       <Dialog open={cancelOpen} onOpenChange={setCancelOpen}>
         <DialogContent className="max-w-sm">
