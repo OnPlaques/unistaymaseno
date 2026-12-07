@@ -17,6 +17,7 @@ import { HostelPhoto } from "@/components/HostelPhoto";
 import { backfillWebVariants } from "@/lib/photoVariants";
 import { LandlordSidebar, LandlordTab, LANDLORD_TITLES } from "@/components/LandlordSidebar";
 import { lazyNamed } from "@/lib/lazy";
+import { PushNotifyCard } from "@/components/PushNotifyCard";
 import { LandlordVerificationCard } from "@/components/LandlordVerificationCard";
 
 const LandlordOnboarding = lazyNamed(() => import("@/components/LandlordOnboarding"), "LandlordOnboarding");
@@ -227,6 +228,8 @@ const LandlordDashboard = () => {
               )}
             </div>
           </div>
+
+          <PushNotifyCard topic="new reservation requests and other important updates" />
 
           {!isVerified && <div><LandlordVerificationCard verified={!!isVerified} status={verifStatus} adminNote={verifNote} flagged={!!profile?.flagged} hasId={!!(profile as any)?.id_document_url} onChanged={load} /></div>}
 
@@ -452,6 +455,7 @@ const LandlordDashboard = () => {
                 <Button asChild className="bg-success hover:bg-success/90"><a href="https://wa.me/254107774680" target="_blank" rel="noreferrer"><MessageCircle className="mr-2 h-4 w-4" />Open WhatsApp</a></Button>
               </Card>
               <div className="space-y-2"><h2 className="font-bold">Account status</h2><LandlordVerificationCard verified={!!isVerified} status={verifStatus} adminNote={verifNote} flagged={!!profile?.flagged} hasId={!!(profile as any)?.id_document_url} onChanged={load} /></div>
+              <div className="md:col-span-2"><PushNotifyCard mode="setting" topic="reservation requests and other important updates" /></div>
               <Card className="space-y-2 p-6 md:col-span-2">
                 <h2 className="font-bold">How reservations work</h2>
                 <ol className="list-decimal space-y-1.5 pl-5 text-sm text-muted-foreground">

@@ -34,6 +34,7 @@ import { AdminSidebar, ADMIN_TITLES, type AdminTab } from "@/components/AdminSid
 import { AdminOverview } from "@/components/AdminOverview";
 import { AdminHostelForm, roomTypeLabel } from "@/components/AdminHostelForm";
 import { Search } from "lucide-react";
+import { PushNotifyCard } from "@/components/PushNotifyCard";
 import { Input } from "@/components/ui/input";
 
 type Hostel = Database["public"]["Tables"]["hostels"]["Row"];
@@ -247,6 +248,7 @@ const AdminDashboard = () => {
         <Tabs value={tab} onValueChange={(v) => goTab(v as AdminTab)}>
           {/* Overview */}
           <TabsContent value="overview" className="mt-0">
+            <div className="mb-4"><PushNotifyCard mode="setting" topic="new listings, verification requests and flagged accounts" /></div>
             <AdminOverview
               firstName={firstName}
               hostels={hostels}
