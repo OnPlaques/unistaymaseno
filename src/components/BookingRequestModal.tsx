@@ -20,10 +20,17 @@ type Props = {
   onContacted?: (method: "call" | "whatsapp") => void;
 };
 
-// URL-encoded once — kept as a constant so the message stays byte-identical
-// across renders and matches the spec exactly.
-const WHATSAPP_MESSAGE =
-  "Hi%2C%20I%20am%20interested%20in%20your%20hostel%20listed%20on%20UNISTAY.%20Is%20it%20still%20available%3F";
+/**
+ * WhatsApp opening message. The house name is in bold, and the link to the listing follows it, so
+ * WhatsApp shows the landlord a preview card with the house name and photo (the site prepares that
+ * card for every /hostels/<id> link). WhatsApp cannot show a coloured or named link inside text.
+ */
+const whatsappText = (title: string, hostelId: string) => {
+  const name = title.replace(/[*_~`]/g, "").replace(/\s+/g, " ").trim().slice(0, 80) || "your place";
+  return encodeURIComponent(
+    `Hi, I am interested in *${name}* listed on UniStay. Is it still available?\n${window.location.origin}/hostels/${hostelId}`
+  );
+};
 
 /**
  * Contact-Landlord modal. Uses real <a> anchors — never onClick/window.open —
@@ -92,7 +99,7 @@ export const BookingRequestModal = ({ open, onOpenChange, hostelId, hostelTitle,
           )}
           {waNumber && (
             <a
-              href={`https://wa.me/${waNumber}?text=${WHATSAPP_MESSAGE}`}
+              href={`https://wa.me/${waNumber}?text=${whatsappText(hostelTitle, hostelId)}`}
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => { void reached("whatsapp"); }}
