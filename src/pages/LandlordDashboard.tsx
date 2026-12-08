@@ -18,6 +18,7 @@ import { backfillWebVariants } from "@/lib/photoVariants";
 import { LandlordSidebar, LandlordTab, LANDLORD_TITLES } from "@/components/LandlordSidebar";
 import { lazyNamed } from "@/lib/lazy";
 import { PushNotifyCard } from "@/components/PushNotifyCard";
+import { LandlordContactCard } from "@/components/LandlordContactCard";
 import { LandlordVerificationCard } from "@/components/LandlordVerificationCard";
 
 const LandlordOnboarding = lazyNamed(() => import("@/components/LandlordOnboarding"), "LandlordOnboarding");
@@ -104,7 +105,9 @@ const LandlordDashboard = () => {
     }
     setLoaded(true);
   };
-  useEffect(() => { load(); }, [user]);
+  useEffect(() => { load(); }, [user?.id]);
+  // Warm the listing form so "Add listing" opens instantly instead of flashing.
+  useEffect(() => { const t = setTimeout(() => { import("@/components/LandlordOnboarding"); }, 600); return () => clearTimeout(t); }, []);
   useEffect(() => { if (new URLSearchParams(search).get("new") === "1") setOnboardOpen(true); }, [search]);
 
   const hostelTitle = (id: string) => hostels.find(h => h.id === id)?.title ?? "—";
@@ -449,6 +452,7 @@ const LandlordDashboard = () => {
 
           {loaded && tab === "help" && (
             <section className="grid gap-4 md:grid-cols-2">
+              <div className="md:col-span-2"><LandlordContactCard profile={profile} onSaved={load} /></div>
               <Card className="space-y-3 p-6">
                 <h2 className="font-bold">Talk to UniStay</h2>
                 <p className="text-sm text-muted-foreground">Questions about listing, verification or a student? Message us on WhatsApp.</p>
@@ -550,7 +554,6 @@ const EditListingDialog = ({ hostel, onClose, onSaved }: { hostel: Hostel | null
       rent,
       deposit: f.deposit ? Number(f.deposit) : null,
       available_rooms: f.rooms ? Number(f.rooms) : hostel.available_rooms,
-      whatsapp: f.whatsapp.trim() || null,
       description: f.description,
     };
     if (resubmitting) { patch.approval_status = "pending"; patch.fraud_flags = []; }
@@ -576,7 +579,6 @@ const EditListingDialog = ({ hostel, onClose, onSaved }: { hostel: Hostel | null
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div><Label htmlFor="e-rooms">Rooms available</Label><Input id="e-rooms" type="number" inputMode="numeric" value={f.rooms} onChange={e => setF({ ...f, rooms: e.target.value })} /></div>
-            <div><Label htmlFor="e-wa">WhatsApp</Label><Input id="e-wa" inputMode="tel" value={f.whatsapp} onChange={e => setF({ ...f, whatsapp: e.target.value })} /></div>
           </div>
           <div><Label htmlFor="e-desc">Description</Label><Textarea id="e-desc" rows={4} value={f.description} onChange={e => setF({ ...f, description: e.target.value })} /></div>
           {resubmitting && <p className="text-xs text-muted-foreground">To change photos, add the property again with new photos for now.</p>}

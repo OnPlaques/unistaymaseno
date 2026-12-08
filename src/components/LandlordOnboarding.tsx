@@ -47,12 +47,17 @@ export const LandlordOnboarding = ({ onDone, onClose, kind = "house" }: { onDone
   const updateRT = (i: number, patch: Partial<RoomTypeDraft>) => setRoomTypes(prev => prev.map((r, idx) => idx === i ? { ...r, ...patch } : r));
 
   const [campusLocked, setCampusLocked] = useState(false);
+  const [hasSavedContact, setHasSavedContact] = useState(false);
   const [profileMeta, setProfileMeta] = useState<{ full_name: string; email: string }>({ full_name: "", email: "" });
 
   // Inherit campus + identity from landlord profile
   useEffect(() => {
     if (!user) return;
-    supabase.from("profiles").select("campus, full_name").eq("id", user.id).maybeSingle().then(({ data }) => {
+    supabase.from("profiles").select("campus, full_name, whatsapp, phone").eq("id", user.id).maybeSingle().then(({ data }) => {
+      const wa = ((data as any)?.whatsapp || (data as any)?.phone || "").trim();
+      const ph = ((data as any)?.phone || (data as any)?.whatsapp || "").trim();
+      if (wa) setF(prev => ({ ...prev, whatsapp: wa, phone: ph }));
+      setHasSavedContact(!!wa);
       const c = (data as any)?.campus as Campus | null | undefined;
       if (c) { setF(prev => ({ ...prev, campus: c })); setCampusLocked(true); }
       setProfileMeta({ full_name: (data as any)?.full_name || "", email: user.email || "" });
@@ -180,10 +185,14 @@ export const LandlordOnboarding = ({ onDone, onClose, kind = "house" }: { onDone
     if (isHostel) {
       if (roomTypes.length === 0) { toast.error("Add at least one room type"); return; }
       if (roomTypes.some(r => r.rooms < 1 || r.people < 1 || r.people > 12 || r.price < 1)) { toast.error("Each room type needs rooms, people per room and a price"); return; }
-      if (!f.phone.trim()) { toast.error("Add a phone number students can call"); return; }
     } else if (!f.rent) { toast.error("Enter the rent"); return; }
     if (!f.whatsapp.trim()) { toast.error("Add your WhatsApp number so students can reach you"); return; }
+    const callPhone = f.phone.trim() || f.whatsapp.trim();
     setBusy(true);
+    // Save once to the profile so the next listing needs no contact details.
+    if (!hasSavedContact) {
+      await supabase.from("profiles").update({ whatsapp: f.whatsapp.trim(), phone: callPhone }).eq("id", user.id);
+    }
 
     const description = [f.description, f.maps_link ? `Map: ${f.maps_link}` : "", isHostel ? "" : `Rooms: ${f.rooms}`].filter(Boolean).join("\n");
     const minPrice = isHostel ? Math.min(...roomTypes.map(r => r.price)) : f.rent;
@@ -198,12 +207,12 @@ export const LandlordOnboarding = ({ onDone, onClose, kind = "house" }: { onDone
       billing_period: f.billing_period,
       amenities: f.amenities,
       photos: photos.map(p => p.path),
-      whatsapp: f.whatsapp,
+      whatsapp: f.whatsapp.trim(), phone: callPhone,
       approval_status: "pending", status: "available",
       ...(isHostel ? {
         listing_kind: "hostel", available_rooms: totalPlaces,
         distance_from_campus_m: f.distance_m > 0 ? f.distance_m : null,
-        rules: f.rules.trim() || null, phone: f.phone.trim(),
+        rules: f.rules.trim() || null,
       } : {}),
     } as any).select().single();
 
@@ -429,7 +438,6 @@ export const LandlordOnboarding = ({ onDone, onClose, kind = "house" }: { onDone
           <div className="space-y-4">
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1.5"><Label htmlFor="ll-dist">Distance from campus (metres)</Label><Input id="ll-dist" type="text" inputMode="numeric" value={f.distance_m ? String(f.distance_m) : ""} onChange={e => setF({ ...f, distance_m: Number(e.target.value.replace(/\D/g, "")) })} placeholder="e.g. 400" /></div>
-              <div className="space-y-1.5"><Label htmlFor="ll-phone">Phone number for calls *</Label><Input id="ll-phone" type="tel" inputMode="tel" value={f.phone} onChange={e => setF({ ...f, phone: e.target.value })} placeholder="+254…" /></div>
             </div>
             <div className="space-y-2">
               <Label>Room types *</Label>
@@ -464,7 +472,6 @@ export const LandlordOnboarding = ({ onDone, onClose, kind = "house" }: { onDone
                 ))}
               </div>
             </div>
-            <div className="space-y-1.5"><Label htmlFor="ll-wa-h">WhatsApp *</Label><Input id="ll-wa-h" type="tel" inputMode="tel" value={f.whatsapp} onChange={e => setF({ ...f, whatsapp: e.target.value })} placeholder="+254…" /></div>
           </div>
         )}
 
@@ -487,7 +494,6 @@ export const LandlordOnboarding = ({ onDone, onClose, kind = "house" }: { onDone
           <div className="space-y-1.5"><Label htmlFor="ll-rent">Rent (KES) *</Label><Input id="ll-rent" type="text" inputMode="numeric" value={f.rent ? String(f.rent) : ""} onChange={e => setF({ ...f, rent: Number(e.target.value.replace(/\D/g, "")) })} placeholder="5000" /></div>
           <div className="space-y-1.5"><Label htmlFor="ll-dep">Deposit (KES)</Label><Input id="ll-dep" type="text" inputMode="numeric" value={f.deposit ? String(f.deposit) : ""} onChange={e => setF({ ...f, deposit: Number(e.target.value.replace(/\D/g, "")) })} placeholder="None" /></div>
           <div className="space-y-1.5"><Label htmlFor="ll-rooms">Rooms available</Label><Input id="ll-rooms" type="text" inputMode="numeric" value={f.rooms ? String(f.rooms) : ""} onChange={e => setF({ ...f, rooms: Number(e.target.value.replace(/\D/g, "")) })} placeholder="1" /></div>
-          <div className="space-y-1.5"><Label htmlFor="ll-wa">WhatsApp *</Label><Input id="ll-wa" type="tel" inputMode="tel" value={f.whatsapp} onChange={e => setF({ ...f, whatsapp: e.target.value })} placeholder="+254…" /></div>
         </div>
 
         </>
@@ -516,6 +522,18 @@ export const LandlordOnboarding = ({ onDone, onClose, kind = "house" }: { onDone
             })}
           </div>
         </div>
+
+        {hasSavedContact ? (
+          <p className="rounded-lg bg-secondary px-3 py-2.5 text-sm text-muted-foreground">
+            Students will reach you on <span className="font-semibold text-foreground">{f.whatsapp}</span>. You can change this any time in Help, under Contact details.
+          </p>
+        ) : (
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="space-y-1.5"><Label htmlFor="ll-wa">WhatsApp number *</Label><Input id="ll-wa" type="tel" inputMode="tel" value={f.whatsapp} onChange={e => setF({ ...f, whatsapp: e.target.value })} placeholder="+254…" /></div>
+            <div className="space-y-1.5"><Label htmlFor="ll-phone">Number for calls</Label><Input id="ll-phone" type="tel" inputMode="tel" value={f.phone} onChange={e => setF({ ...f, phone: e.target.value })} placeholder="Same as WhatsApp" /></div>
+            <p className="text-xs text-muted-foreground sm:col-span-2">Saved once to your account, so you will not be asked again.</p>
+          </div>
+        )}
 
         <div className="sticky bottom-0 -mx-4 flex items-center justify-between gap-3 border-t bg-card px-4 py-3 sm:-mx-6 sm:px-6">
           <Button variant="ghost" onClick={() => setStep("photos")}>Back</Button>
