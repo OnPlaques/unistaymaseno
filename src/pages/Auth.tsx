@@ -1,3 +1,4 @@
+import { Helmet } from "react-helmet-async";
 import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -175,6 +176,11 @@ const Auth = () => {
 
   return (
     <div className="min-h-screen bg-gradient-soft">
+      <Helmet>
+        <title>Create Account or Sign In | UniStay Maseno</title>
+        <meta name="description" content="Create a free UniStay account to find student hostels near Maseno University, match with roommates, or list your house as a landlord. Already registered? Sign in." />
+        <link rel="canonical" href="https://unistaymaseno.com/auth" />
+      </Helmet>
       <main className="container flex items-center justify-center py-10">
         <Card className="w-full max-w-md p-6 shadow-card">
           <div className="mb-4 text-center">

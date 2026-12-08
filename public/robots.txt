@@ -6,7 +6,6 @@ Disallow: /landlord
 Disallow: /student
 Disallow: /agent
 Disallow: /favorites
-Disallow: /auth
 Disallow: /oauth
 Disallow: /.lovable/
 
