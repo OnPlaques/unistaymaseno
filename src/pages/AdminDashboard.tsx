@@ -35,6 +35,7 @@ import { AdminOverview } from "@/components/AdminOverview";
 import { AdminHostelForm, roomTypeLabel } from "@/components/AdminHostelForm";
 import { Search } from "lucide-react";
 import { PushNotifyCard } from "@/components/PushNotifyCard";
+import { AdminBackups } from "@/components/AdminBackups";
 import { Input } from "@/components/ui/input";
 
 type Hostel = Database["public"]["Tables"]["hostels"]["Row"];
@@ -262,6 +263,8 @@ const AdminDashboard = () => {
               onReject={(h) => { setRejectFor(h); setRejectReason(""); }}
             />
           </TabsContent>
+
+          <TabsContent value="backups" className="mt-0"><AdminBackups /></TabsContent>
 
           {/* Verification requests */}
           <TabsContent value="verifications" className="mt-0">

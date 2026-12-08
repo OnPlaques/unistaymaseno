@@ -1,13 +1,13 @@
 import { useState } from "react";
 import {
   LayoutDashboard, Building2, Flag, Home, Users, ShieldCheck, CalendarDays, Star,
-  BarChart3, FileText, LogOut, Menu, Bot, BadgeCheck,
+  BarChart3, FileText, LogOut, Menu, Bot, BadgeCheck, DatabaseBackup,
 } from "lucide-react";
 import { Sheet, SheetContent, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 
 export type AdminTab =
   | "overview" | "pending" | "verifications" | "flagged" | "hostels" | "users" | "roles"
-  | "bookings" | "reviews" | "analytics" | "reports" | "assistant";
+  | "bookings" | "reviews" | "analytics" | "reports" | "assistant" | "backups";
 
 export const ADMIN_TITLES: Record<AdminTab, string> = {
   overview: "Overview",
@@ -22,6 +22,7 @@ export const ADMIN_TITLES: Record<AdminTab, string> = {
   analytics: "Analytics",
   reports: "Reports",
   assistant: "Assistant",
+  backups: "Backups",
 };
 
 const GROUPS: { heading?: string; items: { id: AdminTab; icon: typeof Home; countKey?: "pending" | "verifications" | "flagged" | "bookings" }[] }[] = [
@@ -44,6 +45,7 @@ const GROUPS: { heading?: string; items: { id: AdminTab; icon: typeof Home; coun
     { id: "analytics", icon: BarChart3 },
     { id: "reports", icon: FileText },
     { id: "assistant", icon: Bot },
+    { id: "backups", icon: DatabaseBackup },
   ] },
 ];
 
