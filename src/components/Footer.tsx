@@ -41,7 +41,7 @@ export const Footer = () => {
             <li><Link className="inline-flex [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:items-center transition hover:text-white" to={dash}>My Dashboard</Link></li>
           ) : (
             <>
-              <li><Link className="inline-flex [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:items-center transition hover:text-white" to="/auth?mode=signup&role=landlord">List Your Property</Link></li>
+              <li><Link className="inline-flex [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:items-center transition hover:text-white" to="/for-landlords">For Landlords</Link></li>
               <li><Link className="inline-flex [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:items-center transition hover:text-white" to="/auth">Sign In</Link></li>
             </>
           )}

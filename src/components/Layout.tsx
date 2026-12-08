@@ -12,7 +12,7 @@ const AssistantWidget = lazy(() => import("@/components/assistant/AssistantWidge
 const hideAssistant = (path: string) => /^\/(landlord|admin|agent|auth|oauth)/.test(path);
 
 // Account areas are for signed-in people only. Keep them out of search results.
-const isPrivateArea = (path: string) => /^\/(student|favorites|landlord|admin|agent|auth|oauth|\.lovable)/.test(path);
+const isPrivateArea = (path: string) => /^\/(student|favorites|landlord|admin|agent|oauth|\.lovable)/.test(path);
 
 const isDashboard = (path: string) => /^\/(student\/dashboard|student$|landlord|admin|agent)/.test(path);
 
