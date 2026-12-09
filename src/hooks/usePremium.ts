@@ -64,6 +64,10 @@ export const usePremium = (): PremiumState => {
     ? Math.max(0, Math.ceil((expiresAt.getTime() - now) / (24 * 3600 * 1000)))
     : 0, [expiresAt, now]);
 
+  // Free mode is decided synchronously so no "Upgrade" prompt flashes before the first effect runs.
+  if (FREE_MODE) {
+    return { loading: false, isPremium: !!user, expiresAt: null, daysLeft: 0, freePreviewUsed: false, freePreviewHostelId: null, refresh };
+  }
   return { loading, isPremium, expiresAt, daysLeft, freePreviewUsed, freePreviewHostelId, refresh };
 };
 
