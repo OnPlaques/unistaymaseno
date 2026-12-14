@@ -65,6 +65,7 @@ const AdminDashboard = () => {
     setTab(t);
     try { window.history.replaceState(null, "", `#${t}`); window.scrollTo({ top: 0 }); } catch { /* ignore */ }
   };
+  const [loaded, setLoaded] = useState(false);
   const [hostels, setHostels] = useState<Hostel[]>([]);
   const [users, setUsers] = useState<UserRow[]>([]);
   const [reviews, setReviews] = useState<any[]>([]);
@@ -101,6 +102,7 @@ const AdminDashboard = () => {
     setReviews(revs ?? []);
     setBookings(bks ?? []);
     setAdminRequests((reqs as AdminRequest[]) ?? []);
+    setLoaded(true);
   };
   useEffect(() => { loadAll(); }, []);
 
@@ -282,7 +284,7 @@ const AdminDashboard = () => {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {verifRequests.length === 0 && (
+                  {loaded && verifRequests.length === 0 && (
                     <TableRow><TableCell colSpan={7} className="py-10 text-center text-muted-foreground">No verification requests yet. They appear here when a landlord taps Request verification.</TableCell></TableRow>
                   )}
                   {[...verifRequests].sort((a, b) => (a.status === "pending" ? -1 : 0) - (b.status === "pending" ? -1 : 0)).map(v => {
@@ -327,7 +329,7 @@ const AdminDashboard = () => {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {flaggedLandlords.length === 0 && (
+                  {loaded && flaggedLandlords.length === 0 && (
                     <TableRow><TableCell colSpan={6} className="py-8 text-center text-muted-foreground">No flagged landlords</TableCell></TableRow>
                   )}
                   {flaggedLandlords.map(u => {
@@ -369,7 +371,7 @@ const AdminDashboard = () => {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {pendingHostels.length === 0 && (
+                  {loaded && pendingHostels.length === 0 && (
                     <TableRow><TableCell colSpan={5} className="py-10 text-center text-muted-foreground">Nothing waiting. New landlord listings show up here the moment they are submitted.</TableCell></TableRow>
                   )}
                   {pendingHostels.map(h => {
@@ -451,7 +453,7 @@ const AdminDashboard = () => {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {reviews.length === 0 && (
+                  {loaded && reviews.length === 0 && (
                     <TableRow><TableCell colSpan={7} className="py-8 text-center text-muted-foreground">No reviews yet</TableCell></TableRow>
                   )}
                   {reviews.map((r: any) => {
@@ -503,7 +505,7 @@ const AdminDashboard = () => {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {bookings.length === 0 && (
+                  {loaded && bookings.length === 0 && (
                     <TableRow><TableCell colSpan={7} className="py-8 text-center text-muted-foreground">No reservations yet</TableCell></TableRow>
                   )}
                   {bookings.map((b: any) => {

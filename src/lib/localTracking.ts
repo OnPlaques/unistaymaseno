@@ -44,8 +44,6 @@ export const pushRecentlyViewed = (item: Omit<ViewedItem, "viewedAt">) => {
   write(VIEWED_KEY, list);
 };
 
-export const clearRecentlyViewed = () => { try { localStorage.removeItem(VIEWED_KEY); } catch { /* */ } };
-
 export const getContactedLandlords = () => read<ContactedItem>(CONTACTED_KEY);
 
 export const pushContactedLandlord = (item: Omit<ContactedItem, "contactedAt">) => {
@@ -53,11 +51,6 @@ export const pushContactedLandlord = (item: Omit<ContactedItem, "contactedAt">) 
   list.unshift({ ...item, contactedAt: new Date().toISOString() });
   write(CONTACTED_KEY, list);
 };
-
-export const hasContactedForHostel = (hostelId: string) =>
-  getContactedLandlords().some(c => c.hostelId === hostelId);
-
-export const clearContactedLandlords = () => { try { localStorage.removeItem(CONTACTED_KEY); } catch { /* */ } };
 
 /** Forgets one house everywhere on this device (it was deleted or is no longer listed). */
 export const forgetHostel = (hostelId: string) => {

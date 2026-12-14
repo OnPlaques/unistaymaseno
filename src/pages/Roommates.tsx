@@ -3,6 +3,7 @@ import { Link, Navigate } from "react-router-dom";
 import { Helmet } from "react-helmet-async";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -50,6 +51,7 @@ const Roommates = () => {
       });
   }, [user]);
 
+  const [listLoaded, setListLoaded] = useState(false);
   const load = async () => {
     if (!myCampus || !myGender) { setProfiles([]); return; }
     // Strict filter at query level (RLS also enforces this server-side).
@@ -60,6 +62,7 @@ const Roommates = () => {
       .eq("campus", myCampus)
       .eq("gender", myGender);
     setProfiles((data ?? []) as Card[]);
+    setListLoaded(true);
   };
 
   const loadScores = async () => {
@@ -157,7 +160,9 @@ const Roommates = () => {
 
         <section className="container py-8">
           <PremiumBanner />
-          {ranked.length === 0 ? (
+          {!listLoaded ? (
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-busy="true" aria-label="Loading">{Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-40 rounded-xl" />)}</div>
+          ) : ranked.length === 0 ? (
             <Card className="p-12 text-center"><Users className="mx-auto mb-2 h-10 w-10 text-muted-foreground" /><p className="text-muted-foreground">No roommates available at your campus yet. Check back soon.</p></Card>
           ) : (
             <RankedGrid ranked={ranked} hasMine={!!mine} />
