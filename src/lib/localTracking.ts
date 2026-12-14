@@ -52,3 +52,16 @@ export const pushContactedLandlord = (item: Omit<ContactedItem, "contactedAt">) 
   write(CONTACTED_KEY, list);
 };
 
+/** Forgets one house everywhere on this device (it was deleted or is no longer listed). */
+export const forgetHostel = (hostelId: string) => {
+  write(VIEWED_KEY, getRecentlyViewed().filter((i) => i.id !== hostelId));
+  write(CONTACTED_KEY, getContactedLandlords().filter((i) => i.hostelId !== hostelId));
+};
+
+/**
+ * Drops saved houses that no longer exist. `checked` is every id that was looked up and
+ * `existing` the ones the database still has; anything checked but missing is removed.
+ */
+export const pruneMissingHostels = (checked: string[], existing: Set<string>) => {
+  for (const id of checked) if (!existing.has(id)) forgetHostel(id);
+};

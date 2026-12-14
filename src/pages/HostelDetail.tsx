@@ -23,7 +23,7 @@ const HostelReviews = lazyNamed(() => import("@/components/HostelReviews"), "Hos
 import { BookingRequestModal } from "@/components/BookingRequestModal";
 import { FavoriteButton } from "@/components/FavoriteButton";
 import { WaitingListButton } from "@/components/WaitingListButton";
-import { pushRecentlyViewed, pushContactedLandlord } from "@/lib/localTracking";
+import { pushRecentlyViewed, pushContactedLandlord, forgetHostel } from "@/lib/localTracking";
 import {
   requestReservation,
   cancelReservation,
@@ -112,6 +112,10 @@ const HostelDetail = () => {
       campus: h.campus, rent: Number(h.rent), billing_period: h.billing_period,
     });
   }, [h?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (!loading && !h && id) forgetHostel(id);
+  }, [loading, h, id]);
 
   const onContacted = () => {
     setContactState((c) => (c === "spoke" ? c : "contacted"));
