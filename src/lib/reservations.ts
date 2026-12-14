@@ -40,33 +40,11 @@ export const landlordDeclineReservation = (bookingId: string) =>
 export const landlordMarkMovedIn = (bookingId: string) =>
   (supabase as any).rpc("landlord_mark_moved_in", { _booking_id: bookingId });
 
-export const adminCancelReservation = (bookingId: string, reason: string) =>
-  (supabase as any).rpc("admin_cancel_reservation", {
-    _booking_id: bookingId,
-    _reason: reason,
-  });
-
 export const joinWaitingList = (hostelId: string) =>
   (supabase as any).rpc("join_waiting_list", { _hostel_id: hostelId });
 
 export const leaveWaitingList = (hostelId: string) =>
   (supabase as any).rpc("leave_waiting_list", { _hostel_id: hostelId });
-
-/** Persist that the student opened the Contact Landlord modal for a hostel. */
-const CONTACTED_KEY = "unistay:contacted-landlords";
-export const markContacted = (hostelId: string) => {
-  try {
-    const set = new Set<string>(JSON.parse(localStorage.getItem(CONTACTED_KEY) || "[]"));
-    set.add(hostelId);
-    localStorage.setItem(CONTACTED_KEY, JSON.stringify([...set]));
-  } catch { /* ignore */ }
-};
-export const hasContacted = (hostelId: string) => {
-  try {
-    const set = new Set<string>(JSON.parse(localStorage.getItem(CONTACTED_KEY) || "[]"));
-    return set.has(hostelId);
-  } catch { return false; }
-};
 
 /** Human-readable countdown from now → target date. */
 export const formatCountdown = (target: string | Date | null | undefined) => {

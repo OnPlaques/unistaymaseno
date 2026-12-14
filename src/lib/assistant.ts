@@ -31,9 +31,6 @@ async function post(body: unknown, signal?: AbortSignal) {
   return data;
 }
 
-export const sendChat = (message: string, history: ChatTurn[], signal?: AbortSignal): Promise<ChatReply> =>
-  post({ action: "chat", message, history }, signal);
-
 export const sendFeedback = (p: { rating: "helpful" | "not_helpful"; reason?: string; question?: string; answer?: string; sessionId: string }) =>
   post({ action: "feedback", ...p });
 
