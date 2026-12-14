@@ -14,7 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { StudentSidebar, StudentTab, STUDENT_TITLES } from "@/components/StudentSidebar";
 import { HostelPhoto } from "@/components/HostelPhoto";
 import { CAMPUSES, Campus, formatKES, campusLabel } from "@/lib/unistay";
-import { getRecentlyViewed, getContactedLandlords, ViewedItem, ContactedItem } from "@/lib/localTracking";
+import { getRecentlyViewed, getContactedLandlords, pruneMissingHostels, ViewedItem, ContactedItem } from "@/lib/localTracking";
 import { PushNotifyCard } from "@/components/PushNotifyCard";
 import { listFollows, removeFollow, Follow } from "@/lib/assistant";
 
@@ -145,7 +145,22 @@ const StudentDashboard = () => {
   }, [user]);
 
   useEffect(() => { load(); }, [load]);
-  useEffect(() => { setViewed(getRecentlyViewed()); setContacted(getContactedLandlords()); }, []);
+  useEffect(() => {
+    setViewed(getRecentlyViewed()); setContacted(getContactedLandlords());
+    // Houses saved on this phone can be deleted later. Remove the ones that are gone.
+    const saved = Array.from(new Set([
+      ...getRecentlyViewed().map((v) => v.id),
+      ...getContactedLandlords().map((c) => c.hostelId),
+    ]));
+    if (saved.length === 0) return;
+    let cancelled = false;
+    (supabase as any).from("hostels_public").select("id").in("id", saved).then(({ data, error }: any) => {
+      if (cancelled || error) return;
+      pruneMissingHostels(saved, new Set((data ?? []).map((h: any) => h.id as string)));
+      setViewed(getRecentlyViewed()); setContacted(getContactedLandlords());
+    });
+    return () => { cancelled = true; };
+  }, []);
 
   const markAllRead = async () => {
     if (!user || unread === 0) return;
