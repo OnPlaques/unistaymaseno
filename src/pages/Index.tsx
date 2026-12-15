@@ -85,31 +85,31 @@ const Index = () => {
             </div>
           </div>
           <div className="relative z-10 mx-auto -mt-2 max-w-6xl px-4 pb-8 sm:px-6 lg:-mt-12 lg:pb-12">
-            <Card className="border border-slate-200/80 bg-white p-4 shadow-[0_18px_55px_rgba(15,23,42,0.16)] transition-shadow duration-300 focus-within:shadow-[0_22px_65px_rgba(15,23,42,0.24)] sm:p-5">
-              <div className="grid gap-3 lg:grid-cols-[1.2fr_.9fr_1fr_1fr_auto] lg:items-end">
-                <div className="space-y-2">
+            <Card className="border border-slate-200/80 bg-white p-3 shadow-[0_18px_55px_rgba(15,23,42,0.16)] transition-shadow duration-300 focus-within:shadow-[0_22px_65px_rgba(15,23,42,0.24)] sm:p-5">
+              <div className="grid grid-cols-2 gap-x-3 gap-y-2.5 lg:grid-cols-[1.2fr_.9fr_1fr_1fr_auto] lg:items-end lg:gap-3">
+                <div className="col-span-2 space-y-1 lg:col-span-1 lg:space-y-2">
                   <label className="flex items-center gap-2 text-xs font-semibold text-slate-600"><MapPin className="h-4 w-4 text-amber-500" />Select Campus</label>
-                  <CampusSelect value={campus} onChange={setCampus} className="h-12 rounded-xl border-slate-200 bg-slate-50" />
+                  <CampusSelect value={campus} onChange={setCampus} className="h-10 rounded-xl border-slate-200 bg-slate-50 lg:h-12" />
                 </div>
-                <div className="space-y-2">
+                <div className="space-y-1 lg:space-y-2">
                   <label htmlFor="accommodation-type" className="flex items-center gap-2 text-xs font-semibold text-slate-600"><Home className="h-4 w-4 text-amber-500" />Accommodation Type</label>
-                  <select id="accommodation-type" value={accommodationType} onChange={(event) => setAccommodationType(event.target.value as AccommodationType)} className="h-12 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm outline-none transition focus:border-amber-500 focus:ring-2 focus:ring-amber-100">
+                  <select id="accommodation-type" value={accommodationType} onChange={(event) => setAccommodationType(event.target.value as AccommodationType)} className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm lg:h-12 outline-none transition focus:border-amber-500 focus:ring-2 focus:ring-amber-100">
                     {ACCOMMODATION_TYPES.map((type) => <option key={type}>{type}</option>)}
                   </select>
                 </div>
-                <div className="space-y-2">
+                <div className="space-y-1 lg:space-y-2">
                   <label htmlFor="hero-budget" className="flex items-center gap-2 text-xs font-semibold text-slate-600"><SlidersHorizontal className="h-4 w-4 text-amber-500" />Budget (KES)</label>
-                  <select id="hero-budget" value={budget} onChange={(event) => setBudget(event.target.value as BudgetKey | "")} className="h-12 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm outline-none transition focus:border-amber-500 focus:ring-2 focus:ring-amber-100">
+                  <select id="hero-budget" value={budget} onChange={(event) => setBudget(event.target.value as BudgetKey | "")} className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm lg:h-12 outline-none transition focus:border-amber-500 focus:ring-2 focus:ring-amber-100">
                     <option value="">Any Budget</option>{BUDGETS.map((b) => <option key={b.key} value={b.key}>{b.label}</option>)}
                   </select>
                 </div>
-                <div className="space-y-2">
+                <div className="col-span-2 space-y-1 lg:col-span-1 lg:space-y-2">
                   <label htmlFor="hero-search" className="flex items-center gap-2 text-xs font-semibold text-slate-600"><Search className="h-4 w-4 text-amber-500" />Search by name or location</label>
-                  <Input id="hero-search" value={q} onChange={(event) => setQ(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") goSearch(); }} placeholder="e.g. Arude, Maseno..." className="h-12 rounded-xl border-slate-200 bg-slate-50" />
+                  <Input id="hero-search" value={q} onChange={(event) => setQ(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") goSearch(); }} placeholder="e.g. Arude, Maseno..." className="h-10 rounded-xl border-slate-200 bg-slate-50 lg:h-12" />
                 </div>
-                <Button onClick={goSearch} className="h-12 rounded-xl bg-amber-500 px-7 font-semibold text-white hover:bg-amber-600"><Search className="mr-2 h-4 w-4" />Explore Houses</Button>
+                <Button onClick={goSearch} className="col-span-2 h-11 rounded-xl bg-amber-500 px-7 lg:col-span-1 lg:h-12 font-semibold text-white hover:bg-amber-600"><Search className="mr-2 h-4 w-4" />Explore Houses</Button>
               </div>
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 lg:mt-4 lg:gap-3 lg:pt-4">
                 <p className="text-xs text-slate-500">Browse freely. No account needed to explore available homes.</p>
                 <Link to="/auth?mode=signup&role=landlord" className="inline-flex [@media(pointer:coarse)]:min-h-11 items-center gap-2 text-sm font-semibold text-slate-800 transition hover:text-amber-600"> <Home className="h-4 w-4 text-amber-500" /> List Your Property <ArrowRight className="h-4 w-4" /></Link>
               </div>
