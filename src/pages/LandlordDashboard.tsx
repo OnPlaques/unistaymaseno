@@ -195,7 +195,7 @@ const LandlordDashboard = () => {
       />
 
       <main className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-9 lg:py-8">
-        <div className="mx-auto max-w-5xl space-y-6">
+        <div key={tab} className="mx-auto max-w-5xl animate-in fade-in-0 space-y-6 duration-200">
           <h1 className="hidden text-[30px] font-extrabold tracking-tight lg:block">{LANDLORD_TITLES[tab]}</h1>
 
           {!loaded && (
