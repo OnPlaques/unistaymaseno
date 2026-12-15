@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { webPathFor } from "@/lib/photoVariants";
 
@@ -149,6 +149,10 @@ export function HostelPhoto({ src, alt = "", loading = "lazy", decoding = "async
     return peek(src0.bucket, webPath!) ?? null;
   });
   const [triedOriginal, setTriedOriginal] = useState(false);
+  const [shown, setShown] = useState(false);
+  const imgRef = useRef<HTMLImageElement>(null);
+  // Fade the picture in when it arrives, so slow connections do not make it pop in.
+  useEffect(() => { setShown(!!imgRef.current?.complete && !!url); }, [url]);
 
   useEffect(() => {
     let cancelled = false;
@@ -181,12 +185,16 @@ export function HostelPhoto({ src, alt = "", loading = "lazy", decoding = "async
   }, [src, variant]);
 
   if (!url) return <div className="h-full w-full animate-pulse bg-muted" aria-label={alt} />;
+  const { className, ...others } = rest;
   return (
     <img
+      ref={imgRef}
       src={url}
       alt={alt}
       loading={loading}
       decoding={decoding}
+      onLoad={() => setShown(true)}
+      className={`${className ?? ""} transition-opacity duration-300 ${shown ? "opacity-100" : "opacity-0"}`}
       onError={(e) => {
         // A public-bucket web copy that does not exist: fall back to the original once.
         if (src0 && !triedOriginal && variant !== "full" && url !== publicUrl(src0.bucket, src0.path)) {
@@ -195,7 +203,7 @@ export function HostelPhoto({ src, alt = "", loading = "lazy", decoding = "async
         }
         onError?.(e);
       }}
-      {...rest}
+      {...others}
     />
   );
 }
