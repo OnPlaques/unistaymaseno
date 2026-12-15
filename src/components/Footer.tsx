@@ -6,6 +6,8 @@ const EMAIL = "unistaymaseno@gmail.com";
 const PHONE_DISPLAY = "+254 107 774 680";
 const PHONE_TEL = "+254107774680";
 const WHATSAPP_URL = "https://wa.me/254107774680";
+// Instagram is switched off for now. Set to true (and keep the link below) to show it again.
+const SHOW_INSTAGRAM = false;
 const INSTAGRAM_URL = "https://www.instagram.com/unistaymaseno_";
 
 export const Footer = () => {
@@ -21,7 +23,7 @@ export const Footer = () => {
         </Link>
         <p className="mt-4 max-w-xs text-sm leading-6 text-slate-400 md:mt-5">A simpler way for Maseno University students to discover accommodation and plan their next move.</p>
         <div className="mt-5 flex items-center gap-2">
-          <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" aria-label="UniStay on Instagram" className="flex h-9 w-9 items-center justify-center [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11 rounded-full border border-white/15 text-slate-300 transition hover:border-amber-400 hover:text-amber-400"><Instagram className="h-4 w-4" /></a>
+          {SHOW_INSTAGRAM && <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" aria-label="UniStay on Instagram" className="flex h-9 w-9 items-center justify-center [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11 rounded-full border border-white/15 text-slate-300 transition hover:border-amber-400 hover:text-amber-400"><Instagram className="h-4 w-4" /></a>}
           <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" aria-label="Contact UniStay on WhatsApp" className="flex h-9 w-9 items-center justify-center [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:w-11 rounded-full border border-white/15 text-slate-300 transition hover:border-amber-400 hover:text-amber-400"><MessageCircle className="h-4 w-4" /></a>
         </div>
       </div>

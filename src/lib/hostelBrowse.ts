@@ -4,12 +4,13 @@ import type { Campus } from "@/lib/unistay";
 
 export type BrowseHostel = Omit<Database["public"]["Tables"]["hostels"]["Row"], "whatsapp"> & { whatsapp?: string | null; is_full?: boolean | null };
 
-/** Budget choices. The key is what appears in the page address, e.g. /houses?budget=6-10k */
+/** Budget choices. The key is what appears in the page address, e.g. /houses?budget=6-8k */
 export const BUDGETS = [
-  { key: "4-5k", label: "KSh 4,000–5,000", min: 4000, max: 5000 },
-  { key: "under-6k", label: "Under KSh 6,000", min: 0, max: 6000 },
-  { key: "6-10k", label: "KSh 6,000–10,000", min: 6001, max: 10000 },
-  { key: "10k-plus", label: "KSh 10,000+", min: 10001, max: null as number | null },
+  { key: "under-4k", label: "Under KSh 4,000", min: 0, max: 3999 },
+  { key: "4-6k", label: "KSh 4,000–6,000", min: 4000, max: 6000 },
+  { key: "6-8k", label: "KSh 6,001–8,000", min: 6001, max: 8000 },
+  { key: "8-12k", label: "KSh 8,001–12,000", min: 8001, max: 12000 },
+  { key: "12k-plus", label: "Above KSh 12,000", min: 12001, max: null as number | null },
 ] as const;
 export type BudgetKey = typeof BUDGETS[number]["key"];
 

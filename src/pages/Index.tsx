@@ -17,7 +17,7 @@ import { Reveal } from "@/components/Reveal";
 
 const heroImg = "/unistay-hero.webp";
 // Home shows only the newest few. The full list, with filters, lives on /houses.
-const PREVIEW_COUNT = 6;
+const PREVIEW_COUNT = 2;
 
 const Index = () => {
   const { role, loading: authLoading } = useAuth();
@@ -118,19 +118,19 @@ const Index = () => {
         </section>
 
         {/* Newest listings. The full, filterable list is on /houses. */}
-        <section id="accommodation" className="scroll-mt-24 border-y border-slate-100 bg-slate-50/70 py-12 sm:py-16">
-          <div className="mx-auto max-w-7xl px-4 sm:px-6">
-            <Reveal className="mb-7 flex flex-col justify-between gap-4 md:flex-row md:items-end">
+        <section id="accommodation" className="scroll-mt-24 border-y border-slate-100 bg-slate-50/70 py-8 sm:py-12">
+          <div className="mx-auto max-w-4xl px-4 sm:px-6">
+            <Reveal className="mb-5 flex flex-col justify-between gap-4 md:flex-row md:items-end">
               <div><p className="mb-2 text-xs font-bold uppercase tracking-[.2em] text-amber-600">Explore available homes</p><h2 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">Latest Accommodation</h2><p className="mt-2 text-sm text-slate-500">The newest approved listings around Maseno University campuses.</p></div>
-              <Button asChild variant="outline" className="h-11 w-fit rounded-full border-slate-300 px-5 font-semibold"><Link to="/houses">View all houses<ArrowRight className="ml-2 h-4 w-4" /></Link></Button>
+              <Button asChild variant="outline" className="hidden h-11 w-fit rounded-full md:inline-flex border-slate-300 px-5 font-semibold"><Link to="/houses">View all houses<ArrowRight className="ml-2 h-4 w-4" /></Link></Button>
             </Reveal>
 
-            {isLoading ? <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{Array.from({ length: PREVIEW_COUNT }).map((_, index) => <Skeleton key={index} className="aspect-[4/3] rounded-2xl" />)}</div> : latest.length === 0 ? (
+            {isLoading ? <div className="grid grid-cols-2 gap-3 sm:gap-5">{Array.from({ length: PREVIEW_COUNT }).map((_, index) => <Skeleton key={index} className="aspect-[4/5] rounded-2xl sm:aspect-[4/3]" />)}</div> : latest.length === 0 ? (
               <Card className="border-dashed bg-white px-6 py-14 text-center"><span className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-slate-500"><Search className="h-5 w-5" /></span><h3 className="font-semibold text-slate-900">No accommodation listed yet</h3><p className="mt-2 text-sm text-slate-500">New houses are added regularly. Check back soon.</p><p className="mt-5 text-xs text-slate-500">Are you a landlord? <Link className="font-semibold text-amber-600 hover:underline" to="/auth?mode=signup&role=landlord">List your property</Link></p></Card>
             ) : (
               <>
-                <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{latest.map((hostel, i) => <Reveal key={hostel.id} delay={(i % 3) * 80}><HostelCard h={hostel as any} rating={ratings[hostel.id]} /></Reveal>)}</div>
-                <div className="mt-9 flex flex-col items-center gap-2">
+                <div className="grid grid-cols-2 gap-3 sm:gap-5">{latest.map((hostel, i) => <Reveal key={hostel.id} delay={i * 80}><HostelCard compact h={hostel as any} rating={ratings[hostel.id]} /></Reveal>)}</div>
+                <div className="mt-6 flex flex-col items-center gap-2">
                   <Button asChild className="h-12 rounded-full bg-amber-500 px-8 font-semibold text-white hover:bg-amber-600"><Link to="/houses">View all houses{totalCount > PREVIEW_COUNT ? ` (${totalCount})` : ""}<ArrowRight className="ml-2 h-4 w-4" /></Link></Button>
                   <p className="text-xs text-slate-500">Filter by budget, campus and type. No account needed.</p>
                 </div>
