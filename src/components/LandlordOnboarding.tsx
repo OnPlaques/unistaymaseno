@@ -80,7 +80,9 @@ export const LandlordOnboarding = ({ onDone, onClose, kind = "house" }: { onDone
       async (pos) => {
         const c = { lat: pos.coords.latitude, lng: pos.coords.longitude };
         setCoords(c);
-        if (isNearAnyCampus(c.lat, c.lng)) {
+        // An admin-approved landlord is never location-checked or flagged again.
+        const { data: me } = user ? await supabase.from("profiles").select("id_verified").eq("id", user.id).maybeSingle() : { data: null };
+        if (me?.id_verified || isNearAnyCampus(c.lat, c.lng)) {
           setStep("photos");
         } else {
           // Flag landlord for manual review

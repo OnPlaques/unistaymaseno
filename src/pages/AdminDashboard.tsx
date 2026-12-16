@@ -122,7 +122,7 @@ const AdminDashboard = () => {
         refresh();
       })
       .subscribe();
-    const poll = setInterval(loadAll, 60000); // safety net if the live connection drops
+    const poll = setInterval(() => { if (!document.hidden) loadAll(); }, 60000); // safety net if the live connection drops
     return () => { clearTimeout(timer); clearInterval(poll); supabase.removeChannel(ch); };
   }, []);
 
@@ -344,7 +344,7 @@ const AdminDashboard = () => {
                         <TableCell>
                           <div className="flex justify-end gap-2">
                             <Button size="sm" variant="outline" onClick={() => openEvidence(u)}><Eye className="h-4 w-4" /></Button>
-                            <Button size="sm" className="bg-success hover:bg-success/90" onClick={() => setUserFlag(u.id, { flagged: false })}><Check className="mr-1 h-4 w-4" />Approve</Button>
+                            <Button size="sm" className="bg-success hover:bg-success/90" onClick={() => decideVerification(u.id, "verify")}><Check className="mr-1 h-4 w-4" />Approve</Button>
                             <Button size="sm" variant="destructive" onClick={() => setBanConfirm(u)}><Ban className="mr-1 h-4 w-4" />Reject & Ban</Button>
                           </div>
                         </TableCell>
