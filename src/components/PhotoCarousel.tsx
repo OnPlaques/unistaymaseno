@@ -71,7 +71,7 @@ export const PhotoCarousel = ({ photos, alt, index, onIndexChange, className = "
         onScroll={onScroll}
         tabIndex={total > 1 ? 0 : -1}
         aria-label={total > 1 ? `${alt}, photo ${current + 1} of ${total}. Swipe or use arrow keys.` : alt}
-        className="flex h-full w-full snap-x snap-mandatory overflow-x-auto overscroll-x-contain scroll-smooth [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        className="flex h-full w-full snap-x snap-mandatory overflow-x-auto overscroll-x-contain touch-pan-x scroll-smooth [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         style={{ scrollBehavior: "auto" }}
       >
         {photos.map((p, i) => (

@@ -108,7 +108,7 @@
   /* Keep the scrollbar's space reserved so menus/modals opening never shift the page sideways. */
   html { scrollbar-gutter: stable; scroll-behavior: smooth;
   scroll-padding-top: 5rem; /* anchors and focused items never hide under the sticky header */ -webkit-text-size-adjust: 100%; }
-  body { overflow-x: clip; }
+  html, body { overflow-x: clip; max-width: 100%; }
   * { -webkit-tap-highlight-color: transparent; }
 
   /* No 300ms tap delay / double-tap zoom on interactive elements. */
