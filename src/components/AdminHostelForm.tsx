@@ -34,9 +34,11 @@ interface Props {
   onOpenChange: (o: boolean) => void;
   hostel?: Hostel | null;
   onSaved: () => void;
+  /** Landlord accounts the admin can link this house to (admin panel only). */
+  landlords?: { id: string; name: string; phone: string | null }[];
 }
 
-export const AdminHostelForm = ({ open, onOpenChange, hostel, onSaved }: Props) => {
+export const AdminHostelForm = ({ open, onOpenChange, hostel, onSaved, landlords }: Props) => {
   const { user } = useAuth();
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -57,6 +59,7 @@ export const AdminHostelForm = ({ open, onOpenChange, hostel, onSaved }: Props) 
   const [description, setDescription] = useState("");
   const [services, setServices] = useState<string[]>([]);
   const [photos, setPhotos] = useState<string[]>([]);
+  const [ownerId, setOwnerId] = useState<string>("none");
   const [bookingMode, setBookingMode] = useState<"direct" | "contact_only">("direct");
 
   useEffect(() => {
@@ -79,7 +82,9 @@ export const AdminHostelForm = ({ open, onOpenChange, hostel, onSaved }: Props) 
       setServices(((hostel as any).services ?? []) as string[]);
       setPhotos(hostel.photos ?? []);
       setBookingMode(((hostel as any).booking_mode as "direct" | "contact_only") ?? "direct");
+      setOwnerId(landlords?.some((l) => l.id === hostel.landlord_id) ? hostel.landlord_id : "none");
     } else {
+      setOwnerId("none");
       setTitle(""); setLandlordName(""); setCampus("main"); setRoomType("single_room");
       setAvailableRooms(1); setPeoplePerRoom(1); setRent(0); setDeposit(0);
       setBillingPeriod("monthly");
@@ -142,13 +147,17 @@ export const AdminHostelForm = ({ open, onOpenChange, hostel, onSaved }: Props) 
       photos,
       booking_mode: bookingMode,
     };
+    const owner = ownerId !== "none" ? ownerId : user.id;
 
     let error;
     if (hostel) {
+      // Link / unlink only when the owner actually changed.
+      const current = landlords?.some((l) => l.id === hostel.landlord_id) ? hostel.landlord_id : "none";
+      if (landlords && ownerId !== current) payload.landlord_id = owner;
       ({ error } = await supabase.from("hostels").update(payload).eq("id", hostel.id));
     } else {
       // Admin-created listing: use admin as landlord, auto-approve.
-      payload.landlord_id = user.id;
+      payload.landlord_id = owner;
       payload.approval_status = "approved";
       payload.verified = true;
       ({ error } = await supabase.from("hostels").insert(payload));
@@ -172,6 +181,24 @@ export const AdminHostelForm = ({ open, onOpenChange, hostel, onSaved }: Props) 
             <Label>Title</Label>
             <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Sunrise Hostel" />
           </div>
+
+          {landlords && (
+            <div className="md:col-span-2 rounded-xl border bg-muted/40 p-3">
+              <Label>Link to a landlord account</Label>
+              <Select value={ownerId} onValueChange={(v) => {
+                setOwnerId(v);
+                const l = landlords.find((x) => x.id === v);
+                if (l) { if (!landlordName.trim()) setLandlordName(l.name); if (!whatsapp.trim() && l.phone) setWhatsapp(l.phone); }
+              }}>
+                <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">Not linked (stays under admin)</SelectItem>
+                  {landlords.map((l) => <SelectItem key={l.id} value={l.id}>{l.name}{l.phone ? ` · ${l.phone}` : ""}</SelectItem>)}
+                </SelectContent>
+              </Select>
+              <p className="mt-1 text-xs text-muted-foreground">Linked houses show in that landlord's dashboard, and they can edit and manage them.</p>
+            </div>
+          )}
 
           <div className="md:col-span-2">
             <Label>Landlord name</Label>

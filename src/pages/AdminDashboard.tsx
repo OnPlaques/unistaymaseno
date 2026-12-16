@@ -778,6 +778,7 @@ const AdminDashboard = () => {
         onOpenChange={setHostelFormOpen}
         hostel={hostelFormTarget}
         onSaved={loadAll}
+        landlords={users.filter(u => u.roles.includes("landlord")).map(u => ({ id: u.id, name: u.full_name || "Unnamed landlord", phone: u.phone }))}
       />
     </div>
   );
