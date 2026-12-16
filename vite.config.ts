@@ -25,7 +25,6 @@ export default defineConfig(({ mode }) => ({
           if (id.includes("@radix-ui")) return "vendor-radix";
           if (id.includes("@tanstack")) return "vendor-query";
           if (id.includes("leaflet")) return "vendor-maps";
-          if (id.includes("recharts") || id.includes("d3-")) return "vendor-charts";
           return undefined;
         },
       },

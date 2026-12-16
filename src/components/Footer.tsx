@@ -6,9 +6,8 @@ const EMAIL = "unistaymaseno@gmail.com";
 const PHONE_DISPLAY = "+254 107 774 680";
 const PHONE_TEL = "+254107774680";
 const WHATSAPP_URL = "https://wa.me/254107774680";
-// Instagram is switched off for now. Set to true (and keep the link below) to show it again.
-const SHOW_INSTAGRAM = false;
-const INSTAGRAM_URL = "https://www.instagram.com/unistaymaseno_";
+const SHOW_INSTAGRAM = true;
+const INSTAGRAM_URL = "https://www.instagram.com/unistaymaseno?knvt=MzVydG5tOWpnNWEw";
 
 export const Footer = () => {
   const { user, role } = useAuth();
