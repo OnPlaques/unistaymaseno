@@ -247,10 +247,10 @@ export default function AssistantWidget() {
           <button
             onClick={() => setOpen(true)}
             aria-label="Open UniStay Assistant"
-            className="group relative flex h-11 w-11 items-center justify-center rounded-full bg-[#0f2740] text-amber-400 sm:h-14 sm:w-14 shadow-[0_10px_30px_rgba(15,39,64,0.45)] ring-2 ring-amber-400 transition duration-300 hover:scale-110 hover:shadow-[0_14px_36px_rgba(15,39,64,0.55)] active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-300"
+            className="group relative flex h-9 w-9 items-center justify-center rounded-full bg-[#0f2740] text-amber-400 sm:h-11 sm:w-11 shadow-[0_10px_30px_rgba(15,39,64,0.45)] ring-2 ring-amber-400 transition duration-300 hover:scale-110 hover:shadow-[0_14px_36px_rgba(15,39,64,0.55)] active:scale-95 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-amber-300"
           >
             <span className="absolute inset-0 rounded-full ring-2 ring-amber-400/60 motion-safe:animate-ping [animation-duration:2.6s]" aria-hidden="true" />
-            <MessageCircle className="relative h-5 w-5 sm:h-6 sm:w-6 transition-transform duration-300 group-hover:rotate-6" />
+            <MessageCircle className="relative h-4 w-4 sm:h-5 sm:w-5 transition-transform duration-300 group-hover:rotate-6" />
           </button>
         </div>
       )}

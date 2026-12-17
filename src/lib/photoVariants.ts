@@ -6,7 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
  * page shows it at once, then swaps in the original when it has loaded. The original is never changed.
  */
 export const WEB_WIDTH = 1200;
-const WEB_QUALITY = 0.86;
+const WEB_QUALITY = 0.8;
 const ONE_YEAR = "31536000";
 
 export const isWebVariant = (path: string) => /_web\.webp$/i.test(path);
