@@ -40,15 +40,23 @@ const whatsappText = (title: string, hostelId: string) => {
 export const BookingRequestModal = ({ open, onOpenChange, hostelId, hostelTitle, whatsapp, isHostel, signedIn = true, canReserve = true, onContacted }: Props) => {
   const [phone, setPhone] = useState<string | null>(null);
   const [wa, setWa] = useState<string | null>(null);
+  const [loaded, setLoaded] = useState(false);
 
+  // Fetched as soon as the page is ready (not on tap), so the window opens already filled in
+  // instead of flashing "unavailable" and then switching. Reset when the house changes.
   useEffect(() => {
-    if (!open || !signedIn) return;
+    setPhone(null); setWa(null); setLoaded(false);
+    if (!signedIn) return;
+    let live = true;
     (async () => {
       const { data } = await (supabase as any).rpc("get_hostel_contacts", { _hostel_id: hostelId });
+      if (!live) return;
       setPhone(data?.phone ?? null);
       setWa(data?.whatsapp ?? null);
+      setLoaded(true);
     })();
-  }, [open, hostelId, signedIn]);
+    return () => { live = false; };
+  }, [hostelId, signedIn]);
 
   const reached = async (method: "call" | "whatsapp") => {
     try { await logLandlordContact(hostelId, method); } catch { /* only students are logged; the call must still go through */ }
@@ -108,7 +116,13 @@ export const BookingRequestModal = ({ open, onOpenChange, hostelId, hostelTitle,
               <MessageCircle className="h-4 w-4" />WhatsApp Landlord
             </a>
           )}
-          {!telNumber && !waNumber && (
+          {!telNumber && !waNumber && !loaded && (
+            <div className="grid gap-2" aria-busy="true">
+              <div className="h-12 animate-pulse rounded-md bg-muted" />
+              <div className="h-12 animate-pulse rounded-md bg-muted" />
+            </div>
+          )}
+          {!telNumber && !waNumber && loaded && (
             <p className="text-xs text-destructive">Landlord contact unavailable.</p>
           )}
         </div>

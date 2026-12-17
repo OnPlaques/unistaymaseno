@@ -150,9 +150,12 @@ export function HostelPhoto({ src, alt = "", loading = "lazy", decoding = "async
   });
   const [triedOriginal, setTriedOriginal] = useState(false);
   const [shown, setShown] = useState(false);
+  const [tries, setTries] = useState(0);        // network retries after a failed load
+  const [failed, setFailed] = useState(false);   // gave up: show a tap-to-retry tile
   const imgRef = useRef<HTMLImageElement>(null);
   // Fade the picture in when it arrives, so slow connections do not make it pop in.
   useEffect(() => { setShown(!!imgRef.current?.complete && !!url); }, [url]);
+  useEffect(() => { setTries(0); setFailed(false); }, [src]);
 
   useEffect(() => {
     let cancelled = false;
@@ -184,12 +187,20 @@ export function HostelPhoto({ src, alt = "", loading = "lazy", decoding = "async
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [src, variant]);
 
+  if (failed) {
+    return (
+      <button type="button" aria-label={`${alt || "Photo"}: tap to retry`} onClick={(e) => { e.preventDefault(); e.stopPropagation(); setFailed(false); setTries(0); setShown(false); }}
+        className="flex h-full w-full items-center justify-center bg-muted text-xs font-medium text-muted-foreground">
+        Tap to reload photo
+      </button>
+    );
+  }
   if (!url) return <div className="h-full w-full animate-pulse bg-muted" aria-label={alt} />;
   const { className, ...others } = rest;
   return (
     <img
       ref={imgRef}
-      src={url}
+      src={tries ? `${url}${url.includes("?") ? "&" : "?"}r=${tries}` : url}
       alt={alt}
       loading={loading}
       decoding={decoding}
@@ -200,6 +211,12 @@ export function HostelPhoto({ src, alt = "", loading = "lazy", decoding = "async
         if (src0 && !triedOriginal && variant !== "full" && url !== publicUrl(src0.bucket, src0.path)) {
           setTriedOriginal(true);
           linkFor(src0.bucket, src0.path).then(setUrl);
+        } else if (tries < 2) {
+          // Weak signal: try again a little later before giving up.
+          const n = tries + 1;
+          window.setTimeout(() => setTries(n), 2000 * n);
+        } else {
+          setFailed(true);
         }
         onError?.(e);
       }}

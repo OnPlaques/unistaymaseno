@@ -38,7 +38,7 @@ type Hostel = Database["public"]["Tables"]["hostels"]["Row"];
 
 const HostelDetail = () => {
   const { id } = useParams();
-  const { user, role } = useAuth();
+  const { user, role, loading: authLoading } = useAuth();
   const queryClient = useQueryClient();
   // Cached per listing: revisiting a hostel (or arriving from a prefetched card) shows it instantly.
   const { data: hostelData, isLoading: loading } = useQuery({ ...hostelQuery(id ?? ""), enabled: !!id });
@@ -215,6 +215,9 @@ const HostelDetail = () => {
         </div>
       );
     }
+
+    // Still working out who is signed in: hold the space instead of flashing the guest buttons first.
+    if (authLoading) return <div className="h-9 w-full animate-pulse rounded-md bg-muted" aria-busy="true" />;
 
     // Guest or landlord/admin viewing: they can still reach the landlord; only reserving needs a student account.
     if (!user || role !== "student") {
