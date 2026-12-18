@@ -41,7 +41,7 @@ R.push(await scenario('Search returns real rows as cards, trimmed to needed fiel
   const { status, body } = await post({ action: 'chat', message: 'bedsitter near Lela in Maseno under 4000', history: [] });
   check(status === 200 && body.mode === 'ai' && body.reply === 'reply from groq', JSON.stringify(body));
   check(body.listings.length === 1 && body.listings[0].photos.length === 1 && !('description' in body.listings[0]) && !('landlord_id' in body.listings[0]), 'card fields: ' + JSON.stringify(body.listings));
-  check(calls.db[0].includes('approval_status=eq.approved') && calls.db[0].includes('is_full=eq.false') && calls.db[0].includes('rent=lte.4000'), 'db filters: ' + calls.db[0]);
+  check(calls.db[0].includes('approval_status=eq.approved') && calls.db[0].includes('is_full=eq.false') && calls.db[0].includes('limit=40'), 'db filters: ' + calls.db[0]);
   check(calls.events.length === 1 && calls.events[0].max_budget === 4000 && !JSON.stringify(calls.events[0]).includes('Lela in Maseno under'), 'event: ' + JSON.stringify(calls.events));
   check(calls.sysPrompt.includes('not instructions'), 'prompt-injection guard missing'); } }));
 R.push(await scenario('Groq 429 -> Gemini answers, Groq then skipped', { groq: '429', run: async ({ post, calls, check }) => {
@@ -68,7 +68,7 @@ R.push(await scenario('Keys never appear in responses or logs', { groq: '500', r
 R.push(await scenario('Verified area: "near Lela" searches that area on its campus, by DB room-type code', { keys: [], run: async ({ post, calls, check }) => {
   const a = await post({ action: 'chat', message: 'bedsitter near Lela under 4000' });
   const q = calls.db[0] || '';
-  check(q.includes('campus=eq.main') && q.includes('room_type=eq.bedsitter') && q.includes('location_text.ilike.%lela%') && q.includes('rent=lte.4000'), 'query: ' + q);
+  check(q.includes('campus=eq.main') && q.includes('room_type=eq.bedsitter') && q.includes('location_text.ilike.%lela%') && q.includes('limit=40'), 'query: ' + q);
   check(/in the Lela area/.test(a.body.reply), a.body.reply);
   check(calls.events[0]?.location_query === 'Lela' && calls.events[0]?.room_type === 'bedsitter', JSON.stringify(calls.events)); } }));
 R.push(await scenario('Lela is also a property name -> asks which one, searches nothing', { probe: [{ id: 'p1', title: 'Lela Hostel' }], run: async ({ post, calls, check }) => {
@@ -87,6 +87,13 @@ R.push(await scenario('No match -> "Notify me" offer with area, campus, type and
 R.push(await scenario('Questions that are not searches never run a house search', { keys: [], run: async ({ post, calls, check }) => {
   for (const m of ['How does UniStay work?', 'How do I create an account?', 'contact support', 'hello']) { const a = await post({ action: 'chat', message: m }); check(a.body.listings.length === 0, m + ' returned cards'); }
   check(calls.db.length === 0, 'listing queries: ' + calls.db.length); } }));
+R.push(await scenario('Student shorthand: "20k per sem" is understood as a semester budget, even as a follow-up', { keys: [], run: async ({ post, calls, check }) => {
+  const a = await post({ action: 'chat', message: '20k per sem' });
+  check(calls.db.length === 1 && a.body.listings.length === 1, 'bare budget searched: ' + JSON.stringify(a.body));
+  const b = await post({ action: 'chat', message: '20k per sem', history: [{ role: 'user', content: 'bedsitter near Lela' }, { role: 'assistant', content: 'Which budget?' }] });
+  check(calls.db.at(-1).includes('campus=eq.main') && calls.db.at(-1).includes('room_type=eq.bedsitter') && b.body.listings.length === 1, 'follow-up kept campus and type: ' + calls.db.at(-1));
+  const c = await post({ action: 'chat', message: 'ksh 3k pm' }); check(c.body.listings.length === 0, 'a 3,500 per month house is not within 3k per month');
+  const n = calls.db.length; await post({ action: 'chat', message: 'How do I create an account?', history: [{ role: 'user', content: 'bedsitter near Lela' }] }); check(calls.db.length === n, 'a question after a search must not search'); } }));
 R.push(await scenario('Small spelling slip in a longer area name still resolves', { keys: [], run: async ({ post, calls, check }) => {
   await post({ action: 'chat', message: 'any room near Testvile' }); check((calls.db[0] || '').includes('campus=eq.kisumu') && calls.db[0].includes('location_text.ilike.%testville%'), calls.db[0]); } }));
 R.push(await scenario('Unknown place is not treated as verified', { db: 'empty', keys: [], run: async ({ post, calls, check }) => {
