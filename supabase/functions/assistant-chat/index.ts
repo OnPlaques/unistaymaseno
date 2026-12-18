@@ -93,6 +93,8 @@ function findArea(s: string, areas: Area[]): { area: Area; matched: string } | u
   return best;
 }
 
+// "Market is an area in Maseno": a student naming a place.
+const TAUGHT = /^\s*([a-z][a-z' \-]{2,30}?)\s+is\s+(?:an?\s+|the\s+)?(?:area|estate|place|stage|town|village|plot)\b/i;
 const SEARCH_WORDS = /find|show|looking|look for|search|accommodation|hostel|house|houses|room|rooms|bedsitter|rent|available|near|around|close to/i;
 
 function parseIntent(message: string, areas: Area[] = []) {
@@ -118,10 +120,16 @@ const LISTING_FIELDS = "id,title,campus,location_text,rent,billing_period,room_t
 const clean = (t: string) => t.replace(/[%_,()*"\\]/g, " ").trim();
 
 async function searchListings(message: string, areas: Area[], choice?: Choice, history: Msg[] = []) {
-  const empty = { listings: [] as any[], connected: !!supabase, error: false, intent: undefined as Intent | undefined, searched: false };
+  const empty = { listings: [] as any[], connected: !!supabase, error: false, intent: undefined as Intent | undefined, searched: false, partial: false };
   if (!supabase) return empty;
   const i = parseIntent(message, areas);
   // A short follow-up like "20k per sem" keeps what the student already said (campus, room type, area, budget).
+  // "Market is an area in Maseno": treat the named place as a place to look, without claiming it is verified.
+  const taught = message.match(TAUGHT);
+  if (taught && !i.area) {
+    const term = norm(taught[1]);
+    if (term && !campuses.some((c) => c.aliases.some((a) => norm(a) === term))) { i.location = term; i.looksLikeSearch = true; }
+  }
   if (!choice && i.looksLikeSearch) {
     const earlier = history.filter((m) => m.role === "user").slice(-4).reverse();
     for (const m of earlier) {
@@ -159,8 +167,21 @@ async function searchListings(message: string, areas: Area[], choice?: Choice, h
   // Budget is compared in the student's own period (per semester or per month) so "20k per sem" finds semester houses.
   if (choice?.kind !== "property") rows = rows.filter((h: any) => withinBudget(Number(h.rent), h.billing_period, i.money));
   rows = rows.slice(0, 12);
-  if (i.amenities.length) rows = rows.filter((h: any) => i.amenities.every((a) => (h.amenities || []).join(" ").toLowerCase().includes(a)));
-  return { listings: rows, connected: true, error: false, intent: i, searched: true };
+  // Amenities: all of them if any house has all; otherwise the closest matches, so the student still sees something useful.
+  let partial = false;
+  if (i.amenities.length) {
+    const hay = (h: any) => (h.amenities || []).join(" ").toLowerCase().replace(/-/g, "");
+    const has = (h: any, a: string) => hay(h).includes(a.replace(/-/g, ""));
+    const score = (h: any) => i.amenities.filter((a) => has(h, a)).length;
+    const all = rows.filter((h: any) => score(h) === i.amenities.length);
+    if (all.length || !rows.length) rows = all;
+    else {
+      const some = rows.filter((h: any) => score(h) > 0).sort((a: any, b: any) => score(b) - score(a));
+      if (some.length) { rows = some; partial = true; }
+      else rows = [];
+    }
+  }
+  return { listings: rows, connected: true, error: false, intent: i, searched: true, partial };
 }
 
 // Does a property share its name with a verified area? Then we ask which one the student means.
@@ -188,6 +209,7 @@ function fallbackReply(message: string, r: Awaited<ReturnType<typeof searchListi
       const offer = i.area || i.campus ? " I can notify you when a matching house is approved. Tap “Notify me” below." : " You can remove a filter or try another campus.";
       return `I checked the available listings${where}${i.type ? ` for ${type.toLowerCase()}s` : ""}${i.money.max != null ? ` within ${i.money.max.toLocaleString("en-KE")} KSh${periodWord(i.money.period)}` : i.money.min != null ? ` above ${i.money.min.toLocaleString("en-KE")} KSh${periodWord(i.money.period)}` : ""}, but there are no matching available properties at the moment.${unknown}${offer}`;
     }
+    if (r.partial) return `No house has every amenity you asked for, but I found ${r.listings.length} close match${r.listings.length === 1 ? "" : "es"}${where}. Open one to see exactly what it includes.`;
     return `I found ${r.listings.length} matching ${i.type ? i.type.label.toLowerCase() + " " : ""}listing${r.listings.length === 1 ? "" : "s"}${where}. Here are the available options. You can refine by budget or amenities, or open a house to see its details.`;
   }
   if (/campus|where.*cover|which.*campus/i.test(message)) return "UniStay helps students explore accommodation around Maseno Main Campus, Kisumu City Campus and Odera Akang’o Campus.";
@@ -305,6 +327,28 @@ async function chat(body: any) {
     }
   }
 
+  // "Notify me" / "Set alert" typed as a message: use the search from the chat so far.
+  if (!choice && /^\s*(please\s+)?(notify me|set (an? )?alerts?|alert me|tell me when|let me know)\b/i.test(message)) {
+    const w = parseIntent("", areas);
+    for (const m of history.filter((x) => x.role === "user").slice(-6).reverse()) {
+      const p = parseIntent(m.content, areas);
+      if (!w.campus && p.campus) w.campus = p.campus;
+      if (!w.type && p.type) w.type = p.type;
+      if (!w.area && p.area) { w.area = p.area; if (!w.campus) w.campus = campuses.find((c) => c.key === p.area!.campus_code); }
+      if (w.money.max == null && w.money.min == null && (p.money.max != null || p.money.min != null)) { w.money = p.money; w.budget = p.budget; }
+    }
+    if (w.campus) {
+      const offer = {
+        campus_code: w.campus.key, location_label: w.area?.canonical_location ?? null,
+        location_terms: w.area ? [...new Set(w.area.aliases.map(norm))] : [],
+        room_type: w.type?.code ?? null, max_budget: w.budget ?? null,
+        label: `${w.area ? `${w.area.canonical_location}, ` : ""}${w.campus.label}`,
+      };
+      return json({ reply: `Sure. Tap “Notify me” below and I’ll alert you when a matching house is approved (${offer.label}${w.type ? `, ${w.type.label.toLowerCase()}` : ""}${w.money.max != null ? `, up to KSh ${w.money.max.toLocaleString("en-KE")}${periodWord(w.money.period)}` : ""}).`, listings: [], actions: [], followOffer: offer, mode: "guided", aiUnavailable: false });
+    }
+    return json({ reply: "Happy to set an alert. Which campus should I watch: Maseno Main Campus, Kisumu City Campus or Odera Akang’o Campus?", listings: [], actions: [], mode: "guided", aiUnavailable: false });
+  }
+
   const search = await searchListings(message, areas, choice, history);
   const i = search.intent;
   if (supabase && i && search.searched) {
@@ -330,6 +374,8 @@ async function chat(body: any) {
 
   const note = [
     i && (i.money.max != null || i.money.min != null) ? `The student's budget is ${i.money.min != null && i.money.max != null ? `KSh ${i.money.min.toLocaleString("en-KE")} to ${i.money.max.toLocaleString("en-KE")}` : i.money.max != null ? `up to KSh ${i.money.max.toLocaleString("en-KE")}` : `from KSh ${i.money.min!.toLocaleString("en-KE")}`}${periodWord(i.money.period)}. The listings below are already filtered to it (monthly rents are counted at ${MONTHS_PER_SEMESTER} months per semester). Show each rent with its billing period.` : "",
+    search.partial ? `No house has every amenity the student asked for (${i!.amenities.join(", ")}). The listings are the closest matches; say honestly which ones each is missing.` : "",
+    TAUGHT.test(message) && i && i.location && !i.area ? `The student says "${i.location}" is a place near ${i.campus?.label ?? "campus"}. It is not a verified area yet, so say you searched listings that mention it and that the team can verify it.` : "",
     i?.area ? `Verified area: ${i.area.canonical_location} is at ${i.campus?.label}.` : "",
     followOffer ? "No houses matched. Tell the student you can notify them when a matching house is approved; a 'Notify me' button is shown under your message." : "",
   ].filter(Boolean).join(" ");

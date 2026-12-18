@@ -94,6 +94,14 @@ R.push(await scenario('Student shorthand: "20k per sem" is understood as a semes
   check(calls.db.at(-1).includes('campus=eq.main') && calls.db.at(-1).includes('room_type=eq.bedsitter') && b.body.listings.length === 1, 'follow-up kept campus and type: ' + calls.db.at(-1));
   const c = await post({ action: 'chat', message: 'ksh 3k pm' }); check(c.body.listings.length === 0, 'a 3,500 per month house is not within 3k per month');
   const n = calls.db.length; await post({ action: 'chat', message: 'How do I create an account?', history: [{ role: 'user', content: 'bedsitter near Lela' }] }); check(calls.db.length === n, 'a question after a search must not search'); } }));
+R.push(await scenario('Notify-me typed in chat, closest amenity matches, and a student naming a place', { keys: [], run: async ({ post, calls, check }) => {
+  const a = await post({ action: 'chat', message: 'Notify me', history: [{ role: 'user', content: 'bedsitter near Lela under 4000' }] });
+  check(a.body.followOffer && a.body.followOffer.campus_code === 'main' && a.body.followOffer.room_type === 'bedsitter' && a.body.followOffer.max_budget === 4000 && calls.db.length === 0, 'alert from history: ' + JSON.stringify(a.body));
+  const b = await post({ action: 'chat', message: 'Set alert', history: [] }); check(!b.body.followOffer && /which campus/i.test(b.body.reply), 'asks which campus: ' + b.body.reply);
+  const c = await post({ action: 'chat', message: 'Show me available accommodation with water, wifi, kitchen, electricity' });
+  check(c.body.listings.length === 1 && /close match/.test(c.body.reply), 'closest amenity match: ' + JSON.stringify(c.body));
+  const d = await post({ action: 'chat', message: 'Market is an area in maseno' });
+  check(calls.db.at(-1).includes('location_text=ilike.%market%') && calls.db.at(-1).includes('campus=eq.main'), 'named place searched: ' + calls.db.at(-1)); } }));
 R.push(await scenario('Small spelling slip in a longer area name still resolves', { keys: [], run: async ({ post, calls, check }) => {
   await post({ action: 'chat', message: 'any room near Testvile' }); check((calls.db[0] || '').includes('campus=eq.kisumu') && calls.db[0].includes('location_text.ilike.%testville%'), calls.db[0]); } }));
 R.push(await scenario('Unknown place is not treated as verified', { db: 'empty', keys: [], run: async ({ post, calls, check }) => {
