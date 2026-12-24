@@ -4,7 +4,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Card } from "@/components/ui/card";
-import { Star, Sparkles, Droplet, Lock, Wifi, Pencil } from "lucide-react";
+import { Star, Sparkles, Droplet, Lock, Wifi, Pencil, Home, MessageSquareReply } from "lucide-react";
 import { toast } from "sonner";
 
 type Review = {
@@ -18,6 +18,8 @@ type Review = {
   comment: string | null;
   reviewer_name: string | null;
   created_at: string;
+  status?: string | null;
+  landlord_reply?: string | null;
 };
 
 const CATEGORIES: { key: "cleanliness" | "water" | "security" | "wifi"; label: string; Icon: any; emoji: string }[] = [
@@ -58,6 +60,10 @@ export const HostelReviews = ({ hostelId }: { hostelId: string }) => {
   const [editing, setEditing] = useState(false);
   const [form, setForm] = useState({ cleanliness: 0, water: 0, security: 0, wifi: 0, comment: "" });
   const [saving, setSaving] = useState(false);
+  const [lived, setLived] = useState(false);
+  const [isLandlord, setIsLandlord] = useState(false);
+  const [replyFor, setReplyFor] = useState<string | null>(null);
+  const [replyText, setReplyText] = useState("");
 
   const load = async () => {
     setLoading(true);
@@ -75,6 +81,20 @@ export const HostelReviews = ({ hostelId }: { hostelId: string }) => {
 
   useEffect(() => { load(); }, [hostelId, user?.id]);
 
+  // Is the person looking at this page the landlord of this house? (RLS lets a landlord read their own house.)
+  useEffect(() => {
+    if (!user || role !== "landlord") { setIsLandlord(false); return; }
+    (supabase as any).from("hostels").select("landlord_id").eq("id", hostelId).maybeSingle()
+      .then(({ data }: any) => setIsLandlord(data?.landlord_id === user.id));
+  }, [hostelId, user?.id, role]);
+
+  const sendReply = async (id: string) => {
+    const { error } = await (supabase as any).rpc("landlord_reply_to_review", { _review_id: id, _reply: replyText });
+    if (error) { toast.error(error.message); return; }
+    toast.success(replyText.trim() ? "Reply posted" : "Reply removed");
+    setReplyFor(null); setReplyText(""); load();
+  };
+
   const myReview = user ? reviews.find((r) => r.user_id === user.id) : undefined;
 
   useEffect(() => {
@@ -89,10 +109,12 @@ export const HostelReviews = ({ hostelId }: { hostelId: string }) => {
     }
   }, [editing, myReview]);
 
-  const overall = reviews.length ? reviews.reduce((s, r) => s + avgOf(r), 0) / reviews.length : 0;
+  const approved = reviews.filter((r) => !r.status || r.status === "approved");
+  const overall = approved.length ? approved.reduce((s, r) => s + avgOf(r), 0) / approved.length : 0;
 
   const submit = async () => {
     if (!user) return;
+    if (!myReview && !lived) { toast.error("Please confirm that you have lived at this house."); return; }
     if ([form.cleanliness, form.water, form.security, form.wifi].some((v) => v < 1 || v > 5)) {
       toast.error("Rate all four categories (1–5 stars).");
       return;
@@ -109,6 +131,7 @@ export const HostelReviews = ({ hostelId }: { hostelId: string }) => {
       wifi: form.wifi,
       comment: form.comment.trim() || null,
       reviewer_name: firstName,
+      lived_here: true,
       rating: Math.round((form.cleanliness + form.water + form.security + form.wifi) / 4),
     };
     const { error } = await (supabase as any)
@@ -116,8 +139,9 @@ export const HostelReviews = ({ hostelId }: { hostelId: string }) => {
       .upsert(payload, { onConflict: "hostel_id,user_id" });
     setSaving(false);
     if (error) { toast.error(error.message); return; }
-    toast.success(myReview ? "Review updated" : "Thanks for your review!");
+    toast.success("Thanks! Your review will show once UniStay approves it.");
     setEditing(false);
+    setLived(false);
     setForm({ cleanliness: 0, water: 0, security: 0, wifi: 0, comment: "" });
     load();
   };
@@ -129,11 +153,11 @@ export const HostelReviews = ({ hostelId }: { hostelId: string }) => {
       <div className="flex items-end justify-between gap-3">
         <div>
           <h2 className="text-xl font-bold">Reviews</h2>
-          {reviews.length > 0 ? (
+          {approved.length > 0 ? (
             <div className="mt-1 flex items-center gap-2 text-sm">
               <Stars value={overall} size={16} />
               <span className="font-semibold">{overall.toFixed(1)}</span>
-              <span className="text-muted-foreground">· {reviews.length} review{reviews.length === 1 ? "" : "s"}</span>
+              <span className="text-muted-foreground">· {approved.length} review{approved.length === 1 ? "" : "s"}</span>
             </div>
           ) : (
             <p className="text-sm text-muted-foreground">No reviews yet</p>
@@ -142,10 +166,10 @@ export const HostelReviews = ({ hostelId }: { hostelId: string }) => {
       </div>
 
       {/* Per-category averages */}
-      {reviews.length > 0 && (
+      {approved.length > 0 && (
         <Card className="grid grid-cols-2 gap-3 p-4 sm:grid-cols-4">
           {CATEGORIES.map(({ key, label, emoji }) => {
-            const vals = reviews.map((r) => r[key]).filter((v): v is number => typeof v === "number");
+            const vals = approved.map((r) => r[key]).filter((v): v is number => typeof v === "number");
             const avg = vals.length ? vals.reduce((s, v) => s + v, 0) / vals.length : 0;
             return (
               <div key={key} className="space-y-1">
@@ -171,6 +195,8 @@ export const HostelReviews = ({ hostelId }: { hostelId: string }) => {
                   <div className="mt-1 flex items-center gap-2">
                     <Stars value={avgOf(myReview)} />
                     <span className="text-xs text-muted-foreground">{new Date(myReview.created_at).toLocaleDateString()}</span>
+                    {myReview.status === "pending" && <span className="rounded-full bg-warning/15 px-2 py-0.5 text-[11px] font-semibold text-warning">Waiting for approval</span>}
+                    {myReview.status === "rejected" && <span className="rounded-full bg-destructive/10 px-2 py-0.5 text-[11px] font-semibold text-destructive">Not approved</span>}
                   </div>
                 </div>
                 <Button size="sm" variant="outline" onClick={() => setEditing(true)}>
@@ -181,7 +207,15 @@ export const HostelReviews = ({ hostelId }: { hostelId: string }) => {
             </>
           ) : (
             <>
-              <div className="text-sm font-semibold">{myReview ? "Edit your review" : "Leave a review"}</div>
+              {myReview ? <div className="text-sm font-semibold">Edit your review</div> : (
+                <div className="flex items-start gap-2.5 rounded-xl bg-primary/5 p-3">
+                  <Home className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
+                  <div>
+                    <div className="text-sm font-bold">Ever lived here?</div>
+                    <p className="text-xs text-muted-foreground">Take a moment to give other students a review.</p>
+                  </div>
+                </div>
+              )}
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {CATEGORIES.map(({ key, label, emoji }) => (
                   <div key={key} className="flex items-center justify-between rounded-lg border p-2">
@@ -200,6 +234,12 @@ export const HostelReviews = ({ hostelId }: { hostelId: string }) => {
                 />
                 <div className="mt-1 text-right text-xs text-muted-foreground">{form.comment.length}/300</div>
               </div>
+              {!myReview && (
+                <label className="flex cursor-pointer items-center gap-2 text-sm">
+                  <input type="checkbox" checked={lived} onChange={(e) => setLived(e.target.checked)} className="h-4 w-4 accent-[hsl(var(--primary))]" />
+                  I have lived at this house
+                </label>
+              )}
               <div className="flex justify-end gap-2">
                 {editing && (
                   <Button variant="ghost" size="sm" onClick={() => setEditing(false)} disabled={saving}>Cancel</Button>
@@ -216,9 +256,9 @@ export const HostelReviews = ({ hostelId }: { hostelId: string }) => {
       {/* List of reviews */}
       {loading ? (
         <p className="text-sm text-muted-foreground">Loading reviews…</p>
-      ) : reviews.length === 0 ? null : (
+      ) : approved.length === 0 ? null : (
         <div className="space-y-3">
-          {reviews.map((r) => (
+          {approved.map((r) => (
             <Card key={r.id} className="space-y-1.5 p-4">
               <div className="flex items-center justify-between">
                 <span className="text-sm font-semibold">{r.reviewer_name || "Student"}</span>
@@ -233,6 +273,24 @@ export const HostelReviews = ({ hostelId }: { hostelId: string }) => {
                 ))}
               </div>
               {r.comment && <p className="text-sm text-foreground/80">{r.comment}</p>}
+              {r.landlord_reply && replyFor !== r.id && (
+                <div className="rounded-lg border-l-2 border-primary bg-primary/5 px-3 py-2 text-sm">
+                  <span className="font-semibold text-primary">Landlord reply: </span>{r.landlord_reply}
+                </div>
+              )}
+              {isLandlord && (replyFor === r.id ? (
+                <div className="space-y-2 pt-1">
+                  <Textarea value={replyText} onChange={(e) => setReplyText(e.target.value.slice(0, 300))} rows={2} maxLength={300} placeholder="Write a short, polite reply" />
+                  <div className="flex justify-end gap-2">
+                    <Button size="sm" variant="ghost" onClick={() => setReplyFor(null)}>Cancel</Button>
+                    <Button size="sm" onClick={() => sendReply(r.id)} className="bg-gradient-primary">Post reply</Button>
+                  </div>
+                </div>
+              ) : (
+                <Button size="sm" variant="outline" onClick={() => { setReplyFor(r.id); setReplyText(r.landlord_reply ?? ""); }}>
+                  <MessageSquareReply className="mr-1 h-3.5 w-3.5" />{r.landlord_reply ? "Edit reply" : "Reply"}
+                </Button>
+              ))}
             </Card>
           ))}
         </div>
