@@ -118,7 +118,7 @@ var search_roommates_default = defineTool3({
 });
 
 // src/lib/mcp/index.ts
-var projectRef = "tmlslelqwaslntapjneu";
+var projectRef = "jekdbfokpjvlwoncbeit";
 var mcp_default = defineMcp({
   name: "unistay-mcp",
   title: "UNISTAY",
