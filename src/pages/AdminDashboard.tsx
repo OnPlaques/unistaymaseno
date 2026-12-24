@@ -132,6 +132,11 @@ const AdminDashboard = () => {
     if (error) toast.error(error.message); else { toast.success("Review deleted"); loadAll(); }
   };
 
+  const setReviewStatus = async (id: string, status: "approved" | "rejected") => {
+    const { error } = await (supabase as any).from("hostel_reviews").update({ status }).eq("id", id);
+    if (error) toast.error(error.message); else { toast.success(status === "approved" ? "Review approved" : "Review rejected"); loadAll(); }
+  };
+
   const me = users.find(u => u.id === user?.id);
   const meta: any = user?.user_metadata ?? {};
   const adminName = ((me?.full_name || meta.full_name || meta.name || "") as string).trim();
@@ -448,15 +453,16 @@ const AdminDashboard = () => {
                     <TableHead>Avg</TableHead>
                     <TableHead>Categories</TableHead>
                     <TableHead>Comment</TableHead>
+                    <TableHead>Status</TableHead>
                     <TableHead>Date</TableHead>
                     <TableHead className="text-right">Actions</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {loaded && reviews.length === 0 && (
-                    <TableRow><TableCell colSpan={7} className="py-8 text-center text-muted-foreground">No reviews yet</TableCell></TableRow>
+                    <TableRow><TableCell colSpan={8} className="py-8 text-center text-muted-foreground">No reviews yet</TableCell></TableRow>
                   )}
-                  {reviews.map((r: any) => {
+                  {[...reviews].sort((a: any, b: any) => Number(b.status === "pending") - Number(a.status === "pending")).map((r: any) => {
                     const hostel = hostels.find(h => h.id === r.hostel_id);
                     const vals = [r.cleanliness, r.water, r.security, r.wifi].filter((v: any) => typeof v === "number");
                     const avg = vals.length ? (vals.reduce((s: number, v: number) => s + v, 0) / vals.length) : (typeof r.rating === "number" ? r.rating : 0);
@@ -469,8 +475,11 @@ const AdminDashboard = () => {
                           🧹{r.cleanliness ?? "—"} 💧{r.water ?? "—"} 🔒{r.security ?? "—"} 📶{r.wifi ?? "—"}
                         </TableCell>
                         <TableCell className="max-w-xs truncate text-xs">{r.comment ?? "—"}</TableCell>
+                        <TableCell className="text-xs font-semibold capitalize">{r.status ?? "approved"}</TableCell>
                         <TableCell className="text-xs">{new Date(r.created_at).toLocaleDateString()}</TableCell>
-                        <TableCell className="text-right">
+                        <TableCell className="space-x-1 whitespace-nowrap text-right">
+                          {r.status !== "approved" && <Button size="sm" onClick={() => setReviewStatus(r.id, "approved")}>Approve</Button>}
+                          {r.status === "pending" && <Button size="sm" variant="outline" onClick={() => setReviewStatus(r.id, "rejected")}>Reject</Button>}
                           <Button size="sm" variant="destructive" onClick={() => deleteReview(r.id)}>
                             <Trash2 className="mr-1 h-3.5 w-3.5" />Delete
                           </Button>
