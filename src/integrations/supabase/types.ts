@@ -24,6 +24,7 @@ export type Database = {
           title: string
           type: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -59,6 +60,7 @@ export type Database = {
           student_confirmed: boolean
           student_id: string
         }
+        ComputedFields: never
         Insert: {
           cancellation_reason?: string | null
           cancelled_at?: string | null
@@ -104,6 +106,7 @@ export type Database = {
           id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           hostel_id: string
@@ -135,6 +138,7 @@ export type Database = {
           reason: string
           resolved: boolean
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -165,6 +169,7 @@ export type Database = {
           media_type: string
           url: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           exif_lat?: number | null
@@ -203,6 +208,7 @@ export type Database = {
           water: number | null
           wifi: number | null
         }
+        ComputedFields: never
         Insert: {
           cleanliness?: number | null
           comment?: string | null
@@ -271,6 +277,7 @@ export type Database = {
           verified: boolean
           whatsapp: string | null
         }
+        ComputedFields: never
         Insert: {
           amenities?: string[]
           approval_status?: Database["public"]["Enums"]["approval_status"]
@@ -365,6 +372,7 @@ export type Database = {
           updated_at: string
           verified: boolean
         }
+        ComputedFields: never
         Insert: {
           amenities?: string[]
           approval_status: Database["public"]["Enums"]["approval_status"]
@@ -439,6 +447,7 @@ export type Database = {
           room_type: string | null
           status: Database["public"]["Enums"]["hostel_status"]
         }
+        ComputedFields: never
         Insert: {
           approval_status: Database["public"]["Enums"]["approval_status"]
           billing_period: Database["public"]["Enums"]["billing_period"]
@@ -478,6 +487,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           admin_notes?: string | null
           created_at?: string
@@ -510,6 +520,7 @@ export type Database = {
           title: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           body: string
           created_at?: string
@@ -543,6 +554,7 @@ export type Database = {
           type: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           admin_note?: string | null
           amount: number
@@ -604,6 +616,7 @@ export type Database = {
           updated_at: string
           whatsapp: string | null
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           banned?: boolean
@@ -675,6 +688,7 @@ export type Database = {
           student_b: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -712,6 +726,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           bio?: string | null
@@ -771,6 +786,7 @@ export type Database = {
           user_id: string
           whatsapp: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           bio?: string | null
@@ -820,6 +836,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -842,6 +859,7 @@ export type Database = {
           notified: boolean
           student_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           hostel_id: string
@@ -879,6 +897,7 @@ export type Database = {
           water: number | null
           wifi: number | null
         }
+        ComputedFields: never
         Insert: {
           cleanliness?: number | null
           created_at?: string | null
@@ -939,7 +958,10 @@ export type Database = {
         Args: { _kind: string; _reason: string }
         Returns: undefined
       }
-      expire_pending_reservations: { Args: never; Returns: number }
+      expire_pending_reservations: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       get_hostel_landlord_phone: {
         Args: { _hostel_id: string }
         Returns: string
