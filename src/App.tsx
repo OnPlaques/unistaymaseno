@@ -1,3 +1,4 @@
+import { lazy } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { Toaster as Sonner } from "@/components/ui/sonner";
@@ -10,6 +11,7 @@ import { startRoutePrefetch } from "@/lib/idlePrefetch";
 
 startRoutePrefetch();
 
+const AdminImportOlder = lazy(() => import("@/pages/AdminImportOlder"));
 const { Index, Houses, Auth, ForLandlords, HostelDetail, Roommates, StudentDashboard, LandlordDashboard, AdminDashboard, AgentDashboard, NotFound, OAuthConsent, Privacy, Terms, AdminLogin } = pages;
 
 // Cached data shows instantly when you revisit a page or tab, and refreshes quietly in the background.
@@ -57,6 +59,7 @@ const App = () => (
             </Route>
             <Route element={<Layout chrome={false} />}>
               <Route path="/admin" element={<AdminLogin />} />
+              <Route path="/admin/import-older" element={<RequireAuth role="admin"><AdminImportOlder /></RequireAuth>} />
               <Route path="/admin/dashboard" element={<RequireAuth role="admin"><AdminDashboard /></RequireAuth>} />
               <Route path="/.lovable/oauth/consent" element={<OAuthConsent />} />
               <Route path="/agent" element={<RequireAuth role="agent"><AgentDashboard /></RequireAuth>} />
