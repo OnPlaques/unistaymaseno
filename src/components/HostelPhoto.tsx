@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { webPathFor } from "@/lib/photoVariants";
+import { webPathFor, cardPathFor, isWebVariant } from "@/lib/photoVariants";
+
+// Photos that have no small card copy yet (older ones): remember it so we only ask once per visit.
+const noCard = new Set<string>();
 
 type Bucket = "hostel-photos" | "hostel-media";
 type ResolvedSource = { bucket: Bucket; path: string };
@@ -131,21 +134,26 @@ const keepSmall = () => {
 interface Props extends React.ImgHTMLAttributes<HTMLImageElement> {
   src?: string | null;
   /**
-   * web: the fast web-sized copy (default, for cards and lists).
+   * card: the small copy for house cards (falls back to the web copy, then the original).
+   * web: the fast web-sized copy (default, for lists).
    * full: the untouched original (for admin review).
    * progressive: show the web copy at once, then swap in the original when it has loaded.
    */
-  variant?: "web" | "full" | "progressive";
+  variant?: "card" | "web" | "full" | "progressive";
 }
 
 export function HostelPhoto({ src, alt = "", loading = "lazy", decoding = "async", variant = "web", onError, ...rest }: Props) {
   const src0 = src ? resolveSource(src) : null;
   const webPath = src0 ? webPathFor(src0.path) : null;
   const isWebAlready = !!src0 && src0.path === webPath;
+  const cardPath = src0 ? cardPathFor(src0.path) : null;
+  const wantsCard = (): boolean => !!src0 && variant === "card" && !isWebVariant(src0.path) && !noCard.has(`${src0.bucket}/${src0.path}`);
+  const stage = useRef<"card" | "web">("web");
 
   const [url, setUrl] = useState<string | null>(() => {
     if (!src0) return null;
     if (variant === "full" || isWebAlready) return peek(src0.bucket, src0.path);
+    if (wantsCard()) { const c = peek(src0.bucket, cardPath!); if (c) { stage.current = "card"; return c; } }
     return peek(src0.bucket, webPath!) ?? null;
   });
   const [triedOriginal, setTriedOriginal] = useState(false);
@@ -165,6 +173,8 @@ export function HostelPhoto({ src, alt = "", loading = "lazy", decoding = "async
     const set = (u: string | null) => { if (!cancelled) setUrl(u); };
 
     (async () => {
+      if (wantsCard()) { stage.current = "card"; set(await linkFor(bucket, cardPath!)); return; }
+      stage.current = "web";
       if (variant === "full" || isWebAlready) { set(await linkFor(bucket, path)); return; }
       const web = await linkFor(bucket, webPath);
       if (web) {
@@ -207,6 +217,13 @@ export function HostelPhoto({ src, alt = "", loading = "lazy", decoding = "async
       onLoad={() => setShown(true)}
       className={`${className ?? ""} transition-opacity duration-300 ${shown ? "opacity-100" : "opacity-0"}`}
       onError={(e) => {
+        // No small card copy for this older photo: use the web copy instead (and do not ask again).
+        if (src0 && stage.current === "card") {
+          stage.current = "web";
+          noCard.add(`${src0.bucket}/${src0.path}`);
+          linkFor(src0.bucket, webPath!).then(setUrl);
+          return;
+        }
         // A public-bucket web copy that does not exist: fall back to the original once.
         if (src0 && !triedOriginal && variant !== "full" && url !== publicUrl(src0.bucket, src0.path)) {
           setTriedOriginal(true);

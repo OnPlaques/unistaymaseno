@@ -11,6 +11,7 @@ import { startRoutePrefetch } from "@/lib/idlePrefetch";
 
 startRoutePrefetch();
 
+const AdminOptimizePhotos = lazy(() => import("@/pages/AdminOptimizePhotos"));
 const AdminImportOlder = lazy(() => import("@/pages/AdminImportOlder"));
 const { Index, Houses, Auth, ForLandlords, HostelDetail, Roommates, StudentDashboard, LandlordDashboard, AdminDashboard, AgentDashboard, NotFound, OAuthConsent, Privacy, Terms, AdminLogin } = pages;
 
@@ -59,6 +60,7 @@ const App = () => (
             </Route>
             <Route element={<Layout chrome={false} />}>
               <Route path="/admin" element={<AdminLogin />} />
+              <Route path="/admin/optimize-photos" element={<RequireAuth role="admin"><AdminOptimizePhotos /></RequireAuth>} />
               <Route path="/admin/import-older" element={<RequireAuth role="admin"><AdminImportOlder /></RequireAuth>} />
               <Route path="/admin/dashboard" element={<RequireAuth role="admin"><AdminDashboard /></RequireAuth>} />
               <Route path="/.lovable/oauth/consent" element={<OAuthConsent />} />

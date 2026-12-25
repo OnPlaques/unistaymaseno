@@ -77,7 +77,7 @@ export const PhotoCarousel = ({ photos, alt, index, onIndexChange, className = "
         {photos.map((p, i) => (
           <div key={i} className="h-full w-full shrink-0 snap-center">
             {Math.abs(i - current) <= 1 ? (
-              <HostelPhoto src={p} variant={progressive ? "progressive" : "web"} alt={i === 0 ? alt : `${alt}, photo ${i + 1}`} loading={i === 0 ? loading : "lazy"} draggable={false} className={`h-full w-full object-cover ${muted ? "grayscale" : ""} ${imgClassName}`} />
+              <HostelPhoto src={p} variant={progressive ? "progressive" : "card"} alt={i === 0 ? alt : `${alt}, photo ${i + 1}`} loading={i === 0 ? loading : "lazy"} draggable={false} className={`h-full w-full object-cover ${muted ? "grayscale" : ""} ${imgClassName}`} />
             ) : <div className="h-full w-full bg-muted" />}
           </div>
         ))}
