@@ -35,6 +35,15 @@ const avgOf = (r: Pick<Review, "cleanliness" | "water" | "security" | "wifi">) =
   return vals.reduce((s, v) => s + v, 0) / vals.length;
 };
 
+const timeAgo = (iso: string) => {
+  const days = Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000);
+  if (days < 1) return "Today";
+  if (days < 7) return `${days} day${days === 1 ? "" : "s"} ago`;
+  if (days < 30) { const w = Math.floor(days / 7); return `${w} week${w === 1 ? "" : "s"} ago`; }
+  if (days < 365) { const m = Math.floor(days / 30); return `${m} month${m === 1 ? "" : "s"} ago`; }
+  return new Date(iso).toLocaleDateString();
+};
+
 const Stars = ({ value, size = 14 }: { value: number; size?: number }) => (
   <span className="inline-flex items-center gap-0.5">
     {[1, 2, 3, 4, 5].map((i) => (
@@ -67,14 +76,11 @@ export const HostelReviews = ({ hostelId }: { hostelId: string }) => {
 
   const load = async () => {
     setLoading(true);
-    // Anonymous visitors can't SELECT from hostel_reviews (RLS). Fall back to
-    // the aggregate view for them — it exposes ratings only, no PII columns.
-    const source = user ? "hostel_reviews" : "hostel_reviews_ratings";
-    const { data } = await (supabase as any)
-      .from(source)
-      .select("*")
-      .eq("hostel_id", hostelId)
-      .order("created_at", { ascending: false });
+    // Signed-in people read the table (approved reviews plus their own). Visitors read the public view of
+    // approved reviews; if it is not available yet, they still see the star ratings.
+    const read = (source: string) => (supabase as any).from(source).select("*").eq("hostel_id", hostelId).order("created_at", { ascending: false });
+    let { data, error } = await read(user ? "hostel_reviews" : "hostel_reviews_public");
+    if (error && !user) ({ data } = await read("hostel_reviews_ratings"));
     setReviews((data ?? []) as Review[]);
     setLoading(false);
   };
@@ -134,9 +140,14 @@ export const HostelReviews = ({ hostelId }: { hostelId: string }) => {
       lived_here: true,
       rating: Math.round((form.cleanliness + form.water + form.security + form.wifi) / 4),
     };
-    const { error } = await (supabase as any)
+    let { error } = await (supabase as any)
       .from("hostel_reviews")
       .upsert(payload, { onConflict: "hostel_id,user_id" });
+    if (error && /lived_here/i.test(error.message ?? "")) {
+      // The database has not been updated with the new column yet: save the review without it.
+      delete payload.lived_here;
+      ({ error } = await (supabase as any).from("hostel_reviews").upsert(payload, { onConflict: "hostel_id,user_id" }));
+    }
     setSaving(false);
     if (error) { toast.error(error.message); return; }
     toast.success("Thanks! Your review will show once UniStay approves it.");
@@ -150,37 +161,47 @@ export const HostelReviews = ({ hostelId }: { hostelId: string }) => {
 
   return (
     <section className="mt-8 space-y-4">
-      <div className="flex items-end justify-between gap-3">
-        <div>
-          <h2 className="text-xl font-bold">Reviews</h2>
-          {approved.length > 0 ? (
-            <div className="mt-1 flex items-center gap-2 text-sm">
-              <Stars value={overall} size={16} />
-              <span className="font-semibold">{overall.toFixed(1)}</span>
-              <span className="text-muted-foreground">· {approved.length} review{approved.length === 1 ? "" : "s"}</span>
-            </div>
-          ) : (
-            <p className="text-sm text-muted-foreground">No reviews yet</p>
-          )}
-        </div>
-      </div>
+      <h2 className="text-xl font-bold">Reviews</h2>
 
-      {/* Per-category averages */}
-      {approved.length > 0 && (
-        <Card className="grid grid-cols-2 gap-3 p-4 sm:grid-cols-4">
-          {CATEGORIES.map(({ key, label, emoji }) => {
-            const vals = approved.map((r) => r[key]).filter((v): v is number => typeof v === "number");
-            const avg = vals.length ? vals.reduce((s, v) => s + v, 0) / vals.length : 0;
-            return (
-              <div key={key} className="space-y-1">
-                <div className="text-xs text-muted-foreground">{emoji} {label}</div>
-                <div className="flex items-center gap-1.5">
-                  <Stars value={avg} />
-                  <span className="text-sm font-semibold">{avg.toFixed(1)}</span>
+      {approved.length === 0 ? (
+        <p className="text-sm text-muted-foreground">No reviews yet. Be the first to share what it is like to live here.</p>
+      ) : (
+        <Card className="space-y-4 p-4">
+          <div className="flex items-center gap-5">
+            <div className="shrink-0 text-center">
+              <div className="text-5xl font-extrabold leading-none">{overall.toFixed(1)}</div>
+              <div className="mt-1.5"><Stars value={overall} size={16} /></div>
+              <div className="mt-1 text-xs text-muted-foreground">{approved.length} review{approved.length === 1 ? "" : "s"}</div>
+            </div>
+            <div className="min-w-0 flex-1 space-y-1">
+              {[5, 4, 3, 2, 1].map((n) => {
+                const count = approved.filter((r) => Math.min(5, Math.max(1, Math.round(avgOf(r)))) === n).length;
+                return (
+                  <div key={n} className="flex items-center gap-2 text-xs text-muted-foreground">
+                    <span className="w-2 text-right">{n}</span>
+                    <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
+                      <div className="h-full rounded-full bg-warning" style={{ width: `${(count / approved.length) * 100}%` }} />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-3 border-t pt-3 sm:grid-cols-4">
+            {CATEGORIES.map(({ key, label, emoji }) => {
+              const vals = approved.map((r) => r[key]).filter((v): v is number => typeof v === "number");
+              const avg = vals.length ? vals.reduce((s, v) => s + v, 0) / vals.length : 0;
+              return (
+                <div key={key} className="space-y-1">
+                  <div className="text-xs text-muted-foreground">{emoji} {label}</div>
+                  <div className="flex items-center gap-1.5">
+                    <Stars value={avg} />
+                    <span className="text-sm font-semibold">{avg.toFixed(1)}</span>
+                  </div>
                 </div>
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
         </Card>
       )}
 
@@ -260,9 +281,12 @@ export const HostelReviews = ({ hostelId }: { hostelId: string }) => {
         <div className="space-y-3">
           {approved.map((r) => (
             <Card key={r.id} className="space-y-1.5 p-4">
-              <div className="flex items-center justify-between">
-                <span className="text-sm font-semibold">{r.reviewer_name || "Student"}</span>
-                <span className="text-xs text-muted-foreground">{new Date(r.created_at).toLocaleDateString()}</span>
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex min-w-0 items-center gap-2">
+                  <span className="truncate text-sm font-semibold">{r.reviewer_name || "Student"}</span>
+                  <span className="shrink-0 rounded-full bg-success/15 px-2 py-0.5 text-[11px] font-semibold text-success">Stayed here</span>
+                </div>
+                <span className="shrink-0 text-xs text-muted-foreground">{timeAgo(r.created_at)}</span>
               </div>
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
                 <span className="inline-flex items-center gap-1"><Stars value={avgOf(r)} /> {avgOf(r).toFixed(1)}</span>
