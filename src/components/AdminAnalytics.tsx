@@ -227,12 +227,54 @@ export const AdminAnalytics = ({ hostels, profiles, userRoles }: Props) => {
 
       {/* Placeholders for tracking-dependent widgets */}
       <section className="grid gap-4 lg:grid-cols-2">
-        <PlaceholderCard icon={<Eye className="h-5 w-5" />} title="Most viewed houses"
-          note="Requires listing-view tracking. Enable analytics to populate this." />
+        <MostViewed />
         <PlaceholderCard icon={<Search className="h-5 w-5" />} title="Most searched universities"
           note="Requires search-query logging. Enable analytics to populate this." />
       </section>
     </div>
+  );
+};
+
+const MostViewed = () => {
+  const [days, setDays] = useState(30);
+  const [rows, setRows] = useState<{ hostel_id: string; title: string; views: number; visitors: number }[] | null>(null);
+  useEffect(() => {
+    let live = true;
+    setRows(null);
+    (supabase as any).rpc("admin_most_viewed", { _days: days }).then(({ data }: any) => { if (live) setRows(data ?? []); });
+    return () => { live = false; };
+  }, [days]);
+  return (
+    <Card className="p-5 shadow-card">
+      <div className="flex items-center gap-2">
+        <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10 text-primary"><Eye className="h-5 w-5" /></div>
+        <h3 className="font-bold">Most viewed houses</h3>
+        <div className="ml-auto flex gap-1">
+          {[7, 30].map((d) => (
+            <button key={d} type="button" onClick={() => setDays(d)}
+              className={`rounded-full px-3 py-1 text-xs font-semibold ${days === d ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>{d} days</button>
+          ))}
+        </div>
+      </div>
+      <p className="mb-3 mt-1 text-xs text-muted-foreground">Views counted once per visitor per day. Your own and landlords' views of their own houses are not counted.</p>
+      {rows === null ? (
+        <p className="py-6 text-center text-sm text-muted-foreground">Loading…</p>
+      ) : rows.length === 0 ? (
+        <p className="py-6 text-center text-sm text-muted-foreground">No views yet. Counting starts as students open house pages.</p>
+      ) : (
+        <ul className="divide-y">
+          {rows.map((r, i) => (
+            <li key={r.hostel_id} className="flex items-center justify-between py-2.5">
+              <div className="flex items-center gap-3">
+                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary">{i + 1}</span>
+                <span className="line-clamp-1 text-sm font-medium">{r.title}</span>
+              </div>
+              <Badge variant="secondary">{r.views} {r.views === 1 ? "view" : "views"} · {r.visitors} {r.visitors === 1 ? "visitor" : "visitors"}</Badge>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
   );
 };
 
