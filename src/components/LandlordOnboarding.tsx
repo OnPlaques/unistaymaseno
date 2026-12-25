@@ -48,7 +48,6 @@ export const LandlordOnboarding = ({ onDone, onClose, kind = "house" }: { onDone
 
   const [campusLocked, setCampusLocked] = useState(false);
   const [hasSavedContact, setHasSavedContact] = useState(false);
-  const [profileMeta, setProfileMeta] = useState<{ full_name: string; email: string }>({ full_name: "", email: "" });
 
   // Inherit campus + identity from landlord profile
   useEffect(() => {
@@ -60,7 +59,6 @@ export const LandlordOnboarding = ({ onDone, onClose, kind = "house" }: { onDone
       setHasSavedContact(!!wa);
       const c = (data as any)?.campus as Campus | null | undefined;
       if (c) { setF(prev => ({ ...prev, campus: c })); setCampusLocked(true); }
-      setProfileMeta({ full_name: (data as any)?.full_name || "", email: user.email || "" });
     });
   }, [user]);
 
@@ -273,7 +271,6 @@ export const LandlordOnboarding = ({ onDone, onClose, kind = "house" }: { onDone
         </Card>
       </div>
     </div>
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   ), [step, stepIndex, progress]);
 
   if (step === "loc") return (

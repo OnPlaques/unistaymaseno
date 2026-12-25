@@ -1,4 +1,5 @@
 import { Suspense, useCallback, useEffect, useState } from "react";
+import { trackHostelView } from "@/lib/trackView";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { hostelQuery } from "@/lib/hostelQueries";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -62,6 +63,8 @@ const HostelDetail = () => {
     const t = setInterval(() => forceTick((n) => n + 1), 60_000);
     return () => clearInterval(t);
   }, []);
+
+  useEffect(() => { if (id) trackHostelView(id); }, [id]);
 
   useEffect(() => {
     if (id && user) getContactState(id, user.id).then(setContactState);
