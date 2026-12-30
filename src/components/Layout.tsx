@@ -9,6 +9,7 @@ import { ScrollManager } from "@/components/ScrollManager";
 
 // The assistant loads on its own, after the page, so it never slows the first paint.
 const AssistantWidget = lazy(() => import("@/components/assistant/AssistantWidget"));
+const SignInNudge = lazy(() => import("@/components/SignInNudge"));
 const hideAssistant = (path: string) => /^\/(landlord|admin|agent|auth|oauth)/.test(path);
 
 // Account areas are for signed-in people only. Keep them out of search results.
@@ -39,6 +40,7 @@ export const Layout = ({ chrome = true }: { chrome?: boolean }) => {
       <Header />
       <div className="layout-page">{page}</div>
       <Footer />
+      <Suspense fallback={null}><SignInNudge /></Suspense>
       {!hideAssistant(pathname) && <Suspense fallback={null}><AssistantWidget /></Suspense>}
     </div>
   );
